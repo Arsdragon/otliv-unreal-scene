@@ -1,0 +1,61 @@
+Otliv v1.3-proto1
+video: Intel(R) UHD Graphics, 960 x 540
+columns: seconds since start, story clock, event
+    0.0   326.0  test: bot=lazy start=0.0
+    0.0   326.0  collision: 18 solid meshes, 232 switched off, 10 boxes
+    0.0   326.0  clock: the sequence follows the story clock
+    0.1   326.0  phase: wreck
+    3.4   329.4  hitch: frame 185 ms (wreck)
+    5.1   331.0  phase: run-back
+    5.3   331.3  hitch: frame 156 ms (run-back)
+   10.0   334.3  run-back rate 0.35, 8.5 fps, worst frame 262 ms, lead -9.1 m, at (124.6, 148.4, 0.88) m
+   11.6   334.9  hitch: frame 155 ms (run-back)
+   14.1   335.7  line: lagging on the way back -> "Vozvrashchaysya"
+   15.7   336.3  hitch: frame 736 ms (run-back)
+   16.5   336.5  hitch: frame 167 ms (run-back)
+   17.2   336.8  hitch: frame 434 ms (run-back)
+   17.4   336.9  hitch: frame 180 ms (run-back)
+   20.1   337.8  run-back rate 0.35, 8.5 fps, worst frame 736 ms, lead -25.1 m, at (124.6, 148.4, 0.88) m
+   30.2   341.3  run-back rate 0.35, 9.2 fps, worst frame 137 ms, lead -41.3 m, at (124.6, 148.4, 0.88) m
+   32.9   342.3  auto: the story walks the player to the ship
+   33.6   342.3  hitch: frame 163 ms (run-back)
+   34.3   342.3  hitch: frame 194 ms (run-back)
+   36.9   342.3  hitch: frame 152 ms (run-back)
+   40.2   342.7  run-back rate 0.76, 9.4 fps, worst frame 194 ms, lead -4.2 m, at (97.2, 114.5, 0.88) m, auto
+   40.7   343.1  hitch: frame 191 ms (run-back)
+   41.0   343.5  hitch: frame 175 ms (run-back)
+   41.4   343.8  hitch: frame 199 ms (run-back)
+   41.6   344.1  hitch: frame 166 ms (run-back)
+   42.0   344.4  hitch: frame 160 ms (run-back)
+   46.6   349.6  hitch: frame 169 ms (run-back)
+   47.6   350.9  hitch: frame 675 ms (run-back)
+   49.7   353.4  hitch: frame 180 ms (run-back)
+   50.2   354.1  hitch: frame 172 ms (run-back)
+   50.3   354.1  run-back rate 1.29, 8.7 fps, worst frame 675 ms, lead 3.3 m, at (59.3, 66.9, 0.88) m, auto
+   52.6   357.2  hitch: frame 152 ms (run-back)
+   59.3   366.0  hitch: frame 617 ms (run-back)
+   60.3   367.2  run-back rate 1.27, 8.6 fps, worst frame 617 ms, lead 3.2 m, at (19.3, 21.5, 0.88) m, auto
+   61.9   369.3  hitch: frame 198 ms (run-back)
+   62.4   369.9  hitch: frame 189 ms (run-back)
+   63.6   371.5  hitch: frame 164 ms (run-back)
+   64.0   371.9  hitch: frame 172 ms (run-back)
+   64.2   372.2  hitch: frame 180 ms (run-back)
+   64.6   372.6  hitch: frame 171 ms (run-back)
+   64.8   373.0  hitch: frame 185 ms (run-back)
+   65.0   373.2  hitch: frame 173 ms (run-back)
+   65.5   373.9  hitch: frame 193 ms (run-back)
+   65.8   374.3  hitch: frame 155 ms (run-back)
+   66.1   374.7  hitch: frame 163 ms (run-back)
+   66.3   375.1  hitch: frame 166 ms (run-back)
+   66.6   375.4  hitch: frame 167 ms (run-back)
+   69.6   381.2  hitch: frame 535 ms (run-back)
+   70.3   382.5  hitch: frame 170 ms (run-back)
+   70.4   382.6  run-back rate 2.00, 8.5 fps, worst frame 535 ms, lead 17.4 m, at (-0.4, -0.0, 2.54) m, auto
+   73.3   388.5  hitch: frame 160 ms (run-back)
+   73.9   389.6  hitch: frame 186 ms (run-back)
+   74.2   390.3  hitch: frame 179 ms (run-back)
+   74.3   390.6  phase: story-end
+   75.2   391.5  hitch: frame 207 ms (story-end)
+   76.5   392.7  hitch: frame 697 ms (story-end)
+   80.5   396.7  story-end rate 1.00, 8.2 fps, worst frame 697 ms
+   83.2   399.4  hitch: frame 151 ms (story-end)

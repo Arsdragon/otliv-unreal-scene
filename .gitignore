@@ -43,3 +43,6 @@ Build/build_log.txt
 
 # Release archive of the build
 Build/*.zip
+
+# frames of the bot runs (the sheets and the logs are kept)
+Review/scene1/walk/exe_*/s_*.png

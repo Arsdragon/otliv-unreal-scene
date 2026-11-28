@@ -25,6 +25,7 @@ public:
 
 private:
 	float TargetYaw = 0.f, TargetPitch = 0.f, Yaw = 0.f, Pitch = 0.f;
+	TWeakObjectPtr<class AOtlivStory> Story;       // the story clock: while the player walks, the view is his (OtlivWalk)
 };
 
 UCLASS()
@@ -41,4 +42,5 @@ class AOtlivGameMode : public AGameModeBase
 	GENERATED_BODY()
 public:
 	AOtlivGameMode();
+	virtual void StartPlay() override;
 };

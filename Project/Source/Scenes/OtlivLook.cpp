@@ -1,4 +1,5 @@
 #include "OtlivLook.h"
+#include "OtlivWalk.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -18,6 +19,23 @@ UOtlivLookModifier::UOtlivLookModifier()
 
 bool UOtlivLookModifier::ModifyCamera(float DeltaTime, FMinimalViewInfo& InOutPOV)
 {
+	if (!Story.IsValid()) { Story = AOtlivStory::Get(CameraOwner); }
+	AOtlivStory* St = Story.Get();
+	if (St && St->IsWalking())
+	{
+		// the player walks: the film camera gives the lens and the exposure, the place and the look are the player's
+		InOutPOV.Location = St->WalkEye();
+		InOutPOV.Rotation = St->WalkRot();
+		const float Fs = St->StoryFocal(), Fw = St->WalkFocal();
+		if (Fs > 1.f && Fw > 1.f)
+		{
+			const float T = FMath::Tan(FMath::DegreesToRadians(InOutPOV.FOV * 0.5f));
+			InOutPOV.FOV = FMath::RadiansToDegrees(2.f * FMath::Atan(T * Fs / Fw));
+		}
+		TargetYaw = TargetPitch = Yaw = Pitch = 0.f;
+		St->LastViewRot = InOutPOV.Rotation;
+		return false;
+	}
 	if (const APlayerController* PC = CameraOwner ? CameraOwner->GetOwningPlayerController() : nullptr)
 	{
 		float DX = 0.f, DY = 0.f;
@@ -34,6 +52,17 @@ bool UOtlivLookModifier::ModifyCamera(float DeltaTime, FMinimalViewInfo& InOutPO
 	R.Yaw = FRotator::NormalizeAxis(R.Yaw + Yaw);
 	R.Pitch = FMath::Clamp(FRotator::NormalizeAxis(R.Pitch) + Pitch, -89.f, 89.f);
 	InOutPOV.Rotation = R;
+	if (St)
+	{
+		const float A = St->BackBlend();
+		if (A < 1.f)        // the story has just taken the camera back: glide from the player's last view to the film camera
+		{
+			const float K = FMath::SmoothStep(0.f, 1.f, A);
+			InOutPOV.Location = FMath::Lerp(St->BackLoc, InOutPOV.Location, K);
+			InOutPOV.Rotation = FQuat::Slerp(St->BackRot.Quaternion(), InOutPOV.Rotation.Quaternion(), K).Rotator();
+		}
+		St->LastViewRot = InOutPOV.Rotation;
+	}
 	return false;
 }
 
@@ -51,4 +80,11 @@ void AOtlivPlayerController::BeginPlay()
 AOtlivGameMode::AOtlivGameMode()
 {
 	PlayerControllerClass = AOtlivPlayerController::StaticClass();
+	DefaultPawnClass = AOtlivPawn::StaticClass();
+}
+
+void AOtlivGameMode::StartPlay()
+{
+	GetWorld()->SpawnActor<AOtlivStory>();
+	Super::StartPlay();
 }
