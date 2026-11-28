@@ -27,7 +27,7 @@ U u;
 
 
 def collection():
-    want = ['Plasma', 'PlasmaTear', 'Steam', 'SteamAge', 'Cloud', 'FxTime']
+    want = ['Plasma', 'PlasmaTear', 'Steam', 'SteamAge', 'Cloud', 'FxTime', 'Spray', 'SprayCeil', 'Foam', 'FoamOut']
     c = unreal.load_asset(MPC2 + '.' + MPC2.rsplit('/', 1)[1]) if EAL.does_asset_exist(MPC2) else None
     have = [str(q.get_editor_property('parameter_name')) for q in c.get_editor_property('scalar_parameters')] if c else []
     if c is None or any(n not in have for n in want):
@@ -84,7 +84,7 @@ def edge_uv(label='ck_glass', reach_cm=30.0):
 
 def build_plasma():
     c2 = collection()
-    m = new_mat('M_PlasmaGlass', shading=unreal.MaterialShadingModel.MSM_UNLIT, blend=unreal.BlendMode.BLEND_ADDITIVE, two_sided=True)
+    m = new_mat('M_PlasmaGlass', shading=unreal.MaterialShadingModel.MSM_UNLIT, blend=unreal.BlendMode.BLEND_ALPHA_COMPOSITE, two_sided=True)
     g = G(m)
     wp = g.wpos()
     lp = g.node(unreal.MaterialExpressionTransformPosition, transform_source_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD,
@@ -93,17 +93,18 @@ def build_plasma():
     nrm = g.node(unreal.MaterialExpressionVertexNormalWS); cam = g.node(unreal.MaterialExpressionCameraVectorWS)
     am = g.mpc(c2, 'Plasma'); tear = g.mpc(c2, 'PlasmaTear'); tm = g.mpc(c2, 'FxTime'); br = g.scalar('Brightness', 5.0)
     uv1 = g.node(unreal.MaterialExpressionTextureCoordinate, coordinate_index=1)
+    foam = g.mpc(c2, 'Foam'); fout = g.mpc(c2, 'FoamOut'); fbr = g.scalar('FoamBrightness', 0.22)
     code = NOISE3 + r'''
 float3 p = P * 0.01;                         // metres in the space of the ship; +Y is the nose, Z is up
 float s = p.y;
-float2 c = float2(p.x, p.z - 2.55);           // across the axis of the ship, from the line through the nose
+float2 c = float2(p.x*1.12 + 0.16, p.z - 2.50);  // across the axis of the ship; a little off-centre and stretched: no perfect fan
 float r = length(c); float th = atan2(c.y, c.x);
 float rho = r - s*0.55;                       // grows along the flow: outward from the nose and back over the canopy
 float edge = 1.0 - saturate(E.x);             // 1 at the frame of the pane, 0 in its middle
 // the flow wavers: the lines are not straight rays
 float w1 = u.n3(float3(th*1.2, rho*0.7 - T*1.0, 3.0)) - 0.5;
 float w2 = u.n3(float3(th*3.1, rho*1.6 - T*2.2, 8.0)) - 0.5;
-float tw = th + w1*0.9 + w2*0.35;
+float tw = th + w1*1.35 + w2*0.55 + 0.22*sin(rho*1.3 - T*0.7 + th*3.0);     // the flow wanders: every thread bends its own way
 // the glowing gas: tongues with gaps. Far back, and while the sheath tears, only the densest tongues are left
 float body = u.n3(float3(tw*2.2, rho*1.0 - T*2.6, 1.0))*0.55 + u.n3(float3(tw*5.0, rho*2.1 - T*4.4, 7.0))*0.30 + u.n3(float3(tw*11.0, rho*4.0 - T*7.0, 2.0))*0.15;
 float back = smoothstep(2.6, 6.2, s);         // 1 at the nose ... 0 at the rear of the canopy
@@ -111,33 +112,53 @@ float lo = lerp(0.56, 0.38, back) + 0.26*Tear;
 float tongues = smoothstep(lo, lo + 0.30, body);
 // thin fast threads and sparks - short bright dashes carried away: the speed
 float st1 = u.n3(float3(tw*26.0, rho*0.8 - T*7.0, 5.0)); float st2 = u.n3(float3(tw*75.0, rho*1.3 - T*16.0, 9.0));
-float threads = smoothstep(0.35, 0.90, st1)*0.55 + pow(smoothstep(0.55, 0.95, st2), 2.0)*0.85;
+float st3 = u.n3(float3(tw*140.0, rho*2.1 - T*21.0, 3.0));
+float threads = smoothstep(0.35, 0.90, st1)*0.55 + pow(smoothstep(0.55, 0.95, st2), 2.0)*0.75 + pow(smoothstep(0.62, 0.97, st3), 3.0)*0.6;
+// threads of different length: each is switched on and off along the flow; none of them reaches the nose itself
+threads *= smoothstep(0.22, 0.62, u.n3(float3(tw*26.0, rho*0.33 - T*3.2, 2.2))) * smoothstep(0.45, 1.5, r);
 float2 sc = float2(tw*95.0, rho*4.5 - T*24.0); float2 ci = floor(sc); float2 cf = frac(sc);
 float spark = step(0.945, u.h3(float3(ci, 4.0))) * smoothstep(0.5, 0.05, abs(cf.x - 0.5)) * smoothstep(0.0, 0.3, cf.y) * smoothstep(1.0, 0.55, cf.y);
+float grow = smoothstep(0.12, 0.55, Am);      // first only a thin glow along the frames and at the nose, then the body
 float hub = smoothstep(0.25, 0.9, r);         // no converging lines at the nose itself: there is only the glow of the shock
-float core = exp(-r*r*2.6);                   // the shock in front of the nose: the hottest place
+float core = exp(-r*r*2.6) * smoothstep(1.25, 0.45, r);   // the shock in front of the nose: the hottest place (and nothing of it on the far panes)
 float rim = pow(edge, 5.0);                   // the frames shed hot gas: a narrow hot line along every frame
 float fres = pow(1.0 - saturate(abs(dot(normalize(N), normalize(V)))), 1.5);
 // the light breathes unevenly: slow surges, a quick tremble
 float flick = (0.60 + 0.40*u.n3(float3(T*3.1, 1.7, 4.2))) * (0.80 + 0.20*u.n3(float3(T*9.7, 5.5, 2.0))) * (0.93 + 0.07*sin(T*41.0)) + 0.45*pow(u.n3(float3(T*1.3, 8.1, 6.6)), 4.0);
-float grow = smoothstep(0.12, 0.55, Am);      // first only a thin glow along the frames and at the nose, then the body
 float kbody = (0.85*tongues*tongues) * (0.50 + 0.50*threads) * hub * (0.25 + 0.75*back + 0.5*fres) * grow;
-float khot = core*1.0 + rim*(0.25 + 0.75*tongues)*(0.40 + 0.60*back)*0.8;
+float khot = core*(0.45 + 0.55*grow) + rim*(0.25 + 0.75*tongues)*(0.40 + 0.60*back)*0.8;
 float k = (kbody + khot*0.9 + spark*0.8*grow*(0.25 + 0.75*back)) * flick * Am;
 float heat = saturate(khot*1.1 + kbody*0.20);
 float3 col = lerp(float3(1.0, 0.16, 0.05), float3(1.0, 0.40, 0.24), saturate(k*1.4));      // deep orange -> orange-pink
 col = lerp(col, float3(1.0, 0.86, 0.66), saturate(heat*heat*heat*1.2));                   // white-yellow only where it is hottest
-return col * k * Br * (1.0 + 1.2*heat);
+float3 fire = col * k * Br * (1.0 + 1.2*heat);
+// ---- the blow of the wave: white water thrown over the canopy from the nose and from above; then it breaks up into bubbles
+Alpha = 0.0;
+if (Fo > 0.001) {
+  float arrive = (s - 3.0)/3.6 + 0.30*(p.z - 2.9);                    // the nose and the top are hit first
+  float fn1 = u.n3(float3(p.x*2.2, s*1.1 + T*5.0, p.z*2.2 - T*3.0));     // sheets sliding back and down
+  float fn2 = u.n3(float3(p.x*7.0, s*3.4 + T*11.0, p.z*7.0 - T*6.0));
+  float fn3 = u.n3(float3(p.x*19.0, s*8.0 + T*17.0, p.z*19.0));
+  float cover = smoothstep(0.0, 0.22, Fo*2.1 - (1.05 - arrive) + (fn1 - 0.5)*0.55 + (fn2 - 0.5)*0.18);
+  float holes = smoothstep(0.0, 0.30, Fx*1.5 - (0.35 + 0.65*fn1) + (fn2 - 0.5)*0.35);    // it opens in patches as it passes
+  float a = cover * (1.0 - holes);
+  float tex = 0.55 + 0.30*fn2 + 0.25*fn3 - 0.25*fn1;                  // foam: lighter crests, greyer hollows
+  float3 fc = float3(0.82, 0.88, 0.90) * tex * Fb * lerp(1.0, 0.55, Fx);
+  fire = fire * (1.0 - a) + fc * a;
+  Alpha = a * (0.94 + 0.06*fn3);
+}
+return fire;
 '''
-    o = g.custom(code, [('P', lp), ('N', nrm), ('V', cam), ('T', tm), ('Am', am), ('Tear', tear), ('E', uv1), ('Br', br)], 'f3')
-    g.out(o, MP.MP_EMISSIVE_COLOR); g.done()
+    o = g.custom(code, [('P', lp), ('N', nrm), ('V', cam), ('T', tm), ('Am', am), ('Tear', tear), ('E', uv1), ('Br', br), ('Fo', foam), ('Fx', fout), ('Fb', fbr)],
+                 'f3', outs=[('Alpha', 'f1')])
+    g.out(o, MP.MP_EMISSIVE_COLOR); g.out(o, MP.MP_OPACITY, 'Alpha'); g.done()
     a = s1u.find('ck_glass'); a.static_mesh_component.set_overlay_material(m)
     return m
 
 
-STEAM = [(99.9, 0.0), (100.5, 1.0), (116.0, 1.0), (128.0, 0.0)]
+STEAM = [(99.9, 0.0), (100.5, 1.0), (126.0, 1.0), (138.0, 0.0)]
 T_TOUCH = 100.0
-BOX_C, BOX_E = (0.0, 0.0, 11.0), (36.0, 36.0, 12.0)          # metres: the box the steam lives in (the mesh and the shader)
+BOX_C, BOX_E = (0.0, 0.0, 11.0), (44.0, 44.0, 12.0)          # metres: the box the steam lives in (the mesh and the shader)
 
 
 def build_steam():
@@ -161,36 +182,47 @@ float3 tmn = min(ta, tb), tmx = max(ta, tb);
 float t0 = max(max(tmn.x, tmn.y), max(tmn.z, 0.0)); float t1 = min(min(tmx.x, tmx.y), tmx.z);
 t1 = min(t1, Depth * 0.01 / max(dot(rd, ResolvedView.ViewForward), 0.05));     // nothing behind what is solid
 if (t1 <= t0) return float3(0.0, 0.0, 0.0);
-const int N = 28; float ds = (t1 - t0) / N;
-float jit = frac(sin(dot(UV, float2(12.9898, 78.233)) + Age * 3.7) * 43758.5453);
+const int N = 36; float ds = (t1 - t0) / N;
+// the start of the march is shifted by a pattern that changes every frame: the anti-aliasing of the game averages it away
+float2 px = UV * ResolvedView.ViewSizeAndInvSize.xy + 5.588238 * float(ResolvedView.StateFrameIndexMod8);
+float jit = frac(52.9829189 * frac(0.06711056*px.x + 0.00583715*px.y));
 float3 L = normalize(float3(-0.9848, 0.0, 0.1736));
 float a = Age;
-float R = 5.0 + 10.0*(1.0 - exp(-a/4.0)) + 0.5*a;     // the ring of the blast runs outward over the water
-float sr = 3.5 + 0.5*a; float H = min(5.0 + 2.6*a, 20.0); // ...gets wider and taller
-float thr = 0.02 + 0.018*a;                             // ...and is eaten away as it ages
-float amp = Am * 1.8 / pow(1.0 + a/6.0, 1.1);
-float3 drift = float3(-0.25*a, 0.0, 0.0);
+float R = 6.0 + 22.0*(1.0 - exp(-a/9.0));              // the ring of the blast runs outward over the water and slows down
+float sr = 3.0 + 0.25*a;                                 // ...and gets wider
+float Hr = 2.2 + 0.12*a;                                 // it stays low: a roll of steam on the water
+float Hc = 4.0 + 3.0*a;                                  // the first burst around the ship climbs fast
+float colm = saturate(1.0 - a/6.5);                      // ...and is gone in six seconds
+float ero = min(0.007*a, 0.17);                          // everything is eaten away as it ages: lumps -> shreds
+float amp = Am / (1.0 + a/34.0);
 float Tr = 1.0; float3 C = float3(0.0, 0.0, 0.0);
 for (int i = 0; i < N; i++) {
   float3 p = ro + rd * (t0 + (i + jit) * ds);
-  float r = length(p.xy - drift.xy); float z = p.z;
-  float rr = (r - R)/sr;                                              // (not pow(): a negative base gives NaN and kills the cloud)
-  float ring = exp(-rr*rr) + 1.3*exp(-r*r/90.0)*saturate(1.0 - a/5.0);  // the ring, and at first a burst around the ship itself
-  float hgt = pow(saturate(1.0 - z/H), 0.7) * smoothstep(-0.3, 0.5, z);
+  float r = length(p.xy); float z = p.z;
   float3 e = (p - float3(1.0, 0.0, 2.6)) / float3(7.0, 2.1, 1.75);
   float keep = smoothstep(1.0, 1.15, length(e));                       // none of it inside the ship
-  float3 q = p*0.22 + float3(a*0.05, 0.0, -a*0.55);              // the billows climb
-  float base = saturate(ring*hgt) * keep;
-  // the smooth shape is eaten by the noise from its edges: billows, not a haze
-  float d = saturate(base*1.5 - (1.0 - u.fbm3(q))*1.9 - thr) * amp;
-  if (d > 0.001) {
-    float d2 = saturate(base*1.5 - (1.0 - u.n3(q + L*0.38))*1.9 - thr) * amp;
-    float sh = exp(-2.6*d2);                                           // how much sun gets here
-    float up = saturate(z/H);
-    float3 c = lerp(float3(0.40, 0.45, 0.53), float3(1.0, 0.98, 0.95), sh*(0.50 + 0.50*up));
-    float al = 1.0 - exp(-d * ds * 0.38);
-    C += Tr * al * c; Tr *= 1.0 - al;
-    if (Tr < 0.02) break;
+  float low = smoothstep(-0.2, 0.3, z);
+  float rr = (r - R)/sr;                                              // (not pow(): a negative base gives NaN and kills the cloud)
+  float ring = exp(-rr*rr) * saturate(1.0 - z/Hr);
+  float disc = 0.62 * saturate(1.15 - r/R) * saturate(1.0 - z/(Hr*0.8));   // what is left behind the ring: shreds low on the water
+  float burst = exp(-r*r/56.0) * colm * saturate(1.0 - z/Hc);
+  float base = max(max(ring, disc), burst) * low * keep;
+  if (base > 0.02) {
+    // lumps: the noise is cut at a threshold, so the steam has an edge; it drifts outward with the ring and upward
+    float2 dr = p.xy / max(r, 0.1);
+    float3 q = float3(p.xy - dr*(a*0.9), p.z - a*(0.25 + 0.9*colm)) * 0.30;
+    float n = u.fbm3(q);
+    float th = 0.60 - 0.34*base + ero;
+    float d = smoothstep(th, th + 0.10, n) * saturate(base*3.0) * amp;
+    if (d > 0.002) {
+      float n2 = u.n3(q + L*0.36)*0.62 + u.n3((q + L*0.36)*2.17 + 3.1)*0.38;       // towards the sun
+      float sh = 1.0 - smoothstep(th - 0.04, th + 0.16, n2);                         // 1 = the sun reaches it
+      float up = saturate(z / max(lerp(Hr, Hc, colm), 0.5));
+      float3 c = lerp(float3(0.36, 0.42, 0.52), float3(1.0, 0.98, 0.94), saturate(sh*0.8 + 0.2*up));
+      float al = 1.0 - exp(-d * ds * 1.1);
+      C += Tr * al * c; Tr *= 1.0 - al;
+      if (Tr < 0.02) break;
+    }
   }
 }
 Alpha = 1.0 - Tr;
@@ -243,7 +275,8 @@ float t0 = 2.5;                                                        // just o
 float t1 = min(700.0, Depth * 0.01 / max(dot(rd, ResolvedView.ViewForward), 0.05));
 if (t1 <= t0) return float3(0.0, 0.0, 0.0);
 const int N = 24;
-float jit = frac(sin(dot(UV, float2(12.9898, 78.233)) + T * 3.7) * 43758.5453);
+float2 px = UV * ResolvedView.ViewSizeAndInvSize.xy + 5.588238 * float(ResolvedView.StateFrameIndexMod8);
+float jit = frac(52.9829189 * frac(0.06711056*px.x + 0.00583715*px.y));         // changes every frame: the game's anti-aliasing averages it
 float3 L = normalize(float3(-0.9848, 0.0, 0.1736));
 float3 flow = float3(1.0, 0.0, -0.18) * (T * 0.9);                     // the wisps stream past: we fly forward and down
 float Tr = 1.0; float3 C = float3(0.0, 0.0, 0.0); float tp = t0;
@@ -290,9 +323,144 @@ return C * (0.78 + 0.44*wv) * (Br * En);
     return m
 
 
+# ---- the blow of the wave (7:32 - 7:44)
+SPRAY = [(452.0, 0.0), (455.0, 0.35), (458.5, 1.0), (460.4, 1.0), (461.2, 0.0)]
+SPRAY_CEIL = [(452.0, 140.0), (456.0, 50.0), (458.6, 14.0), (459.7, -8.0)]     # metres above the eyes: the lower edge of the falling water
+FOAM = [(458.9, 0.0), (459.5, 0.42), (459.95, 1.0)]                          # how much of the glass the white water covers
+FOAM_OUT = [(460.55, 0.0), (462.6, 1.0)]                                      # ...and how far it has broken up into bubbles
+DEEP = [(460.0, 0.0), (466.0, 0.6), (482.0, 1.0)]                             # the light from above goes out as the ship is dragged down
+SPRAY_C, SPRAY_E = (-300.0, 0.0, 700.0), (2500.0, 1500.0, 1600.0)
+
+
+def build_spray():
+    """the wall closes the sky: water falling from the crest, marched along the ray around the camera. Everything above
+    a ceiling is water in the air; the ceiling comes down until it is below the eyes"""
+    c2 = collection()
+    m = new_mat('M_SprayVol', shading=unreal.MaterialShadingModel.MSM_UNLIT, blend=unreal.BlendMode.BLEND_ALPHA_COMPOSITE, two_sided=True)
+    g = G(m)
+    cam = g.node(unreal.MaterialExpressionCameraPositionWS); v = g.node(unreal.MaterialExpressionCameraVectorWS)
+    dep = g.node(unreal.MaterialExpressionSceneDepth); side = g.node(unreal.MaterialExpressionTwoSidedSign)
+    scr = g.node(unreal.MaterialExpressionScreenPosition)
+    en = g.mpc(c2, 'Spray'); ce = g.mpc(c2, 'SprayCeil'); tm = g.mpc(c2, 'FxTime'); br = g.scalar('Brightness', 0.16)
+    code = NOISE3.replace('};' + chr(10) + 'U u;', ' float fbm3(float3 p){ return 0.55*n3(p) + 0.30*n3(p*2.17 + 3.1) + 0.15*n3(p*4.6 + 7.7); }' + chr(10) + '};' + chr(10) + 'U u;') + r"""
+Alpha = 0.0;
+if (En <= 0.001 || Side > 0.0) return float3(0.0, 0.0, 0.0);
+float3 ro = Cam * 0.01; float3 rd = normalize(-V);                    // metres
+float t0 = 2.5;
+float t1 = min(260.0, Depth * 0.01 / max(dot(rd, ResolvedView.ViewForward), 0.05));
+if (t1 <= t0) return float3(0.0, 0.0, 0.0);
+const int N = 26;
+float2 px = UV * ResolvedView.ViewSizeAndInvSize.xy + 5.588238 * float(ResolvedView.StateFrameIndexMod8);
+float jit = frac(52.9829189 * frac(0.06711056*px.x + 0.00583715*px.y));
+float3 fall = float3(T*0.9, 0.0, T*2.6);                               // the pattern comes at us and down: water falling off the crest
+float Tr = 1.0; float3 C = float3(0.0, 0.0, 0.0); float tp = t0;
+for (int i = 0; i < N; i++) {
+  float f = (i + jit) / N; float tt = t0 + (t1 - t0) * f * f;
+  float ds = tt - tp; tp = tt;
+  float3 p = ro + rd * tt;
+  float h = p.z - (ro.z + Ceil);                                       // above the ceiling: water in the air
+  float prof = smoothstep(-10.0, 30.0, h) + 0.30*smoothstep(-45.0, -8.0, h);      // and torn curtains hanging below it
+  if (prof > 0.001) {
+    float3 q = (p - ro) * float3(0.030, 0.030, 0.011) + fall;          // stretched downwards: streaks of falling water
+    float n = u.fbm3(q);
+    float d = saturate(prof * (0.35 + 1.45*n) - 0.48);
+    if (d > 0.001) {
+      float3 c = lerp(float3(0.30, 0.34, 0.40), float3(1.0, 1.0, 1.0), saturate(n*1.3 - 0.25));   // storm light: grey water, pale crests
+      float al = 1.0 - exp(-d * ds * 0.075);
+      C += Tr * al * c; Tr *= 1.0 - al;
+      if (Tr < 0.02) break;
+    }
+  }
+}
+Alpha = (1.0 - Tr) * En;
+return C * (Br * En);
+"""
+    o = g.custom(code, [('Cam', cam), ('V', v), ('Depth', dep), ('Side', side), ('UV', scr, 'ViewportUV'), ('En', en), ('Ceil', ce), ('T', tm), ('Br', br)],
+                 'f3', outs=[('Alpha', 'f1')])
+    g.out(o, MP.MP_EMISSIVE_COLOR); g.out(o, MP.MP_OPACITY, 'Alpha')
+    m.set_editor_property('disable_depth_test', True)
+    g.done()
+    a = s1u.find('SprayVol')
+    if a is None:
+        a = s1u.spawn(unreal.StaticMeshActor, 'SprayVol', loc=(0, 0, 0), folder='Props')
+    c = a.static_mesh_component
+    c.set_mobility(unreal.ComponentMobility.MOVABLE)
+    c.set_static_mesh(EAL.load_asset('/Engine/BasicShapes/Cube')); c.set_material(0, m)
+    a.set_actor_location(unreal.Vector(SPRAY_C[0] * 100.0, SPRAY_C[1] * 100.0, SPRAY_C[2] * 100.0), False, False)
+    a.set_actor_scale3d(unreal.Vector(SPRAY_E[0] * 2.0, SPRAY_E[1] * 2.0, SPRAY_E[2] * 2.0))
+    c.set_editor_property('cast_shadow', False); c.set_editor_property('translucency_sort_priority', -7)
+    c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    c.set_editor_property('affect_distance_field_lighting', False)
+    return m
+
+
+UW_EDITS = [
+    # murk: darker, uneven, rushing past; the light from above goes out with the depth (Flood.b)
+    ("fogc *= 0.82 + 0.32*turb;",
+     "fogc *= (0.60 + 0.66*turb) * lerp(1.0, 0.50, Fd.b);" + chr(10) +
+     "float murk = u.n3(dir*4.5 + float3(T*0.9, T*0.2, -T*1.4)); fogc *= 0.78 + 0.44*murk;"),
+    # no neat fan of rays from one point: a patchy glow of the surface, dimmer and dimmer
+    ("fogc += Lc.rgb * (glow*Lg.r + rays*Lg.g);",
+     "float patchy = 0.40 + 1.0*u.n3(dir*2.3 + float3(T*0.21, -T*0.13, T*0.09));" + chr(10) +
+     "fogc += Lc.rgb * (exp(-rr*rr*2.4)*Lg.r*patchy*0.8 + rays*Lg.g*0.10) * lerp(1.0, 0.22, Fd.b);"),
+    # the bubbles go where the water goes in the world, not on the screen: when the ship is rolled over, their stream turns
+    ("float2 mdir = normalize(Bm.xy);",
+     "float3 Wf = normalize(float3(-0.35, 0.10, 1.0));" + chr(10) +
+     "float2 mdir = normalize(float2(dot(Wf, ResolvedView.ViewRight), -dot(Wf, ResolvedView.ViewUp)) + float2(1.0e-4, 0.0));"),
+    # many small fast bubbles instead of a few big round ones
+    ("float bs = 13.0 * pow(1.55, fk);", "float bs = 24.0 * pow(1.45, fk);"),
+    ("float spdk = (1.5 + 0.9*u.h1(fk*3.7 + 1.0)) * (1.0 - 0.10*fk);", "float spdk = (4.4 + 2.2*u.h1(fk*3.7 + 1.0)) * (1.0 - 0.10*fk);"),
+    ("float rad = 0.06 + 0.17*r*r*r;", "float rad = 0.05 + 0.10*r*r*r;"),
+    ("float ring = (r > 0.8 ? 1.0 : 0.0) * smoothstep(rad, rad*0.8, dd) * smoothstep(rad*0.3, rad*0.9, dd);",
+     "float ring = (r > 0.93 ? 1.0 : 0.0) * smoothstep(rad, rad*0.8, dd) * smoothstep(rad*0.3, rad*0.9, dd);"),
+]
+
+
+def patch_underwater():
+    """the picture under water (M_PP_Underwater): murk, a fast stream of small bubbles that follows the world, a patchy
+    light from above that goes out; the builder script n_underwater.py gets the same edits"""
+    MEL_ = unreal.MaterialEditingLibrary
+    m = unreal.load_asset('/Game/Scene1/Materials/M_PP_Underwater.M_PP_Underwater'); n = 0
+    for e in MEL_.get_material_expressions(m):
+        if not isinstance(e, unreal.MaterialExpressionCustom): continue
+        code = e.get_editor_property('code'); c2 = code
+        for old, new in UW_EDITS:
+            if old in c2: c2 = c2.replace(old, new)
+        if c2 != code:
+            e.set_editor_property('code', c2); n += 1
+    if n:
+        MEL_.recompile_material(m); EAL.save_loaded_asset(m, False)
+    import os
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'n_underwater.py')
+    txt = open(src, encoding='utf-8').read(); k = 0
+    for old, new in UW_EDITS:
+        if old in txt: txt = txt.replace(old, new); k += 1
+    if k: open(src, 'w', encoding='utf-8', newline=chr(10)).write(txt)
+    return n, k
+
+
+_pose0 = [None]
+def ship_pose2(t):
+    """the ride up the slope and the tumble after the blow (director, 2026-11-28): the nose rears up and the ship heels,
+    so the horizon sinks and stands on end; under water the ship is rolled about before it settles"""
+    x, y, z, pt, yaw, r = _pose0[0](t)
+    if T.T_LIFT < t < T.T_HIT:
+        k = sstep((t - 453.0) / 6.5)
+        pt += 10.0 * k
+        r += -16.0 * k + 3.0 * n1(t * 1.7, 71) * k
+    elif T.T_HIT <= t < T.T_HIT + 16.0:
+        tau = t - T.T_HIT; e = math.exp(-tau / 4.0)
+        pt += 10.0 * (1.0 - sstep(tau / 1.5)) + 24.0 * e * math.sin(1.25 * tau)
+        r += -16.0 * (1.0 - sstep(tau / 1.2)) - 46.0 * e * math.sin(0.95 * tau)
+        yaw += 30.0 * e * math.sin(0.6 * tau)
+    return (x, y, z, pt, yaw, r)
+
+
 def fx(t):
     """values of the new effects at story time t"""
-    return {'Plasma': round(ease(PLASMA, t)[0], 4), 'PlasmaTear': round(ease(TEAR, t)[0], 4), 'FxTime': round(t, 4), 'Steam': round(ease(STEAM, t)[0], 4), 'SteamAge': round(max(0.0, t - T_TOUCH), 3), 'Cloud': round(ease(CLOUD, t)[0], 4)}
+    return {'Plasma': round(ease(PLASMA, t)[0], 4), 'PlasmaTear': round(ease(TEAR, t)[0], 4), 'FxTime': round(t, 4), 'Steam': round(ease(STEAM, t)[0], 4), 'SteamAge': round(max(0.0, t - T_TOUCH), 3), 'Cloud': round(ease(CLOUD, t)[0], 4),
+            'Spray': round(ease(SPRAY, t)[0], 4), 'SprayCeil': round(ease(SPRAY_CEIL, t)[0], 2),
+            'Foam': round(ease(FOAM, t)[0] if t < T.T_UP else 0.0, 4), 'FoamOut': round(ease(FOAM_OUT, t)[0], 4)}
 
 
 def apply(t):
@@ -304,12 +472,26 @@ def apply(t):
     T.A('PPV_Spray').set_editor_property('blend_weight', 0.0)
     T.A('PPV_Cloud').set_editor_property('blend_weight', 0.0)          # and the flat veil of the cloud layer - to the cloud volume          # the flat white veil at touchdown gives way to the steam volume
     # the fire lights the cockpit: a warm flickering light in front of the panel
-    am = ease(PLASMA, t)[0]; la = T.A('PlasmaGlow'); lc = la.point_light_component
-    fl = flick(t); gi = round(60.0 * am * fl, 2)
-    lc.set_intensity(gi); lc.set_visibility(gi > 0.0)
-    lc.set_light_color(unreal.LinearColor(1.0, 0.46 + 0.10 * min(fl, 1.2), 0.20))
-    if gi > 0.0:                          # the light trembles a little in front of the panel: the shadows of the frames move
-        la.set_actor_location(_ship_point(t, (5.9 + 0.10 * n1(t * 7.0, 51), 0.12 * n1(t * 5.3, 52), 3.25 + 0.08 * n1(t * 6.1, 53))), False, False)
+    under(t)
+    la = T.A('PlasmaGlow'); lc = la.point_light_component; v = light(t)
+    lc.set_intensity(v[0] if v else 0.0); lc.set_visibility(bool(v and v[0] > 0.0))
+    if v:
+        lc.set_light_color(unreal.LinearColor(*v[1])); la.set_actor_location(v[2], False, False)
+
+
+def flood(t):
+    """(how far the water has taken the glass, blackout, depth) for the underwater picture, or None when it is not shown.
+    New: the water is simply there once the foam has covered the glass; no waterline creeping up, no blackout."""
+    if T.T_HIT - 0.05 <= t < T.T_UP - 0.4: return (1.0, 0.0, round(ease(DEEP, t)[0], 3), 0.0)
+    return None
+
+
+def under(t):
+    fl = flood(t)
+    if T.T_HIT - 1.3 <= t < T.T_UP - 0.4:
+        w = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+        T.A('PPV_Underwater').set_editor_property('blend_weight', 1.0 if fl else 0.0)
+        unreal.MaterialLibrary.set_vector_parameter_value(w, EAL.load_asset('/Game/Scene1/MPC_OtlivFX'), 'Flood', unreal.LinearColor(*(fl or (0.0, 0.0, 0.0, 0.0))))
 
 
 def flick(t):
@@ -327,9 +509,55 @@ def _ship_point(t, p):
 
 _prev = [None]
 def install():
+    if _pose0[0] is None: _pose0[0] = T.ship_pose
+    T.ship_pose = ship_pose2
     if _prev[0] is None: _prev[0] = T.apply_time
     base = _prev[0]
     def both(t):
         base(t); apply(t)
     T.apply_time = both
     return 'hooked'
+
+
+def light(t):
+    """the warm light of the plasma in the cockpit at time t: (candela, colour, place in the world) or None"""
+    am = ease(PLASMA, t)[0]
+    if am <= 0.0: return None
+    fl = flick(t)
+    return (round(60.0 * am * fl, 2), (1.0, 0.46 + 0.10 * min(fl, 1.2), 0.20),
+            _ship_point(t, (5.9 + 0.10 * n1(t * 7.0, 51), 0.12 * n1(t * 5.3, 52), 3.25 + 0.08 * n1(t * 6.1, 53))))
+
+
+def inject(rewrite=True):
+    """Puts the new effects into the game without recording the scene again: the values by time are written into the
+    frames rt_bake has already recorded (the collection MPC_Fx2, zero weight of the old flat overlays, the plasma light),
+    then the sequence is written again from them. The level must already hold the overlay on the glass and the two
+    volumes (build_plasma, build_steam, build_cloud) and be saved by rt_bake.prepare_game()."""
+    import rt_bake as B
+    from array import array
+    B.load_data()
+    j = B._J; d = j['data']; n = j['f1'] - j['f0'] + 1
+    ts = [(j['f0'] + i) / float(B.FPS) for i in range(n)]
+    vals = [fx(t) for t in ts]
+    for name in vals[0].keys():
+        d['S|MPC_Fx2|%s' % name] = [array('d', [v[name] for v in vals])]
+    done = []
+    for lb in ('PPV_Plasma', 'PPV_Spray', 'PPV_Cloud'):
+        k = 'P|%s.BlendWeight' % lb
+        if k in d: d[k] = [array('d', [0.0] * n)]; done.append(lb)
+    ki, kc, kt = 'P|PlasmaGlow.Intensity', 'P|PlasmaGlow.LightColor', 'T|PlasmaGlow'
+    lit = 0
+    for i, t in enumerate(ts):
+        v = light(t)
+        if v is None:
+            if ki in d: d[ki][0][i] = 0.0
+            continue
+        lit += 1
+        if ki in d: d[ki][0][i] = v[0]
+        if kc in d:
+            for c in range(3): d[kc][c][i] = v[1][c]
+        if kt in d:
+            d[kt][0][i] = v[2].x; d[kt][1][i] = v[2].y; d[kt][2][i] = v[2].z
+    B.save_data()
+    return {'frames': n, 'collection': sorted(vals[0].keys()), 'old overlays zeroed': done, 'light frames': lit, 'has light keys': [k in d for k in (ki, kc, kt)],
+            'rewrite': B.rewrite() if rewrite else None}

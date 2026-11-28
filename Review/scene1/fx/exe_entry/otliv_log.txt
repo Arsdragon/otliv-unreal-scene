@@ -1,0 +1,40 @@
+Otliv v1.3-proto3
+video: Intel(R) UHD Graphics, 960 x 540
+columns: seconds since start, story clock, event
+    0.0    50.0  test: bot=follow start=0.0
+    0.0    50.0  collision: 18 solid meshes, 234 switched off, 10 boxes
+    0.1    50.0  sound: 80 layer sounds loaded, 0 missing, fixed mix found, voices at once: 0
+    0.1    50.0  clock: the sequence follows the story clock
+    4.9    54.9  hitch: frame 324 ms (story)
+    7.9    57.9  hitch: frame 325 ms (story)
+    8.6    58.6  hitch: frame 225 ms (story)
+   10.0    60.0  story rate 1.00, 15.4 fps, worst frame 1496 ms
+   10.4    60.4  hitch: frame 392 ms (story)
+   12.7    62.7  hitch: frame 513 ms (story)
+   13.9    63.9  hitch: frame 388 ms (story)
+   15.7    65.7  hitch: frame 176 ms (story)
+   16.5    66.5  hitch: frame 509 ms (story)
+   19.0    69.0  hitch: frame 406 ms (story)
+   20.1    70.1  story rate 1.00, 13.8 fps, worst frame 513 ms
+   26.4    76.4  hitch: frame 353 ms (story)
+   26.8    76.8  hitch: frame 384 ms (story)
+   27.9    77.9  hitch: frame 394 ms (story)
+   29.3    79.3  hitch: frame 379 ms (story)
+   29.9    79.9  hitch: frame 375 ms (story)
+   30.1    80.1  story rate 1.00, 15.1 fps, worst frame 394 ms
+   40.2    90.2  story rate 1.00, 15.2 fps, worst frame 101 ms
+   50.3   100.3  story rate 1.00, 15.4 fps, worst frame 96 ms
+   51.1   101.1  hitch: frame 484 ms (story)
+   51.9   101.9  hitch: frame 442 ms (story)
+   53.0   103.0  hitch: frame 468 ms (story)
+   54.3   104.3  hitch: frame 457 ms (story)
+   56.5   106.5  hitch: frame 407 ms (story)
+   60.3   110.3  story rate 1.00, 12.1 fps, worst frame 484 ms
+   63.1   113.0  phase: walk-out
+   64.5   115.5  hitch: frame 384 ms (walk-out)
+   65.4   118.2  hitch: frame 376 ms (walk-out)
+   65.8   120.0  voice: line_05
+   66.3   121.6  hitch: frame 408 ms (walk-out)
+   67.3   125.4  hitch: frame 398 ms (walk-out)
+   70.3   131.4  walk-out rate 1.72, 14.0 fps, worst frame 408 ms, lead 0.7 m, at (4.6, 7.4, 0.88) m
+   70.4   131.5  sound: drone_chirp

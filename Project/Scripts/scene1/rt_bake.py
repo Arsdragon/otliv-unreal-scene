@@ -119,7 +119,8 @@ def _setup(f0, f1, name):
     """the level side of a bake: actors, properties, collections, materials on meshes"""
     actors = [a for a in s1u.EAS.get_all_level_actors() if a.get_actor_label() and a.root_component is not None and a.get_actor_label() != CAM_B]
     labels = [a.get_actor_label() for a in actors]
-    mpcs = [m for m in (EAL.load_asset('/Game/Scene1/MPC_Otliv'), EAL.load_asset('/Game/Scene1/MPC_OtlivFX')) if m is not None]
+    mpcs = [m for m in (EAL.load_asset('/Game/Scene1/MPC_Otliv'), EAL.load_asset('/Game/Scene1/MPC_OtlivFX'),
+                        EAL.load_asset('/Game/Scene1/MPC_Fx2') if EAL.does_asset_exist('/Game/Scene1/MPC_Fx2') else None) if m is not None]      # MPC_Fx2: effects of v1.3 (s10_fx)
     by = dict(zip(labels, actors)); mats = []
     for lb, slot, mi, sc, ve in MATS:
         a = by.get(lb)
