@@ -16,6 +16,9 @@
 #include "OtlivWalk.generated.h"
 
 class UBoxComponent;
+class UAudioComponent;
+class USoundBase;
+class USoundAttenuation;
 class UMaterialParameterCollection;
 class ULevelSequencePlayer;
 
@@ -56,6 +59,9 @@ public:
 	float WalkFocal() const;
 	// 0..1 after the story took the camera back: 0 = still the player's last view, 1 = the film camera
 	float BackBlend() const { return BackAlpha; }
+	// 0..1 in the story parts: at the moments the viewer must see (the wall of water, the blow, the second wave and the
+	// title) the look turned away by the mouse is brought back to the story's own within a second
+	float StoryFocus() const { return Focus; }
 	FVector BackLoc = FVector::ZeroVector;
 	FRotator BackRot = FRotator::ZeroRotator;
 	// written by the camera modifier every frame: the last view the player saw
@@ -90,7 +96,7 @@ private:
 	float WalkYawT = 0.f, WalkPitchT = 0.f, WalkYaw = 0.f, WalkPitch = 0.f, Attn = 0.f;
 	float EyeZ = 0.f, LookSens = 0.08f;
 	float BodyYaw = 0.f, BodyPitch = 0.f, HeadYaw = 0.f, HeadPitch = 0.f;      // the body is the player's, the head may be the story's
-	float BackAlpha = 1.f;
+	float BackAlpha = 1.f, Focus = 0.f;
 	float Lead = 0.f;                     // cm: the player ahead (+) or behind (-) the recorded head, along the path
 	float LagTime = 0.f, SinceLine = 100.f, OutTime = 0.f, StandTime = 0.f;
 	bool bAuto = false;                   // the story walks the player to the ship
@@ -98,7 +104,7 @@ private:
 	void EndWalk();
 	void TickWalk(float Dt);
 	bool InAirlock() const;
-	void Hurry(const TCHAR* What);
+	void Hurry(bool bBack, const TCHAR* Why);
 
 	// ---- collision made of boxes (ship interior, ramp, ground); meshes: see BeginPlay
 	UPROPERTY() TArray<TObjectPtr<UBoxComponent>> Boxes;
@@ -110,6 +116,29 @@ private:
 	TArray<FLinearColor> Steps;
 	float StepDist = 0.f; int32 StepNo = 0;
 	void TickRings();
+
+	// ---- sound by the story clock (OtlivSound.cpp): the fixed mix before and after the walk, layers during it
+	UPROPERTY() TMap<FName, TObjectPtr<USoundBase>> Snd;
+	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> LoopAC;
+	UPROPERTY() TObjectPtr<UAudioComponent> MixAC;
+	UPROPERTY() TObjectPtr<UAudioComponent> DroneAC;
+	UPROPERTY() TObjectPtr<UAudioComponent> NicheAC;
+	UPROPERTY() TObjectPtr<USoundBase> MixSound;
+	UPROPERTY() TObjectPtr<USoundAttenuation> PanOnly;
+	float WalkFade = 0.f, DuckNow = 1.f, VoiceLeft = -10.f, MixVol = 0.f, BellIn = 3.f, Bell2In = 0.f, BreathIn = 1.f, AlarmIn = 0.f;
+	float NicheGain = 0.f, NicheRef = 330.f;
+	FVector NichePos = FVector::ZeroVector;
+	double PrevS = -1000.0, Beat = 0.0;
+	int32 NextLine = 0, BeatNo = -1;
+	void InitSound();
+	void TickSound(float Dt);
+	void SoundBeginWalk();
+	void SayHurry(bool bBack);
+	void StepSound(bool bRun, bool bMetal);
+	void Shot2D(const TCHAR* Name, float Gain);
+	void ShotAt(const TCHAR* Name, const FVector& Where, float Gain);
+	bool Say(const TCHAR* Name, float Gain, float Seconds);
+	USoundBase* Sound(const TCHAR* Name) const;
 
 	// ---- test bot and frames (command line): -OtlivBot=follow|stand|lazy|side  -OtlivShots=115,130  -StoryStart=108
 	enum class EBot : uint8 { None, Follow, Stand, Lazy, Side } Bot = EBot::None;

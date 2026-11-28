@@ -40,6 +40,7 @@ MATS = [('Overcast', 0, 'MI_Overcast', ['Density'], ['Color']), ('WaveVeil', 0, 
         ('wr_mast_top', 1, None, ['EmissiveStrength'], [])]              # the beacon of the wreck
 SOUND_FILE = r'C:\UnrealScenes\Audio\scene1\mix_v3.wav'
 SOUND = '/Game/Scene1/Audio/mix_v3'
+SOUND_IN_SEQUENCE = False      # 2026-11-28 (v1.3): the game code plays the sound by the story clock (OtlivSound.cpp); no audio track
 CVARS = 'r.SSR.Quality 0, r.LightFunctionAtlas 0, r.VSync 1'       # the first two: what q_shots.quality() sets by hand in the editor; no tearing
 DATA = 'C:/UnrealScenes/Project/Saved/rt_bake_data.pkl'
 _J = globals().get('_J') or {}         # survives importlib.reload: the recorded frames can be written again after a fix
@@ -426,7 +427,7 @@ def _write_gen(j):
         notes.append('screens: %s %s' % (e, traceback.format_exc()[-300:]))
     # the soundtrack (from frame 0) and the console variables
     try:
-        snd = EAL.load_asset(SOUND) if EAL.does_asset_exist(SOUND) else None
+        snd = EAL.load_asset(SOUND) if (SOUND_IN_SEQUENCE and EAL.does_asset_exist(SOUND)) else None
         if snd is not None:
             tr = seq.add_track(unreal.MovieSceneAudioTrack); sec = tr.add_section(); sec.set_sound(snd)
             sec.set_range(0, max(f1 + 1, 1))

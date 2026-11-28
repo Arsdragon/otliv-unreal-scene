@@ -26,12 +26,16 @@
 
 namespace
 {
-	const TCHAR* GBuildName = TEXT("Otliv v1.3-proto1");
+	const TCHAR* GBuildName = TEXT("Otliv v1.3-proto2");
 	const double SEnd = 551.0;
 	// meshes the player collides with (by the name of the static mesh; triangle collision is switched on in the assets
 	// by Project/Scripts/scene1/s9_walk.py). Everything else in the level gets no collision at all.
 	const TCHAR* GSolid[] = { TEXT("ext_hull"), TEXT("ext_gear"), TEXT("wr_") };
 	const TCHAR* GNotSolid[] = { TEXT("wr_panel"), TEXT("wr_storage") };          // they move in the story
+	// story seconds where the free look gives way to the story camera (user's edit 2026-11-28, item 5): the wall of
+	// water seen from the cockpit, the crest and the blow, the second wave and the title. (The "ridge" and the
+	// measurement fall into the walk: there the head is turned softly, see OtlivRouteData.h, Attn.)
+	const float GFocus[][2] = { { 429.f, 434.f }, { 452.f, 464.f }, { 527.f, 551.f } };
 
 	// the sequence asks "what time is it" - the answer is the story clock
 	struct FOtlivClock : public FMovieSceneTimeController
@@ -44,26 +48,21 @@ namespace
 		}
 	};
 
-	// how fast the clock runs for a given lead of the player over the recorded head (cm along the path)
-	float Gate(float L, float Floor)
+	// how fast the clock runs for a given lead of the player over the recorded head (cm along the path).
+	// On the way out the clock catches up hard (up to x4 within 3 m): the recorded pilot dawdles at the ship (he comes
+	// down the ramp slowly, stands 8 s looking back), and the drone is tied to him - a brisk player would leave the
+	// drone behind. So the story hurries after the player and the drone stays in front from the first step
+	// (director, 2026-11-28). On the way back the old gentle curve is enough: the drone flies 7 m ahead there.
+	float Gate(float L, float Floor, bool bOut)
 	{
 		float R;
 		if (L < -800.f) R = 0.f;
 		else if (L < -300.f) R = (L + 800.f) / 500.f;
+		else if (bOut) R = L <= 0.f ? 1.f : 1.f + 3.f * FMath::Min(L / 300.f, 1.f);
 		else if (L <= 100.f) R = 1.f;
 		else if (L <= 500.f) R = 1.f + 0.5f * (L - 100.f) / 400.f;
 		else R = 1.5f + 0.5f * FMath::Min((L - 500.f) / 1000.f, 1.f);
 		return FMath::Max(R, Floor);
-	}
-
-	void SetAudioDesync(float Seconds)
-	{
-		// while the clock is elastic the old single mix cannot follow it: let it run free instead of stuttering.
-		// (the sound is rebuilt in layers at the next stage)
-		if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("Sequencer.Audio.MaxDesyncTolerance")))
-		{
-			V->Set(Seconds, ECVF_SetByCode);
-		}
 	}
 
 	const TCHAR* PhaseName(EOtlivPhase P)
@@ -147,12 +146,12 @@ void AOtlivStory::BeginPlay()
 
 	MPC = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Scene1/MPC_Otliv.MPC_Otliv"));
 	SetupCollision();
+	InitSound();
 	FindSequence();
 }
 
 void AOtlivStory::EndPlay(const EEndPlayReason::Type Reason)
 {
-	SetAudioDesync(0.5f);
 	Log(TEXT("end"), true);
 	Super::EndPlay(Reason);
 }
@@ -165,7 +164,6 @@ void AOtlivStory::DebugSetup(const FString& BotName, float StartSeconds)
 	{
 		if (IsWalking()) { EndWalk(); }
 		S = StartSeconds; Phase = EOtlivPhase::Story0; BackAlpha = 1.f; bAuto = false; LagTime = 0.f; SideTime = 0.f;
-		SetAudioDesync(0.5f);
 	}
 	if (Bot != EBot::None || StartSeconds > 0.f) { Log(FString::Printf(TEXT("test: bot=%s start=%.1f"), *BotName, StartSeconds), true); }
 }
@@ -303,7 +301,7 @@ void AOtlivStory::BeginWalk()
 	WalkPitch = WalkPitchT = BodyPitch = FMath::Clamp(FRotator::NormalizeAxis(LastViewRot.Pitch), -80.f, 80.f);
 	HeadYaw = HeadPitch = 0.f;
 	Attn = 0.f; Lead = 0.f; LagTime = 0.f; bAuto = false; Steps.Reset(); StepDist = 0.f;
-	SetAudioDesync(100000.f);
+	SoundBeginWalk();
 	SetPhase(S < OtlivRoute::SWreck0 ? EOtlivPhase::Out : S < OtlivRoute::SWreck1 ? EOtlivPhase::Wreck : EOtlivPhase::Return);
 }
 
@@ -317,14 +315,14 @@ void AOtlivStory::EndWalk()
 		P->GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	}
 	bAuto = false;
-	SetAudioDesync(0.5f);
 	SetPhase(EOtlivPhase::Story1);
 }
 
-void AOtlivStory::Hurry(const TCHAR* What)
+void AOtlivStory::Hurry(bool bBack, const TCHAR* Why)
 {
 	SinceLine = 0.f;
-	Log(FString::Printf(TEXT("line: %s"), What), true);          // the voice comes with the sound stage
+	Log(FString::Printf(TEXT("hurry: %s"), Why), true);
+	SayHurry(bBack);
 }
 
 void AOtlivStory::TickWalk(float Dt)
@@ -338,6 +336,9 @@ void AOtlivStory::TickWalk(float Dt)
 	if (Phase == EOtlivPhase::Out && S >= OtlivRoute::SWreck0) { SetPhase(EOtlivPhase::Wreck); }
 	if (Phase == EOtlivPhase::Wreck && S >= OtlivRoute::SWreck1) { SetPhase(EOtlivPhase::Return); LagTime = 0.f; }
 
+	bool bAttn = false;
+	for (int32 i = 0; i < OtlivRoute::AttnNum; ++i) { if (S >= OtlivRoute::Attn[i][0] && S <= OtlivRoute::Attn[i][1]) { bAttn = true; } }
+
 	// ---- the clock: lead of the player over the recorded head
 	if (Phase == EOtlivPhase::Out || Phase == EOtlivPhase::Return)
 	{
@@ -345,8 +346,9 @@ void AOtlivStory::TickWalk(float Dt)
 		const int32 Lo = Row(bBack ? OtlivRoute::SWreck1 : OtlivRoute::SGive), Hi = Row(bBack ? OtlivRoute::STake + 3.0 : OtlivRoute::SWreck0);
 		const int32 I = Nearest(Pos, FMath::Clamp(Row(S - 10.0), Lo, Hi), FMath::Clamp(Row(S + 15.0), Lo, Hi));
 		Lead = Arc[I] - ArcAt(S);
-		Rate = Gate(Lead, (bBack && !bAuto) ? 0.35f : 0.f);
+		Rate = Gate(Lead, (bBack && !bAuto) ? 0.35f : 0.f, !bBack);
 		if (bBack && InAirlock()) { Rate = FMath::Max(Rate, 2.f); }
+		if (bAttn) { Rate = FMath::Min(Rate, 1.5f); }          // the moments the player must see are not rushed through
 	}
 	else
 	{
@@ -358,10 +360,10 @@ void AOtlivStory::TickWalk(float Dt)
 	const bool bLag = (Phase == EOtlivPhase::Out && Rate < 0.5f) || (Phase == EOtlivPhase::Return && Rate < 0.7f && !bAuto);
 	LagTime = bLag ? FMath::Min(LagTime + Dt, 40.f) : FMath::Max(0.f, LagTime - 2.f * Dt);
 	// (a line only while he is still behind: once he has caught up, the board keeps quiet)
-	if (Phase == EOtlivPhase::Out && bLag && LagTime > 12.f && SinceLine > 18.f) { Hurry(TEXT("lagging on the way out -> \"Svetlyak tebya provodit\"")); }
+	if (Phase == EOtlivPhase::Out && bLag && LagTime > 12.f && SinceLine > 18.f) { Hurry(false, TEXT("lagging on the way out")); }
 	if (Phase == EOtlivPhase::Return)
 	{
-		if (bLag && LagTime > 6.f && SinceLine > 16.f) { Hurry(TEXT("lagging on the way back -> \"Vozvrashchaysya\"")); }
+		if (bLag && LagTime > 6.f && SinceLine > 16.f) { Hurry(true, TEXT("lagging on the way back")); }
 		if (LagTime > 22.f && !bAuto) { bAuto = true; Log(TEXT("auto: the story walks the player to the ship"), true); }
 	}
 
@@ -371,8 +373,6 @@ void AOtlivStory::TickWalk(float Dt)
 	float DX = 0.f, DY = 0.f;
 	PC->GetInputMouseDelta(DX, DY);
 	const int32 R = Row(S);
-	bool bAttn = false;
-	for (int32 i = 0; i < OtlivRoute::AttnNum; ++i) { if (S >= OtlivRoute::Attn[i][0] && S <= OtlivRoute::Attn[i][1]) { bAttn = true; } }
 	Attn = FMath::FInterpConstantTo(Attn, bAttn ? 1.f : 0.f, Dt, 0.9f);
 	const float Sens = LookSens * (1.f - 0.7f * Attn);
 	WalkYawT += DX * Sens;
@@ -430,7 +430,7 @@ void AOtlivStory::TickWalk(float Dt)
 		Dir -= N * Outward * FMath::Clamp(Out / OtlivRoute::Soft, 0.f, 1.f);
 		if (OutTime > 2.f && SinceLine > 18.f)
 		{
-			Hurry(Phase == EOtlivPhase::Return ? TEXT("edge of the zone -> \"Vozvrashchaysya\"") : TEXT("edge of the zone -> \"Svetlyak tebya provodit\""));
+			Hurry(Phase == EOtlivPhase::Return, TEXT("edge of the walking zone"));
 		}
 	}
 	else { OutTime = 0.f; }
@@ -451,13 +451,18 @@ void AOtlivStory::TickWalk(float Dt)
 	const float Speed = P->GetVelocity().Size2D();
 	StepDist += Speed * Dt;
 	const float Stride = Speed > 350.f ? 110.f : 72.f;
-	if (StepDist >= Stride && Speed > 30.f && P->Feet() < 60.f)
+	if (StepDist >= Stride && Speed > 30.f)
 	{
 		StepDist = 0.f; ++StepNo;
-		const FVector V = P->GetVelocity().GetSafeNormal2D();
-		const float Lat = (StepNo & 1) ? 17.f : -17.f;
-		Steps.Add(FLinearColor(Pos.X - V.Y * Lat, Pos.Y + V.X * Lat, float(S), 0.55f + 0.8f * FMath::FRand()));
-		if (Steps.Num() > 6) { Steps.RemoveAt(0); }
+		const bool bMetal = P->Feet() > 5.f;                       // the ramp and the airlock: no water under the feet
+		if (!bMetal)
+		{
+			const FVector V = P->GetVelocity().GetSafeNormal2D();
+			const float Lat = (StepNo & 1) ? 17.f : -17.f;
+			Steps.Add(FLinearColor(Pos.X - V.Y * Lat, Pos.Y + V.X * Lat, float(S), 0.55f + 0.8f * FMath::FRand()));
+			if (Steps.Num() > 6) { Steps.RemoveAt(0); }
+		}
+		StepSound(Speed > 350.f, bMetal);
 	}
 	TickRings();
 }
@@ -605,6 +610,9 @@ void AOtlivStory::Tick(float DeltaSeconds)
 		if (S >= OtlivRoute::STake && bIn) { EndWalk(); }
 	}
 	if (Phase == EOtlivPhase::Story1 && BackAlpha < 1.f) { BackAlpha = FMath::Min(1.f, BackAlpha + RealDt / 1.5f); }
+	bool bFocus = false;
+	for (const float* W : GFocus) { if (S >= W[0] && S <= W[1]) { bFocus = true; } }
+	Focus = FMath::FInterpConstantTo(Focus, (bFocus && !IsWalking()) ? 1.f : 0.f, FMath::Min(RealDt, 0.1f), 1.f);
 
 	// frames for the review (tests)
 	for (int32 i = 0; i < Shots.Num(); ++i)
@@ -617,5 +625,6 @@ void AOtlivStory::Tick(float DeltaSeconds)
 			break;
 		}
 	}
+	TickSound(RealDt);
 	TickLog(RealDt);
 }

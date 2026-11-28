@@ -4,7 +4,7 @@
 # The game writes otliv_log.txt and otliv_shots\s_NNNN.png next to Scenes.exe; they are copied to -Out.
 # The run ends when the log says "phase: story-end" and the story clock passes -Until, or after -TimeoutMin.
 param([string]$Bot = 'follow', [double]$Start = 108, [double[]]$Shots = @(114.5, 118, 123, 131, 141, 160, 183, 215, 240, 318, 340, 360, 378, 389, 392, 396, 404),
-      [double]$Until = 406, [int]$TimeoutMin = 12, [string]$Out = 'C:\UnrealScenes\Review\scene1\walk\exe_follow')
+      [double]$Until = 406, [int]$TimeoutMin = 12, [string]$Out = 'C:\UnrealScenes\Review\scene1\walk\exe_follow', [switch]$Sound, [string[]]$Extra = @())
 Add-Type -AssemblyName System.Windows.Forms
 $root = 'C:\UnrealScenes\Build\Windows'
 $log = Join-Path $root 'otliv_log.txt'
@@ -14,7 +14,9 @@ $x = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width + 40
 $inv = [System.Globalization.CultureInfo]::InvariantCulture
 $shotArg = ($Shots | ForEach-Object { $_.ToString($inv) }) -join ','
 $env:HTTP_PROXY = ''; $env:HTTPS_PROXY = ''
-$a = @('-windowed', '-ResX=960', '-ResY=540', "-WinX=$x", '-WinY=40', '-nosound', "-OtlivBot=$Bot", "-StoryStart=$($Start.ToString($inv))", "-OtlivShots=$shotArg")
+$a = @('-windowed', '-ResX=960', '-ResY=540', "-WinX=$x", '-WinY=40', "-OtlivBot=$Bot", "-StoryStart=$($Start.ToString($inv))", "-OtlivShots=$shotArg")
+$a += $Extra                                    # e.g. -LookYaw=120 to test the story focus
+if (-not $Sound) { $a += '-nosound' }         # silent by default: the owner of the PC may be listening to something
 $p = Start-Process (Join-Path $root 'Scenes.exe') -ArgumentList $a -PassThru
 $t0 = Get-Date; $done = $false
 while (((Get-Date) - $t0).TotalMinutes -lt $TimeoutMin) {

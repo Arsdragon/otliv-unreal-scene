@@ -36,21 +36,25 @@ bool UOtlivLookModifier::ModifyCamera(float DeltaTime, FMinimalViewInfo& InOutPO
 		St->LastViewRot = InOutPOV.Rotation;
 		return false;
 	}
+	// at the key moments of the story the look comes back to the story camera within a second (Focus 0 -> 1), the
+	// mouse is let go; after the moment the look is free again and starts from the story's own direction
+	const float Focus = St ? FMath::SmoothStep(0.f, 1.f, St->StoryFocus()) : 0.f;
 	if (const APlayerController* PC = CameraOwner ? CameraOwner->GetOwningPlayerController() : nullptr)
 	{
 		float DX = 0.f, DY = 0.f;
 		PC->GetInputMouseDelta(DX, DY);
-		TargetYaw = FMath::Clamp(TargetYaw + DX * DegreesPerCount, -YawLimit, YawLimit);
-		TargetPitch = FMath::Clamp(TargetPitch + DY * DegreesPerCount, -PitchDown, PitchUp);
+		TargetYaw = FMath::Clamp(TargetYaw + DX * DegreesPerCount * (1.f - Focus), -YawLimit, YawLimit);
+		TargetPitch = FMath::Clamp(TargetPitch + DY * DegreesPerCount * (1.f - Focus), -PitchDown, PitchUp);
 	}
-	Yaw = FMath::FInterpTo(Yaw, TargetYaw, DeltaTime, Smoothing);
+	if (Focus >= 1.f) { TargetYaw = TargetPitch = 0.f; }
+	Yaw = FMath::FInterpTo(Yaw, TargetYaw, DeltaTime, Smoothing) ;
 	Pitch = FMath::FInterpTo(Pitch, TargetPitch, DeltaTime, Smoothing);
 	// yaw around the world vertical, pitch around the turned right axis; the mouse adds no roll. Turning in the camera's
 	// own frame (as before) tilted the horizon whenever the story camera was pitched or rolled. The camera's own roll
 	// from the story (the shake when the wave hits) stays as it is.
 	FRotator R = InOutPOV.Rotation;
-	R.Yaw = FRotator::NormalizeAxis(R.Yaw + Yaw);
-	R.Pitch = FMath::Clamp(FRotator::NormalizeAxis(R.Pitch) + Pitch, -89.f, 89.f);
+	R.Yaw = FRotator::NormalizeAxis(R.Yaw + Yaw * (1.f - Focus));
+	R.Pitch = FMath::Clamp(FRotator::NormalizeAxis(R.Pitch) + Pitch * (1.f - Focus), -89.f, 89.f);
 	InOutPOV.Rotation = R;
 	if (St)
 	{
