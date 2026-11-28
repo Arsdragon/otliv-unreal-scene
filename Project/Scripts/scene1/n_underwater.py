@@ -59,7 +59,8 @@ float2 suv = UV*float2(1.78, 1.0);
 float upk = saturate(dir.z*0.9 + 0.30);
 float3 fogc = lerp(Dp.rgb, Sh.rgb, upk*upk);
 float turb = 0.6*u.n3(dir*1.3 + float3(T*0.03, T*0.015, -T*0.05)) + 0.4*u.n3(dir*2.7 + float3(-T*0.02, 4.0, T*0.04));
-fogc *= 0.82 + 0.32*turb;
+fogc *= (0.60 + 0.66*turb) * lerp(1.0, 0.50, Fd.b);
+float murk = u.n3(dir*4.5 + float3(T*0.9, T*0.2, -T*1.4)); fogc *= 0.78 + 0.44*murk;
 // bright patch of the surface and rays spreading from it
 float3 Ls = normalize(Sv.xyz);
 float3 a1 = normalize(cross(Ls, float3(0,1,0))); float3 a2 = cross(Ls, a1);
@@ -68,9 +69,11 @@ float rr = acos(clamp(ca, -1.0, 1.0));
 float ang = atan2(dot(dir,a2), dot(dir,a1));
 float glow = exp(-rr*rr*6.0);
 float rays = pow(saturate(u.n1(ang*7.0 + T*0.04)*0.6 + u.n1(ang*19.0 - T*0.07 + 5.0)*0.4), 2.2) * exp(-rr*1.5) * smoothstep(0.03, 0.22, rr);
-fogc += Lc.rgb * (glow*Lg.r + rays*Lg.g);
+float patchy = 0.40 + 1.0*u.n3(dir*2.3 + float3(T*0.21, -T*0.13, T*0.09));
+fogc += Lc.rgb * (exp(-rr*rr*2.4)*Lg.r*patchy*0.8 + rays*Lg.g*0.10) * lerp(1.0, 0.22, Fd.b);
 // motion frame of the streams
-float2 mdir = normalize(Bm.xy);
+float3 Wf = normalize(float3(-0.35, 0.10, 1.0));
+float2 mdir = normalize(float2(dot(Wf, ResolvedView.ViewRight), -dot(Wf, ResolvedView.ViewUp)) + float2(1.0e-4, 0.0));
 float2 perp = float2(-mdir.y, mdir.x);
 float2 sm = float2(dot(suv, perp), dot(suv, mdir));
 // suspended particles: soft, smeared, sparse
@@ -89,17 +92,17 @@ float stream = smoothstep(0.38, 0.72, u.n2(float2(sm.x*3.1 + 3.0, sm.y*0.30 - T*
 float bub = 0.0;
 for (int k=0;k<5;k++){
   float fk = k;
-  float bs = 13.0 * pow(1.55, fk);
-  float spdk = (1.5 + 0.9*u.h1(fk*3.7 + 1.0)) * (1.0 - 0.10*fk);
+  float bs = 24.0 * pow(1.45, fk);
+  float spdk = (4.4 + 2.2*u.h1(fk*3.7 + 1.0)) * (1.0 - 0.10*fk);
   float2 p = float2(sm.x*bs + 7.0*fk, sm.y*bs*0.42 - T*spdk*bs*0.16);
   float2 c = floor(p); float2 f = frac(p) - 0.5;
   float r = u.h2(c + 31.0*fk);
   float2 o = float2((u.h2(c + 1.7) - 0.5)*0.6 + 0.10*sin(T*(3.0 + 4.0*r) + r*40.0), (u.h2(c + 9.2) - 0.5)*0.5);
-  float rad = 0.06 + 0.17*r*r*r;
+  float rad = 0.05 + 0.10*r*r*r;
   float2 q = (f - o) * float2(1.0, 0.85);
   float dd = length(q);
   float soft = smoothstep(rad, rad*0.25, dd);
-  float ring = (r > 0.8 ? 1.0 : 0.0) * smoothstep(rad, rad*0.8, dd) * smoothstep(rad*0.3, rad*0.9, dd);
+  float ring = (r > 0.93 ? 1.0 : 0.0) * smoothstep(rad, rad*0.8, dd) * smoothstep(rad*0.3, rad*0.9, dd);
   float dens = (0.07 + 0.80*stream*stream) * (1.0 - 0.08*fk);
   float onb = (u.h2(c + 57.0 + 3.0*fk) < dens) ? 1.0 : 0.0;
   bub += onb * (soft*0.65 + ring*0.6) / (1.0 + 0.45*fk);
@@ -133,7 +136,10 @@ float wlw = 0.020*sin(UV.x*23.0 + T*9.0) + 0.012*sin(UV.x*57.0 - T*13.0);
 float under = Fd.r >= 0.999 ? 1.0 : smoothstep(wl + wlw - 0.012, wl + wlw + 0.012, UV.y);
 float foamL = (Fd.r > 0.001 && Fd.r < 0.999) ? smoothstep(0.04, 0.0, abs(UV.y - (wl + wlw))) : 0.0;
 outside = lerp(SC.rgb, outside, under) + foamL*0.55;
-return lerp(outside, SC.rgb, inside) * (1.0 - Fd.g);
+float vn1 = u.n3(dir*3.0 + float3(T*1.3, 0.0, -T*2.2)); float vn2 = u.n3(dir*9.0 + float3(-T*2.0, T*1.1, -T*4.0));
+float veil = smoothstep(0.0, 0.35, Fd.a*1.6 - (0.30 + 0.70*vn1) + (vn2 - 0.5)*0.4);
+outside = lerp(outside, float3(0.78, 0.90, 0.92) * (0.75 + 0.5*vn2) * 1.400 /*Vb*/, veil);
+return  lerp(outside, SC.rgb, inside) * (1.0 - Fd.g);
 '''
 u = g.custom(UW, [('SC', sc), ('SD', sd), ('CS', cs), ('CV', cam), ('UV', scr, 'ViewportUV'), ('T', t), ('Dp', deep), ('Sh', shal), ('Lc', lcol),
                   ('Sv', sdir), ('Lg', lgt, 'RGBA'), ('Bm', bmo, 'RGBA'), ('Am', amt), ('Vi', vis), ('Fd', flood)], 'f3')
