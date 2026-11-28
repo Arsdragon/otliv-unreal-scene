@@ -25,7 +25,7 @@ PREROLL = 72                    # frames of black before frame 0: the game loads
 # 2026-11-28 (a friend's PC froze at 7:10-7:40 and 8:20-8:30): during the black the world is put for a moment into the
 # states of the heaviest moments - storm in the cockpit, under the wave, surfacing - so the driver builds their shaders and
 # the textures load before the scene starts; nothing of it is seen (the fade is black). (preroll frame, recorded frame)
-WARM = [(-72, 440 * 24), (-60, 462 * 24), (-48, 506 * 24), (-36, 0)]
+WARM = [(-72, 440 * 24), (-64, 11026), (-56, 462 * 24), (-46, 506 * 24), (-36, 0)]       # 11026 = 7:39.4, the blow: spray, foam on the glass
 LIN = unreal.MovieSceneKeyInterpolation.LINEAR; CONST = unreal.MovieSceneKeyInterpolation.CONSTANT
 DR = unreal.MovieSceneTimeUnit.DISPLAY_RATE
 CAM, CAM_B = 'CAM_Film', 'CAM_Film_B'

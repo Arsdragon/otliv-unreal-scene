@@ -26,7 +26,7 @@
 
 namespace
 {
-	const TCHAR* GBuildName = TEXT("Otliv v1.3-proto3");
+	const TCHAR* GBuildName = TEXT("Otliv v1.3-proto4");
 	const double SEnd = 551.0;
 	// meshes the player collides with (by the name of the static mesh; triangle collision is switched on in the assets
 	// by Project/Scripts/scene1/s9_walk.py). Everything else in the level gets no collision at all.

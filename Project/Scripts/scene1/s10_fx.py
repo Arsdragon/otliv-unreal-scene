@@ -337,9 +337,13 @@ def front_z(t):
     """height of the foam front (m): it starts at the crest and comes down the face faster and faster"""
     uu = min(max((t - FRONT_T0) / (FRONT_T1 - FRONT_T0), 0.0), 1.0)
     return 2220.0 - 2070.0 * uu ** 1.9 - 300.0 * max(0.0, t - FRONT_T1)
-FOAM = [(458.9, 0.0), (459.5, 0.42), (459.95, 1.0)]                          # how much of the glass the white water covers
+# how much of the glass the white water covers. Once the underwater picture has taken over (its own white veil, 459.95)
+# the foam on the glass is switched off: left on, it shone through as a white rim along the frames of the canopy
+FOAM = [(458.9, 0.0), (459.5, 0.42), (459.9, 1.0), (459.92, 1.0), (459.955, 0.0)]      # full at frame 11038, off at 11039 - where the underwater picture comes on
 FOAM_OUT = [(460.55, 0.0), (462.6, 1.0)]                                      # ...and how far it has broken up into bubbles
-DEEP = [(460.0, 0.0), (466.0, 0.6), (482.0, 1.0)]                             # the light from above goes out as the ship is dragged down
+# the light from above goes out as the ship is dragged down, and comes back as it rises to the surface (8:20): without the
+# way back the picture jumped to full light at the moment of surfacing
+DEEP = [(460.0, 0.0), (466.0, 0.6), (478.0, 1.0), (487.0, 1.0), (498.5, 0.0)]
 SPRAY_C, SPRAY_E = (-300.0, 0.0, 700.0), (2500.0, 1500.0, 1600.0)
 
 
@@ -415,6 +419,13 @@ return C * Br;
     g.out(o, MP.MP_EMISSIVE_COLOR); g.out(o, MP.MP_OPACITY, 'Alpha')
     m.set_editor_property('disable_depth_test', True)
     g.done()
+    spray_actor(m)
+    return m
+
+
+def spray_actor(m=None):
+    """the box of the spray in the level (the material is taken as it is saved, when not given)"""
+    if m is None: m = unreal.load_asset('/Game/Scene1/Materials/M_SprayVol.M_SprayVol')
     a = s1u.find('SprayVol')
     if a is None:
         a = s1u.spawn(unreal.StaticMeshActor, 'SprayVol', loc=(0, 0, 0), folder='Props')
@@ -430,7 +441,7 @@ return C * Br;
     if gl is not None: gl.static_mesh_component.set_editor_property('translucency_sort_priority', 10)
     c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
     c.set_editor_property('affect_distance_field_lighting', False)
-    return m
+    return a
 
 
 UW_EDITS = [
@@ -557,7 +568,9 @@ def under(t):
     if T.T_HIT - 1.3 <= t < T.T_UP - 0.4:
         w = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
         T.A('PPV_Underwater').set_editor_property('blend_weight', 1.0 if fl else 0.0)
-        unreal.MaterialLibrary.set_vector_parameter_value(w, EAL.load_asset('/Game/Scene1/MPC_OtlivFX'), 'Flood', unreal.LinearColor(*(fl or (0.0, 0.0, 0.0, 0.0))))
+        unreal.MaterialLibrary.set_vector_parameter_value(w, EAL.load_asset('/Game/Scene1/MPC_OtlivFX'), 'Flood', unreal.LinearColor(*(fl or (1.0, 0.0, 0.0, 1.0))))
+        # (while the underwater picture is still off, its values already stand at "all water, full white veil": the game
+        # blends between recorded frames, and with zeros here it showed for a frame or two a half-flooded glass with dark water)
 
 
 def flick(t):
@@ -629,3 +642,81 @@ def inject(rewrite=True):
     B.save_data()
     return {'frames': n, 'collection': sorted(vals[0].keys()), 'old overlays zeroed': done, 'light frames': lit, 'has light keys': [k in d for k in (ki, kc, kt)],
             'rewrite': B.rewrite() if rewrite else None}
+
+
+# ---------------------------------------------------------------- the blow of the wave into the game
+# The pose of the ship has changed between the lift-off and 16 s after the blow, so these frames are recorded AGAIN, in
+# place, by the same reading code as rt_bake uses (everything: transforms, lights, post-process, both collections).
+# The rest of the 9 minutes stays as recorded. Order: M.install(); T.apply_time = M.apply_time3; spray_actor();
+# build_flash(); install(); B.load_data(); impact_check() -> must be clean; impact_record(); impact_finish().
+IMPACT_F0, IMPACT_F1 = 448 * 24, 502 * 24        # the pose changes till 476, the light under water till the surfacing at 500
+SKIP_KEYS = ('T|PlasmaGlow',)            # an unlit lamp: where it lies does not matter, leave it as recorded
+# the bubbles are set only under water; before that the value is whatever was set last (it differs from session to
+# session and nothing shows it): keep the recorded one
+KEEP_BEFORE = {'C|MPC_OtlivFX|Amounts': 459.7}
+
+
+def _frame_vals(B, j, f):
+    w = s1u.world(); out = {}
+    T.apply_time(f / float(B.FPS))
+    for lb, a in j['tr']: out['T|' + lb] = B._rel(a)
+    for lb, a in j['vi']: out['V|' + lb] = (1.0 if B._hidden(a) else 0.0,)
+    for pr in j['props']: out['P|' + pr[0]] = pr[7]()
+    for lb, a, c, slot, mi, sc, ve in j['mats']:
+        for nm in sc: out['M|%s|%s' % (lb, nm)] = (B.MEL.get_material_instance_scalar_parameter_value(mi, nm),)
+        for nm in ve: out['M|%s|%s' % (lb, nm)] = B.MEL.get_material_instance_vector_parameter_value(mi, nm).to_tuple()
+    for m, nm in j['sc']: out['S|%s|%s' % (m.get_name(), nm)] = (B.ML.get_scalar_parameter_value(w, m, nm),)
+    for m, nm in j['ve']: out['C|%s|%s' % (m.get_name(), nm)] = B.ML.get_vector_parameter_value(w, m, nm).to_tuple()
+    return out
+
+
+def impact_check(times=(300.0, 440.0, 446.0, 480.0, 500.0, 530.0), tol=0.02):
+    """does this editor session give the same frames as the ones recorded? (outside the part that is recorded again)
+    -> {time: [(key, biggest difference), ...]}; keys that are new are listed as 'new'"""
+    import rt_bake as B
+    j = B._J; d = j['data']; res = {}
+    for t in times:
+        f = int(round(t * B.FPS)); i = f - j['f0']; bad = []
+        for k, v in _frame_vals(B, j, f).items():
+            if k in SKIP_KEYS: continue
+            if k not in d: bad.append((k, 'new')); continue
+            df = max(abs(float(x) - c[i]) for x, c in zip(v, d[k]))
+            if k.startswith('T|') and df > 1.0:                       # an angle may be the same one, a turn apart
+                df = max(min(abs(float(x) - c[i]), abs(abs(float(x) - c[i]) - 360.0)) for x, c in zip(v, d[k]))
+            if df > tol: bad.append((k, round(df, 4)))
+        res[t] = bad
+    return res
+
+
+def impact_record(f0=IMPACT_F0, f1=IMPACT_F1):
+    """frames f0..f1 are read from the timeline again and written over the recorded ones (call in pieces: ~0.15 s a frame)"""
+    import rt_bake as B
+    from array import array
+    j = B._J; d = j['data']; n = j['f1'] - j['f0'] + 1; new = []
+    for f in range(f0, f1 + 1):
+        i = f - j['f0']; vals = _frame_vals(B, j, f)
+        # where a hidden actor or an unlit lamp lies is whatever the timeline did last (it is moved only while shown):
+        # such a place differs from session to session and nothing shows it - the recorded one stays
+        idle = set()
+        for lb, a in j['tr']:
+            lc = a.get_components_by_class(unreal.LightComponent)
+            if B._hidden(a) or (lc and all((not c.is_visible()) or c.intensity <= 0.0 for c in lc)): idle.add('T|' + lb)
+        for k, v in vals.items():
+            if k in SKIP_KEYS or k in idle or f / float(B.FPS) < KEEP_BEFORE.get(k, 0.0): continue
+            if k not in d:
+                d[k] = [array('d', [float(x)] * n) for x in v]; new.append(k)      # a new channel: at rest everywhere else
+            for x, c in zip(v, d[k]): c[i] = float(x)
+    return {'frames': f1 - f0 + 1, 'new channels': new}
+
+
+def impact_finish(rewrite=True):
+    """the collection of the effects by time for ALL frames (the new parameters exist outside the recorded part too),
+    the frames on disk, the sequence written again"""
+    import rt_bake as B
+    from array import array
+    j = B._J; d = j['data']; n = j['f1'] - j['f0'] + 1
+    vals = [fx((j['f0'] + i) / float(B.FPS)) for i in range(n)]
+    for name in vals[0].keys():
+        d['S|MPC_Fx2|%s' % name] = [array('d', [v[name] for v in vals])]
+    size = B.save_data()
+    return {'collection': sorted(vals[0].keys()), 'saved bytes': size, 'rewrite': B.rewrite() if rewrite else None}

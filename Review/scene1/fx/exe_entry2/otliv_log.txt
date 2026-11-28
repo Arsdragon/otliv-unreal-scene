@@ -1,0 +1,24 @@
+Otliv v1.3-proto4
+video: Intel(R) UHD Graphics, 960 x 540
+columns: seconds since start, story clock, event
+    0.0    50.0  test: bot=stand start=0.0
+    0.0    50.0  collision: 18 solid meshes, 235 switched off, 10 boxes
+    0.0    50.0  sound: 80 layer sounds loaded, 0 missing, fixed mix found, voices at once: 0
+    0.0    50.0  clock: the sequence follows the story clock
+    6.4    56.4  hitch: frame 421 ms (story)
+   10.0    60.0  story rate 1.00, 18.8 fps, worst frame 421 ms
+   10.4    60.4  hitch: frame 391 ms (story)
+   15.6    65.6  hitch: frame 537 ms (story)
+   20.0    70.0  story rate 1.00, 14.0 fps, worst frame 537 ms
+   26.6    76.6  hitch: frame 528 ms (story)
+   28.5    78.5  hitch: frame 500 ms (story)
+   30.5    80.5  hitch: frame 504 ms (story)
+   30.5    80.5  story rate 1.00, 12.5 fps, worst frame 528 ms
+   40.6    90.6  story rate 1.00, 13.8 fps, worst frame 124 ms
+   50.7   100.7  story rate 1.00, 13.7 fps, worst frame 102 ms
+   51.6   101.6  hitch: frame 551 ms (story)
+   53.6   103.6  hitch: frame 572 ms (story)
+   56.6   106.6  hitch: frame 485 ms (story)
+   60.6   110.6  hitch: frame 506 ms (story)
+   60.7   110.7  story rate 1.00, 11.0 fps, worst frame 572 ms
+   63.2   113.1  phase: walk-out

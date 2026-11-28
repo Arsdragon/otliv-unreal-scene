@@ -1,0 +1,31 @@
+Otliv v1.3-proto4
+video: Intel(R) UHD Graphics, 960 x 540
+columns: seconds since start, story clock, event
+    0.0   450.0  test: bot=stand start=0.0
+    0.0   450.0  collision: 18 solid meshes, 235 switched off, 10 boxes
+    0.0   450.0  sound: 80 layer sounds loaded, 0 missing, fixed mix found, voices at once: 0
+    0.0   450.0  clock: the sequence follows the story clock
+    0.2   450.0  phase: story-end
+    4.4   454.4  hitch: frame 409 ms (story-end)
+    5.1   455.1  hitch: frame 171 ms (story-end)
+    6.4   456.4  hitch: frame 411 ms (story-end)
+    7.4   457.4  hitch: frame 355 ms (story-end)
+    8.5   458.5  hitch: frame 360 ms (story-end)
+    9.3   459.3  hitch: frame 365 ms (story-end)
+   10.3   460.3  hitch: frame 317 ms (story-end)
+   10.3   460.3  story-end rate 1.00, 13.7 fps, worst frame 411 ms
+   11.0   461.0  hitch: frame 330 ms (story-end)
+   12.0   462.0  hitch: frame 381 ms (story-end)
+   13.4   463.4  hitch: frame 299 ms (story-end)
+   14.4   464.4  hitch: frame 350 ms (story-end)
+   16.4   466.4  hitch: frame 356 ms (story-end)
+   20.4   470.4  hitch: frame 322 ms (story-end)
+   20.4   470.4  story-end rate 1.00, 16.0 fps, worst frame 381 ms
+   26.4   476.4  hitch: frame 344 ms (story-end)
+   30.4   480.4  story-end rate 1.00, 16.5 fps, worst frame 344 ms
+   34.4   484.4  hitch: frame 353 ms (story-end)
+   40.4   490.4  story-end rate 1.00, 16.7 fps, worst frame 353 ms
+   42.4   492.4  hitch: frame 333 ms (story-end)
+   49.3   499.3  hitch: frame 322 ms (story-end)
+   50.4   500.4  story-end rate 1.00, 16.8 fps, worst frame 333 ms
+   60.5   510.5  story-end rate 1.00, 16.4 fps, worst frame 76 ms
