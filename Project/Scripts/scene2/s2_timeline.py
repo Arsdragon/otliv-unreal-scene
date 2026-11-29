@@ -4,7 +4,7 @@
 #   T|tag  7  relative location (uu) + rotation quaternion      K|tag 1 uniform scale      H|tag 1 visible
 #   P|name 1  scalar of MPC_Priliv      V|name 4 vector of MPC_Priliv      L|tag 4 light: intensity, r, g, b
 #   X|bias exposure, X|fade black 0..1, X|white white flash 0..1, X|title 0..1, X|focus 0..1 (the look comes back to
-#   the story), X|recap (the sky light is captured again when the number changes)
+#   the story), X|hold 1 = the body is held at the rail with the turn X|body (degrees from the camera), X|recap (the sky light is captured again when the number changes)
 # Axes: the viewer looks along +X at the Earth, left is -Y, up is +Z. Celestial things are in km from the viewer
 # (1 km = 100 uu, children of the actor Celestial that the game keeps at the camera). "az, el" = degrees to the right and up.
 import math, os, struct, sys
@@ -306,6 +306,9 @@ def state(t):
     on_rail = (t < 129.0) or (236.0 <= t < 374.0) or (391.0 <= t < T_SNAP)
     s['H|SuitP1'] = (1.0 if on_rail else 0.0,)
     s['H|SuitP3'] = (0.0 if on_rail else 1.0,)
+    # while the hands hold the rail the body stays with the station: its turn against the camera's own turn (degrees)
+    s['X|hold'] = (1.0 if on_rail else 0.0,)
+    s['X|body'] = (-y if on_rail else 0.0,)
     tw = max(0.0, t - 380.0)                         # the solar wing on the right is torn off: its way from where it was mounted
     s['T|WingR'] = (55.0 * tw, 140.0 * tw, 38.0 * tw) + quat(4.0 * tw, 7.0 * tw, 11.0 * tw)
     td = max(0.0, t - 384.0)
@@ -322,8 +325,8 @@ def state(t):
     cp = cam_pos(T_DEATH)
     hp = mul(HERO_DIR, max(th, -0.2) * 8.0e5 + 1500.0)
     s['T|Hero'] = add(cp, hp) + quat(40.0 * t, 23.0 * t, 31.0 * t)
-    # far away it is drawn not smaller than a point of 3 pixels (a glint), so it is seen for 12 seconds and grows in the last 2-3
-    s['K|Hero'] = (max(1.0, 0.0011 * length(hp) / 3200.0),)
+    # far away it is drawn not smaller than a glint of 4-8 pixels, so it is seen for 12 seconds and grows in the last second and a half
+    s['K|Hero'] = (max(1.0, 0.003 * length(hp) / 3200.0),)
     s['H|Hero'] = (1.0 if 0.0 < th < 13.0 else 0.0,)
     return s
 

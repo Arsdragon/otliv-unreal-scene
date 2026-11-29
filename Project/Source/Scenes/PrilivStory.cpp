@@ -215,12 +215,14 @@ void APrilivStory::Apply()
 			break;
 		case TEXT('X'):
 			{
-				static const FName NBias(TEXT("bias")), NFade(TEXT("fade")), NWhite(TEXT("white")), NTitle(TEXT("title")), NFocus(TEXT("focus")), NRecap(TEXT("recap"));
+				static const FName NBias(TEXT("bias")), NFade(TEXT("fade")), NWhite(TEXT("white")), NTitle(TEXT("title")), NFocus(TEXT("focus")), NRecap(TEXT("recap")), NHold(TEXT("hold")), NBody(TEXT("body"));
 				if (C.Name == NBias) { if (APostProcessVolume* P = PPV.Get()) { P->Settings.AutoExposureBias = V[0]; } }
 				else if (C.Name == NFade) { Fade = V[0]; }
 				else if (C.Name == NWhite) { White = V[0]; }
 				else if (C.Name == NTitle) { Title = V[0]; }
 				else if (C.Name == NFocus) { Focus = V[0]; }
+				else if (C.Name == NHold) { bHold = (K < 0.5f ? A[C.Col] : B[C.Col]) > 0.5f; }
+				else if (C.Name == NBody) { Anchor = V[0]; }
 				else if (C.Name == NRecap)
 				{
 					const int32 N = FMath::RoundToInt(K < 0.5f ? A[C.Col] : B[C.Col]);
@@ -252,7 +254,8 @@ void APrilivStory::Tick(float DeltaSeconds)
 		// the sky, the Earth and the Moon stay around the viewer: no parallax on thousands of kilometres
 		if (AActor* Ce = Celestial.Get()) { Ce->SetActorLocation(C->GetActorLocation()); }
 		// the helmet: the head turns inside it, the body follows only a look turned further
-		BodyOff = FMath::Clamp(BodyOff, LookYaw - GHeadTurn, LookYaw + GHeadTurn);
+		// while the hands hold the rail the body stays with the station
+		BodyOff = FMath::Clamp(bHold ? Anchor : BodyOff, LookYaw - GHeadTurn, LookYaw + GHeadTurn);
 		if (AActor* Su = Suit.Get())
 		{
 			Su->SetActorLocationAndRotation(C->GetActorLocation(), C->GetActorQuat() * FRotator(0.f, BodyOff, 0.f).Quaternion());

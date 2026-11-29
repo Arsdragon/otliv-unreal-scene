@@ -313,7 +313,8 @@ def apply(t, look=(0.0, 0.0)):
     cam = T['tags']['CAM']
     loc, rot = cam.get_actor_location(), cam.get_actor_rotation()
     T['tags']['Celestial'].set_actor_location(loc, False, False)
-    body = max(look[0] - 40.0, min(look[0] + 40.0, 0.0))
+    hold = dict((n, row[c]) for k, n, c, _ in T['ch'] if k == 'X')
+    body = max(look[0] - 40.0, min(look[0] + 40.0, hold.get('body', 0.0) if hold.get('hold', 0.0) > 0.5 else 0.0))
     T['tags']['SuitRoot'].set_actor_location_and_rotation(loc, unreal.MathLibrary.compose_rotators(unreal.Rotator(0, 0, body), rot), False, False)
     if look != (0.0, 0.0):
         cam.set_actor_rotation(unreal.MathLibrary.compose_rotators(unreal.Rotator(0, look[1], look[0]), rot), False)

@@ -61,6 +61,8 @@ private:
 
 	double S = -4.0, LastReal = 0.0;
 	float Focus = 0.f, LookYaw = 0.f, LookPitch = 0.f, BodyOff = 0.f;
+	float Anchor = 0.f;
+	bool bHold = false;
 	float Fade = 1.f, White = 0.f, Title = 0.f;
 	int32 Recap = -1;
 	bool bView = false;
