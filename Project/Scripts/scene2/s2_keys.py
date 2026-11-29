@@ -40,7 +40,7 @@ def _rod(label, mat, p0, p1, dia, folder='Station'):
 
 def placeholders():
     # the truss in front of the viewer, along Y, with a handrail on it
-    _ph('ph_truss', 'Cube', 'M_PhGrey', (86, 120, -80), (34, 1900, 34))
+    _ph('ph_truss', 'Cube', 'M_PhGrey', (86, 410, -80), (34, 1320, 34))        # ends at the viewer's left hand: the view to the left is open
     _rod('ph_rail', 'M_PhWhite', (52, -70, -30), (52, 70, -30), 3.4)
     _rod('ph_rail_s1', 'M_PhWhite', (52, -62, -30), (72, -62, -63), 2.4)
     _rod('ph_rail_s2', 'M_PhWhite', (52, 62, -30), (72, 62, -63), 2.4)
@@ -48,9 +48,9 @@ def placeholders():
     _ph('ph_relay_lid', 'Cube', 'M_PhGrey', (134, 46, -56), (56, 3, 50), rot=(0, 0, -25))
     # solar wings (gold), the dish looking at the Earth, the base module with the airlock behind us on the left
     _ph('ph_wing_R', 'Cube', 'M_PhGold', (120, 760, -70), (330, 820, 3), rot=(0, 0, 14))
-    _ph('ph_wing_L', 'Cube', 'M_PhGold', (120, -960, -70), (330, 820, 3), rot=(0, 0, -14))
-    _ph('ph_dish', 'Sphere', 'M_PhWhite', (300, -560, -190), (24, 140, 140))
-    _rod('ph_dish_mast', 'M_PhGrey', (86, -560, -80), (290, -560, -190), 9)
+    _ph('ph_wing_L', 'Cube', 'M_PhGold', (140, -760, -330), (330, 820, 3), rot=(0, 0, -14))
+    _ph('ph_dish', 'Sphere', 'M_PhWhite', (300, -300, -340), (24, 140, 140))
+    _rod('ph_dish_mast', 'M_PhGrey', (86, -240, -90), (290, -300, -340), 9)
     _rod('ph_module', 'M_PhWhite', (-560, -300, -150), (-40, -300, -150), 230)
     _rod('ph_airlock', 'M_PhGrey', (-200, -300, -150), (-200, -150, -150), 130)
     _ph('ph_radiator', 'Cube', 'M_PhWhite', (-360, -300, -360), (300, 4, 200))
@@ -92,7 +92,8 @@ def _component(actor, cls):
     return unreal.SubobjectDataBlueprintFunctionLibrary.get_object(unreal.SubobjectDataBlueprintFunctionLibrary.get_data(h))
 
 
-MOON_BREAK = (9800.0, -11600.0, 900.0)       # km: the breaking Moon at 5:40 (16 500 km at 5:20, then closer to the Earth)
+MOON_BREAK = (5777.0, -6885.0, -471.0)       # km: the breaking Moon at 5:20: 9000 km away, 50 degrees to the left of the Earth
+HIT = (-36.0, 8.0)                           # the main impact on the visible side: degrees to the left and up from the middle of the disc
 
 
 def swarm(seed=7, n=2600):
@@ -102,19 +103,20 @@ def swarm(seed=7, n=2600):
     for a in list(EAS.get_all_level_actors()):
         if str(a.get_folder_path()) == 'Swarm': EAS.destroy_actor(a)
     c0 = MOON_BREAK
-    hit = (B.EARTH_POS[0] - 5600.0, -2500.0, 500.0)                      # where the main body will strike
+    v = dirv(180 + HIT[0], HIT[1])
+    hit = (B.EARTH_POS[0] + v[0] * B.R_EARTH, -v[1] * B.R_EARTH, v[2] * B.R_EARTH)        # where the main body will strike
     ax = [hit[i] - c0[i] for i in range(3)]
     L = math.sqrt(sum(v * v for v in ax)); ax = [v / L for v in ax]
-    # two directions across the axis
     up = (0.0, 0.0, 1.0)
     s1 = (ax[1] * up[2] - ax[2] * up[1], ax[2] * up[0] - ax[0] * up[2], ax[0] * up[1] - ax[1] * up[0])
     n1 = math.sqrt(sum(v * v for v in s1)); s1 = [v / n1 for v in s1]
     s2 = (ax[1] * s1[2] - ax[2] * s1[1], ax[2] * s1[0] - ax[0] * s1[2], ax[0] * s1[1] - ax[1] * s1[0])
     def at(along, a, b):
         return tuple(c0[i] + ax[i] * along + s1[i] * a + s2[i] * b for i in range(3))
-    for i, (along, a, b, r) in enumerate(((1500.0, 150.0, 60.0, 980.0), (-650.0, -1250.0, 420.0, 800.0), (-900.0, 1150.0, -520.0, 640.0))):
-        m = B._sm('Body%d' % i, 'SM_Body%d' % i, 'M_Moon', at(along, a, b), r, 'Swarm', root,
-                  rot=(rnd.uniform(-40, 40), rnd.uniform(-180, 180), rnd.uniform(-40, 40)))
+    # the three main bodies have drifted apart: pieces and dust are seen between them
+    for i, (along, a, b, r) in enumerate(((1000.0, 150.0, 250.0, 980.0), (-900.0, -1650.0, 700.0, 800.0), (-1200.0, 1500.0, -800.0, 640.0))):
+        B._sm('Body%d' % i, 'SM_Body%d' % i, 'M_Moon', at(along, a, b), r, 'Swarm', root,
+              rot=(rnd.uniform(-40, 40), rnd.uniform(-180, 180), rnd.uniform(-40, 40)))
     host = spawn(unreal.StaticMeshActor, 'SwarmHost', folder='Swarm')
     host.static_mesh_component.set_mobility(unreal.ComponentMobility.MOVABLE)
     host.attach_to_actor(root, '', unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD, False)
@@ -126,24 +128,35 @@ def swarm(seed=7, n=2600):
         comp.set_cast_shadow(False)
         T = []
         for j in range(n // 3):
-            u = rnd.random()
-            if u < 0.55:        # the cloud around the bodies
-                along, sp = rnd.gauss(0, 1500.0), 1400.0
-            else:               # the tail to the Earth: thinner and narrower with the distance
-                along = rnd.expovariate(1.0 / 3800.0) + 800.0
-                sp = 1100.0 * math.exp(-along / 9000.0) + 250.0
+            if rnd.random() < 0.6:        # the cloud around the bodies
+                along, sp = rnd.gauss(0, 1400.0), 1500.0
+            else:                         # the tail to the Earth: thinner and narrower with the distance
+                along = rnd.expovariate(1.0 / 2600.0) + 900.0
+                sp = 1000.0 * math.exp(-along / 6000.0) + 220.0
             if along > L * 0.93: along = rnd.uniform(0.0, L * 0.9)
-            p = at(along, rnd.gauss(0, sp), rnd.gauss(0, sp * 0.7))
-            r = min(260.0, 9.0 / (rnd.random() ** 0.9 + 0.03))           # km: many small, few large
+            p = at(along, rnd.gauss(0, sp), rnd.gauss(0, sp * 0.75))
+            r = min(230.0, 7.0 / (rnd.random() ** 0.9 + 0.03))           # km: many small, few large
             T.append(unreal.Transform(unreal.Vector(p[0] * KM, p[1] * KM, p[2] * KM),
                                       unreal.Rotator(rnd.uniform(-180, 180), rnd.uniform(-180, 180), rnd.uniform(-180, 180)),
                                       unreal.Vector(r, r * rnd.uniform(0.6, 1.0), r * rnd.uniform(0.5, 0.9))))
         comp.add_instances(T, False, True)
-    # dust: soft clouds around the bodies and along the tail
-    for i, (along, r, sq) in enumerate(((0.0, 2700.0, (1.35, 1.0, 0.9)), (2600.0, 1500.0, (2.4, 0.8, 0.7)), (5600.0, 1000.0, (3.0, 0.7, 0.6)), (-600.0, 3600.0, (1.0, 1.05, 0.95)))):
-        d = B._sm('Dust%d' % i, 'SM_Ball', 'M_DustCloud', at(along, 0, 0), (r * sq[0], r * sq[1], r * sq[2]), 'Swarm', root)
-        d.set_actor_rotation(unreal.MathLibrary.make_rot_from_x(unreal.Vector(*ax)), False)
+    # dust: many small soft puffs instead of a few big balls, so the cloud is light and has a structure
+    for i in range(56):
+        if i < 42: along, sp, r = rnd.gauss(0, 1300.0), 1250.0, rnd.uniform(700.0, 1700.0)
+        else: along, sp, r = rnd.uniform(1200.0, L * 0.8), 450.0, rnd.uniform(350.0, 800.0)
+        d = B._sm('Dust%02d' % i, 'SM_Ball', 'M_DustCloud', at(along, rnd.gauss(0, sp), rnd.gauss(0, sp * 0.75)),
+                  (r * rnd.uniform(1.0, 1.9), r * rnd.uniform(0.7, 1.0), r * rnd.uniform(0.6, 0.9)), 'Swarm', root,
+                  rot=(rnd.uniform(-90, 90), rnd.uniform(-180, 180), rnd.uniform(-90, 90)))
     print('swarm', n)
+
+
+def plume(height=3600.0):
+    """the column of ejecta over the main impact: stands on the surface, points away from the Earth's centre"""
+    v = dirv(180 + HIT[0], HIT[1]); d = (v[0], -v[1], v[2])
+    p = (B.EARTH_POS[0] + d[0] * B.R_EARTH * 0.995, d[1] * B.R_EARTH * 0.995, d[2] * B.R_EARTH * 0.995)
+    a = B._sm('Plume', 'SM_Plume', 'M_Plume', p, height, 'Impact', find('Celestial'))
+    a.set_actor_rotation(unreal.MathLibrary.make_rot_from_z(unreal.Vector(*d)), False)
+    return a
 
 
 def _show(folder, on):
@@ -163,19 +176,21 @@ def _earth_local(world_dir):
 
 KF = {
     # moon: (az, el, km); cam: (pitch, yaw); sun: (r, g, b, strength); near: strength of the Sun on the station (lux)
-    1: dict(t=40, moon=(176, 6, 60000), cam=(-8, 0), sun=(1.0, 0.97, 0.92, 1.6), near=5.0, earthlight=0.45, stars=0.3, bias=0.0,
+    1: dict(t=40, moon=(-120, 20, 80000), cam=(-8, 0), sun=(1.0, 0.97, 0.92, 1.6), near=5.0, earthlight=0.45, stars=0.3, bias=0.0,
             show=('Station', 'Hands')),
-    2: dict(t=170, moon=(172, 9, 7500), cam=(6, 175), sun=(1.0, 0.97, 0.92, 1.6), near=5.0, earthlight=0.45, stars=0.45, bias=1.3,
-            show=('Station',), shine=(0.55, 0.75, 1.0, 0.08), spin=20),
-    3: dict(t=195, moon=(-140.3, 20.0, 7900), cam=(13, -139), sun=(1.0, 0.97, 0.92, 1.6), near=0.0, earthlight=0.5, stars=1.0, bias=2.0, corona=0.35,
-            show=('Station',), shine=(0.55, 0.75, 1.0, 0.055), eclipse=0.0, spin=26),
-    4: dict(t=340, moon=None, cam=(1, -33), sun=(1.0, 0.80, 0.56, 1.15), near=3.0, earthlight=0.42, stars=0.3, bias=0.1,
-            show=('Station', 'Swarm'), shine=(0.55, 0.75, 1.0, 0.04), crack=(0.75, 1.0), dust=0.12,
+    # 3:20, just after the nearest point (3500 km): the Moon 54 degrees across, about a third of it lit, the Earth on the right
+    2: dict(t=205, moon=(-54, -3, 3900), cam=(-5, -50), sun=(1.0, 0.97, 0.92, 1.6), near=5.0, earthlight=0.45, stars=0.3, bias=0.0,
+            show=('Station', 'Hands'), shine=(0.50, 0.70, 1.0, 0.30), spin=35),      # the Earth is close and full: its light on the Moon is 14 % of the Sun's
+    # 2:42, the middle of the eclipse: the Moon 30 degrees across, the Sun behind it, a thin glow along the whole limb
+    3: dict(t=162, moon=(-126, 21.5, 6700), cam=(17, -128), sun=(1.0, 0.97, 0.92, 1.6), near=0.0, earthlight=0.5, stars=0.7, bias=2.0,
+            show=('Station',), shine=(0.55, 0.75, 1.0, 0.055), eclipse=0.0, rim=4.5, corona=0.35, spin=10),
+    4: dict(t=330, moon=None, cam=(-2, -36), sun=(1.0, 0.86, 0.66, 1.3), near=3.4, earthlight=0.42, stars=0.3, bias=0.1,
+            show=('Station', 'Swarm'), shine=(0.55, 0.75, 1.0, 0.04), crack=(0.75, 0.8), dust=0.10,
             imps=[(-30, 16, 22.0), (-12, -24, 9.0), (-38, -6, 3.5), (8, 30, 0.6)]),
-    5: dict(t=421, moon=None, cam=(-3, -7), sun=(1.0, 0.80, 0.58, 1.15), near=2.6, earthlight=0.9, earthcol=(1.0, 0.42, 0.20), stars=0.35, bias=-0.1,
-            show=('Debris', 'Swarm'), shine=(1.0, 0.5, 0.3, 0.04), crack=(0.75, 1.0), dust=0.2,
-            impact=((-24, 7), 11.0, (0.42, 0.09, 1.0, 1.0)),
-            imps=[(-34, 22, 95.0), (-8, -27, 80.0), (-44, -8, 70.0), (12, 33, 60.0), (30, -12, 48.0), (-16, 40, 30.0), (22, 10, 14.0), (-50, 26, 6.0)]),
+    5: dict(t=421, moon=None, cam=(-2, -13), sun=(1.0, 0.80, 0.58, 1.15), near=2.6, earthlight=0.9, earthcol=(1.0, 0.42, 0.20), stars=0.3, bias=-0.1,
+            show=('Debris', 'Swarm', 'Impact'), shine=(1.0, 0.5, 0.3, 0.04), crack=(0.75, 0.8), dust=0.2,
+            impact=(HIT, 11.0, (0.42, 0.09, 1.0, 1.0)),
+            imps=[(-10, 26, 95.0), (-8, -27, 80.0), (-52, -14, 70.0), (12, 33, 60.0), (30, -12, 48.0), (-16, 40, 30.0), (22, 10, 14.0), (2, -6, 6.0)]),
 }
 
 
@@ -183,7 +198,8 @@ def kf(n):
     k = KF[n]
     # the Pacific side to the viewer (150 W in the middle), the north tilted 15 degrees to us
     find('Earth').set_actor_rotation(unreal.MathLibrary.compose_rotators(unreal.Rotator(pitch=0, yaw=30, roll=0), unreal.Rotator(pitch=15, yaw=0, roll=0)), False)
-    for f in ('Station', 'Hands', 'Debris', 'Swarm'):
+    if 'impact' in k: plume()
+    for f in ('Station', 'Hands', 'Debris', 'Swarm', 'Impact'):
         _show(f, f in k['show'])
     moon = find('Moon')
     if k['moon']:
@@ -195,14 +211,17 @@ def kf(n):
     else:
         mp = MOON_BREAK
     moon.set_is_temporarily_hidden_in_editor(k['moon'] is None)
+    rim = find('MoonRim')
+    rim.set_actor_location(moon.get_actor_location(), False, False)
+    rim.set_is_temporarily_hidden_in_editor(k['moon'] is None)
     cam = find('CAM_KF')
     cam.set_actor_location(unreal.Vector(0, 0, 0), False, False)
     cam.get_cine_camera_component().set_editor_property('current_focal_length', k.get('focal', 21.0))     # 81 degrees across
     cam.set_actor_rotation(unreal.Rotator(pitch=k['cam'][0], yaw=k['cam'][1], roll=0), False)
     cw, cg = k.get('crack', (0.0, 0.0))
-    par = dict(SunDir=B.sun_dir(), SunColor=k['sun'], EarthRel=(B.EARTH_POS[0], 0, 0, B.R_EARTH), MoonRel=(mp[0], mp[1], mp[2], B.R_MOON),
+    par = dict(SunDir=B.sun_dir(), SunColor=k['sun'], EarthRel=(B.EARTH_POS[0], 0, 0, B.R_EARTH), MoonRel=(mp[0], mp[1], mp[2], B.R_MOON if k['moon'] else 1.0),      # no whole Moon: no round shadow on the Earth
                EarthShine=k.get('shine', (0.55, 0.75, 1.0, 0.05)), Stars=k['stars'], Eclipse=k.get('eclipse', 1.0), CrackWidth=cw, CrackGlow=cg,
-               GlobalDust=k.get('dust', 0.0), StoryTime=k['t'], CityLights=0.35, Corona=k.get('corona', 1.0))
+               GlobalDust=k.get('dust', 0.0), StoryTime=k['t'], CityLights=0.35, Corona=k.get('corona', 1.0), RimGlow=k.get('rim', 0.0))
     if 'impact' in k:
         (az, el), age, a = k['impact']
         v = dirv(180 + az, el)            # from the Earth's centre towards the viewer, turned to the left and up

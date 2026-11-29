@@ -38,6 +38,7 @@ TEX = [  # name, file, sRGB, compression
     ('T_MilkyWay', 'Downloads/nasa_prepared/T_MilkyWay.jpg', True, unreal.TextureCompressionSettings.TC_DEFAULT),
     ('T_MoonColor', 'Downloads/nasa_prepared/T_MoonColor.jpg', True, unreal.TextureCompressionSettings.TC_DEFAULT),
     ('T_MoonNormal', 'Downloads/nasa_prepared/T_MoonNormal.png', False, unreal.TextureCompressionSettings.TC_NORMALMAP),
+    ('T_MoonHeight', 'Downloads/nasa_prepared/T_MoonHeight.png', False, unreal.TextureCompressionSettings.TC_GRAYSCALE),
     ('T_Noise', 'Project/Saved/scene2_gen/T_Noise.png', False, unreal.TextureCompressionSettings.TC_MASKS),
     ('T_CrackMoon', 'Project/Saved/scene2_gen/T_CrackMoon.png', False, unreal.TextureCompressionSettings.TC_MASKS),
     ('T_CrackEarth', 'Project/Saved/scene2_gen/T_CrackEarth.png', False, unreal.TextureCompressionSettings.TC_MASKS),
@@ -62,29 +63,52 @@ def textures(only=None):
 
 def _sphere_buffers(nu, nv, disp=None):
     """lat-long sphere, radius 1 m. x = cos(lat)cos(lon), y = -cos(lat)sin(lon), z = sin(lat): seen from outside with the
-    north up, the east is to the right. u = lon/2pi + 0.5, v = 0.5 - lat/pi (north at the top of the map)."""
-    V, N, UV, T = [], [], [], []
+    north up, the east is to the right. u = lon/2pi + 0.5, v = 0.5 - lat/pi (north at the top of the map).
+    disp(x, y, z) -> radius, or (radius, cut): cut = 1 on a fresh fracture (goes to the red vertex colour)."""
+    V, N, UV, T, C = [], [], [], [], []
     for j in range(nv + 1):
         lat = (0.5 - j / nv) * math.pi
         for i in range(nu + 1):
             lon = (i / nu - 0.5) * 2 * math.pi
             x, y, z = math.cos(lat) * math.cos(lon), -math.cos(lat) * math.sin(lon), math.sin(lat)
-            r = 100.0 * (disp(x, y, z) if disp else 1.0)
+            r = disp(x, y, z) if disp else 1.0
+            ct = 0.0
+            if isinstance(r, tuple): r, ct = r
+            r *= 100.0
             V.append(unreal.Vector(x * r, y * r, z * r)); N.append(unreal.Vector(x, y, z))
-            UV.append(unreal.Vector2D(i / nu, j / nv))
+            UV.append(unreal.Vector2D(i / nu, j / nv)); C.append(unreal.LinearColor(ct, 0.0, 0.0, 1.0))
     for j in range(nv):
         for i in range(nu):
             a, b = j * (nu + 1) + i, j * (nu + 1) + i + 1
             c, d = a + nu + 1, b + nu + 1
             if j > 0: T.append(unreal.IntVector(a, b, c))
             if j < nv - 1: T.append(unreal.IntVector(b, d, c))
-    return V, N, UV, T
+    return V, N, UV, T, C
 
 
-def _mesh(asset, V, N, UV, T, own_normals=True, flip=False):
+def _lathe_buffers(nu, nv, prof):
+    """a body of revolution around +Z, 1 m tall, base at the origin; prof(v) = radius in metres; v = 0 at the base"""
+    V, N, UV, T, C = [], [], [], [], []
+    for j in range(nv + 1):
+        v = 1.0 - j / nv
+        r = prof(v) * 100.0
+        for i in range(nu + 1):
+            a = i / nu * 2 * math.pi
+            V.append(unreal.Vector(r * math.cos(a), -r * math.sin(a), v * 100.0)); N.append(unreal.Vector(math.cos(a), -math.sin(a), 0.0))
+            UV.append(unreal.Vector2D(i / nu, v)); C.append(unreal.LinearColor(0.0, 0.0, 0.0, 1.0))
+    for j in range(nv):
+        for i in range(nu):
+            a, b = j * (nu + 1) + i, j * (nu + 1) + i + 1
+            c, d = a + nu + 1, b + nu + 1
+            T.append(unreal.IntVector(a, b, c)); T.append(unreal.IntVector(b, d, c))
+    return V, N, UV, T, C
+
+
+def _mesh(asset, V, N, UV, T, C=None, own_normals=True, flip=False):
     if flip: T = [unreal.IntVector(t.x, t.z, t.y) for t in T]
     buf = unreal.GeometryScriptSimpleMeshBuffers()
     buf.vertices = V; buf.uv0 = UV; buf.triangles = T
+    if C: buf.vertex_colors = C
     if own_normals: buf.normals = N
     mesh = unreal.DynamicMesh()
     unreal.GeometryScript_MeshEdits.append_buffers_to_mesh(mesh, buf, 0)
@@ -103,6 +127,33 @@ def _mesh(asset, V, N, UV, T, own_normals=True, flip=False):
     return sm
 
 
+def _broken(seed, ncuts):
+    """a piece of the Moon: part of the old round surface, the rest cut off by flat fractures (rough, marked as fresh)"""
+    import random
+    rnd = random.Random(seed)
+    cuts = []
+    for k in range(ncuts):
+        v = [rnd.gauss(0, 1) for _ in range(3)]
+        ln = math.sqrt(sum(c * c for c in v))
+        cuts.append(([c / ln for c in v], rnd.uniform(0.28, 0.62)))
+    W = [([rnd.gauss(0, 1) * f for _ in range(3)], rnd.uniform(0, 6.28), a) for f, a in ((3.0, 1.0), (5.5, 0.6), (9.0, 0.35), (15.0, 0.2))]
+    def f(x, y, z):
+        r, ct = 1.0, 0.0
+        for n, c in cuts:
+            d = x * n[0] + y * n[1] + z * n[2]
+            if d > c and c / d < r: r, ct = c / d, 1.0
+        if ct > 0.0:
+            r *= 1.0 + 0.045 * sum(a * math.sin(k[0] * x + k[1] * y + k[2] * z + ph) for k, ph, a in W)
+        return (r, ct)
+    return f
+
+
+def _plume(v):
+    r = 0.05 + 0.09 * v + 0.21 * (max(0.0, v - 0.5) / 0.5) ** 2
+    if v > 0.82: r *= math.sqrt(max(0.0, 1.0 - ((v - 0.82) / 0.18) ** 2))
+    return r
+
+
 def _lumps(seed, amp):
     import random
     rnd = random.Random(seed)
@@ -119,14 +170,15 @@ def meshes(flip=True):      # the buffers come out wound inside out for Unreal: 
     _mesh(D + '/Mesh/SM_Ball', *_sphere_buffers(48, 24), flip=flip)
     for i in range(3):       # placeholders for the fragments of the Moon until the models chat delivers moon_frag_*
         _mesh(D + '/Mesh/SM_Lump%d' % i, *_sphere_buffers(40, 20, _lumps(40 + i, 0.16)), own_normals=False, flip=flip)
-    for i in range(3):
-        _mesh(D + '/Mesh/SM_Body%d' % i, *_sphere_buffers(160, 80, _lumps(70 + i, 0.07)), own_normals=False, flip=flip)
+    for i, nc in enumerate((2, 3, 4)):
+        _mesh(D + '/Mesh/SM_Body%d' % i, *_sphere_buffers(200, 100, _broken(70 + i, nc)), own_normals=False, flip=flip)
+    _mesh(D + '/Mesh/SM_Plume', *_lathe_buffers(48, 40, _plume), own_normals=False, flip=flip)
 
 
 # ---------------------------------------------------------------- parameters
 
 SCAL = [('Stars', 1.0), ('CityLights', 0.35), ('CrackWidth', 0.0), ('CrackGlow', 0.0), ('Dust', 0.0), ('GlobalDust', 0.0),
-        ('Eclipse', 1.0), ('StoryTime', 0.0), ('Corona', 1.0)]
+        ('Eclipse', 1.0), ('StoryTime', 0.0), ('Corona', 1.0), ('RimGlow', 0.0)]
 VECT = [('SunDir', (-0.6556, -0.6556, 0.3746, 0)), ('SunColor', (1.0, 0.97, 0.92, 1.6)),
         ('EarthRel', (12370.0, 0.0, 0.0, R_EARTH)), ('MoonRel', (-14000.0, -7000.0, 2500.0, R_MOON)),
         ('EarthShine', (0.10, 0.16, 0.30, 0.05)),
@@ -278,9 +330,21 @@ float cw = 0.05 + 0.12 * saturate(1.0 - iang / max(rf, 0.01));
 float lines = (1.0 - smoothstep(0.0, cw, ck.r)) + 0.45 * (1.0 - smoothstep(0.0, 0.35, ck.g)) * (1.0 - smoothstep(0.3, 0.9, iang / max(rf, 0.01)));
 float behind = ion * (1.0 - smoothstep(rf * 0.78, rf * 0.92, edge));
 col += float3(0.85, 0.12, 0.018) * ImpactA.w * behind * pow(saturate(lines), 1.6) * (0.45 + 1.1 * n1);
-col += float3(0.30, 0.050, 0.008) * ImpactA.z * inside * n1 * n2 * 0.45;                                   // fires under the dust
-col += ion * float3(1.0, 0.78, 0.50) * 1.5 * exp(-pow((edge - rf) / 0.006, 2.0)) * saturate(ImpactA.z * 4.0); // the front
-col += ion * float3(1.0, 0.42, 0.10) * 3.0 * exp(-pow(iang / 0.085, 2.0)) * ImpactA.z;                    // molten centre
+// inside the circle: yellow-white at the impact, orange further out, dull dark red towards the front
+float tI = saturate(iang / max(rf, 0.01));
+float n3 = Texture2DSample(Noise, NoiseSampler, UV * float2(64.0, 32.0)).r;
+float inner = ion * (1.0 - smoothstep(rf - 0.10, rf - 0.055, edge));
+float3 hot = float3(1.0, 0.88, 0.60) * 2.4 * exp(-pow(tI / 0.17, 2.0))
+           + float3(1.0, 0.36, 0.07) * 1.0 * exp(-pow(tI / 0.45, 2.0))
+           + float3(0.42, 0.065, 0.012) * 0.30 * (1.0 - smoothstep(0.55, 0.95, tI));
+col += inner * ImpactA.z * hot * (0.45 + 1.5 * n1 * n3);
+// the wall of rolling clouds behind the front, then the thin glowing line of the front itself
+float wall = ion * smoothstep(rf - 0.095, rf - 0.030, edge) * (1.0 - smoothstep(rf - 0.010, rf + 0.002, edge)) * saturate(ImpactA.z * 4.0);
+float bil = saturate(n3 * 1.5 - 0.2) * (0.5 + n2);
+float3 wallc = float3(0.62, 0.52, 0.44) * SunCol.rgb * SunCol.a * (0.25 + 0.75 * saturate(mu + 0.15)) * (0.35 + 0.95 * bil)
+             + float3(0.50, 0.12, 0.02) * (1.0 - bil) * 0.35;
+col = lerp(col, wallc, wall * saturate(0.45 + 0.9 * bil));
+col += ion * float3(1.0, 0.60, 0.26) * 2.6 * exp(-pow((edge - rf) / 0.0022, 2.0)) * saturate(ImpactA.z * 4.0);
 col += ion * float3(1.0, 0.96, 0.90) * ImpactA.y * 60.0 * exp(-pow(iang / (0.05 + 0.25 * ImpactA.y), 2.0)); // the flash
 col += addE;
 return col;
@@ -339,23 +403,57 @@ def mat_atmo():
 
 
 MOON = r'''
-float3 N = normalize(Nb), G = normalize(Ng), Ls = normalize(L), Vn = normalize(V);
+float cut = saturate(VC.r);
+float3 G = normalize(Ng), Ls = normalize(L), Vn = normalize(V);
+float3 N = normalize(lerp(normalize(Nb), G, cut));
+float3 Nq = normalize(Nl), Lq = normalize(Ll);
 float mu0 = dot(N, Ls), mug = dot(G, Ls), mv = saturate(dot(G, Vn));
-float lt = saturate(mu0) * smoothstep(-0.02, 0.07, mug) * Eclipse;
+// shadows of the relief: a march over the height map towards the Sun (long shadows of the crater rims at the terminator)
+float muq = dot(Nq, Lq);
+float shadow = 0.0;
+if (muq > -0.02 && muq < 0.75)
+{
+    float cl = max(sqrt(saturate(1.0 - Nq.z * Nq.z)), 0.05);
+    float3 E = normalize(float3(Nq.y, -Nq.x, 1e-5));
+    float3 Nn = normalize(float3(-Nq.x * Nq.z, -Nq.y * Nq.z, 1.0 - Nq.z * Nq.z) + 1e-5);
+    float3 Lt = Lq - Nq * muq; float ll = max(length(Lt), 1e-4);
+    float2 duv = float2(dot(Lt, E) / cl / 6.2832, -dot(Lt, Nn) / 3.1416) / ll;
+    float rise = max(muq, 0.0) / ll;
+    const float HR = 0.011326;                      // the height map: 0..1 = 19.7 km, in radii of the Moon
+    float h0 = Texture2DSampleLevel(Hm, HmSampler, UV, 0).r * HR;
+    for (int i = 1; i <= 14; i++)
+    {
+        float d = 0.00045 * pow((float)i, 1.75);
+        float hi = Texture2DSampleLevel(Hm, HmSampler, UV + duv * d, min(i * 0.22, 3.0)).r * HR;
+        shadow = max(shadow, saturate((hi - h0 - rise * d) / 0.00010));
+    }
+}
+float lt = saturate(mu0) * (1.0 - shadow * (1.0 - cut)) * smoothstep(-0.02, 0.05, mug) * Eclipse;
 float ls = lerp(1.0, 1.6 / (saturate(mug) + mv + 0.6), 0.6);
-float3 a = Alb * 0.62;
+float3 a = Alb * float3(1.06, 1.0, 0.92) * 1.25;                     // light neutral grey, a little warm
+a = lerp(a, float3(0.045, 0.040, 0.036) * (0.55 + 0.9 * Ck.g), cut);  // fresh fracture: dark rock
 float3 col = a * SunCol.rgb * SunCol.a * lt * ls;
 float3 TE = normalize(EarthRel.xyz - MoonRel.xyz);
 col += a * EarthShine.rgb * EarthShine.a * (0.85 * saturate(dot(N, TE)) + 0.15 * saturate(dot(G, TE) + 0.2));
 // fractures: a dark gap with a dull red glow deep inside; the blocks break one after another (Ck.b = order)
-float w = CrackWidth * saturate(CrackWidth * 3.0 + 1.0 - Ck.b * 1.2);
+float w = CrackWidth * saturate(CrackWidth * 3.0 + 1.0 - Ck.b * 1.2) * (1.0 - cut);
 float gap = w > 0.001 ? 1.0 - smoothstep(w * 0.35, w, Ck.r) : 0.0;
 float fine = w > 0.001 ? (1.0 - smoothstep(0.0, w * 0.9, Ck.g)) * (1.0 - smoothstep(w, w * 4.0, Ck.r)) : 0.0;
-float dark = saturate(gap + 0.6 * fine);
-col *= 1.0 - 0.93 * dark;
+col *= 1.0 - 0.93 * saturate(gap + 0.6 * fine);
 float core = w > 0.001 ? 1.0 - smoothstep(0.0, w * 0.5, Ck.r) : 0.0;
-col += float3(0.80, 0.085, 0.012) * CrackGlow * (pow(core, 2.0) * (0.35 + 1.1 * Nz.g) + 0.25 * fine * Nz.b);
+col += float3(0.70, 0.075, 0.010) * CrackGlow * 0.6 * (pow(core, 2.0) * (0.35 + 1.1 * Nz.g) + 0.2 * fine * Nz.b);
+col += float3(0.70, 0.075, 0.010) * CrackGlow * cut * (1.0 - smoothstep(0.0, 0.22, Ck.g)) * 0.55;      // dull, sparse: cooling rock, not lava
 return col;
+'''
+
+RIM = r'''
+float3 d = -normalize(Vw);
+float tca = dot(M.xyz, d);
+float b = sqrt(max(dot(M.xyz, M.xyz) - tca * tca, 0.0));
+float h = (b - M.w) / M.w;
+float g = h > 0.0 ? exp(-h / 0.004) + 0.035 * exp(-h / 0.03) : 0.0;
+float s = saturate(dot(d, normalize(L)));
+return float3(1.0, 0.93, 0.82) * RimGlow * g * pow(s, 60.0) * step(0.0, tca);      // brighter where the Sun is nearer to the limb
 '''
 
 
@@ -369,20 +467,45 @@ def mat_moon():
     ck = g.tex(D + '/Tex/T_CrackMoon', ST.SAMPLERTYPE_MASKS, uv)
     uvn = g.node(unreal.MaterialExpressionTextureCoordinate, u_tiling=14.0, v_tiling=7.0)
     nz = g.tex(D + '/Tex/T_Noise', ST.SAMPLERTYPE_MASKS, uvn)
-    st = g.scalar('Relief', 1.0)
+    st = g.scalar('Relief', 1.5)
     nflat = g.custom('return normalize(float3(Nm.xy * K, max(Nm.z, 0.05)));', [('Nm', nrm), ('K', st)])
     tw = g.node(unreal.MaterialExpressionTransform)
     tw.set_editor_property('transform_source_type', unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_TANGENT)
     tw.set_editor_property('transform_type', unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
     g.link(nflat, '', tw, '')
-    out = g.custom(MOON, [('Nb', tw), ('Ng', g.node(unreal.MaterialExpressionVertexNormalWS)), ('L', g.mpc(c, 'SunDir')),
+    ng = g.node(unreal.MaterialExpressionVertexNormalWS)
+    sun = g.mpc(c, 'SunDir')
+    out = g.custom(MOON, [('Nb', tw), ('Ng', ng), ('L', sun),
                           ('V', g.node(unreal.MaterialExpressionCameraVectorWS)), ('SunCol', g.mpc(c, 'SunColor')), ('Alb', alb),
                           ('EarthRel', g.mpc(c, 'EarthRel')), ('MoonRel', g.mpc(c, 'MoonRel')), ('EarthShine', g.mpc(c, 'EarthShine')),
                           ('Ck', ck), ('Nz', nz), ('CrackWidth', g.mpc(c, 'CrackWidth')), ('CrackGlow', g.mpc(c, 'CrackGlow')),
-                          ('Eclipse', g.mpc(c, 'Eclipse'))])
+                          ('Eclipse', g.mpc(c, 'Eclipse')), ('UV', uv), ('Nl', _to_local(g, ng)), ('Ll', _to_local(g, _xyz(g, sun))),
+                          ('Hm', _texobj(g, 'T_MoonHeight', ST.SAMPLERTYPE_LINEAR_GRAYSCALE)), ('VC', g.node(unreal.MaterialExpressionVertexColor))])
     g.out(out, MP.MP_EMISSIVE_COLOR)
     g.done()
-    print('M_Moon')
+    # the thin glow along the whole limb while the Moon covers the Sun
+    m = mu.new_mat('M_MoonRim', unreal.MaterialShadingModel.MSM_UNLIT, unreal.BlendMode.BLEND_ADDITIVE, False, D + '/Mat')
+    g = mu.G(m)
+    out = g.custom(RIM, [('Vw', g.node(unreal.MaterialExpressionCameraVectorWS)), ('M', g.mpc(c, 'MoonRel')), ('L', g.mpc(c, 'SunDir')),
+                         ('RimGlow', g.mpc(c, 'RimGlow'))])
+    g.out(out, MP.MP_EMISSIVE_COLOR)
+    g.done()
+    # the column of ejecta over the main impact
+    m = mu.new_mat('M_Plume', unreal.MaterialShadingModel.MSM_UNLIT, unreal.BlendMode.BLEND_TRANSLUCENT, False, D + '/Mat')
+    g = mu.G(m)
+    uvp = g.node(unreal.MaterialExpressionTextureCoordinate)
+    nz = g.tex(D + '/Tex/T_Noise', ST.SAMPLERTYPE_MASKS, g.node(unreal.MaterialExpressionTextureCoordinate, u_tiling=4.0, v_tiling=2.0))
+    nw, cv = g.node(unreal.MaterialExpressionVertexNormalWS), g.node(unreal.MaterialExpressionCameraVectorWS)
+    al = g.custom('float nv = saturate(dot(normalize(N), normalize(V))); float hv = UVp.y;\n'
+                  'return saturate(pow(nv, 1.2) * (0.35 + 2.9 * Nz.r * Nz.g)) * smoothstep(0.0, 0.03, hv) * (1.0 - 0.6 * smoothstep(0.75, 1.0, hv));',
+                  [('N', nw), ('V', cv), ('UVp', uvp), ('Nz', nz)], out='f1')
+    col = g.custom('float hv = UVp.y;\n'
+                   'float3 cool = float3(0.36, 0.29, 0.23) * SunCol.rgb * SunCol.a * (0.30 + 0.70 * saturate(dot(normalize(N), normalize(L)))) * (0.55 + 0.8 * Nz.g);\n'
+                   'float3 hotc = float3(1.0, 0.62, 0.25) * 2.2 * (0.5 + Nz.r);\n'
+                   'return lerp(hotc, cool, smoothstep(0.02, 0.30, hv));',
+                   [('N', nw), ('L', g.mpc(c, 'SunDir')), ('SunCol', g.mpc(c, 'SunColor')), ('UVp', uvp), ('Nz', nz)])
+    g.out(col, MP.MP_EMISSIVE_COLOR); g.out(al, MP.MP_OPACITY); g.done()
+    print('M_Moon, M_MoonRim, M_Plume')
 
 
 STARS = r'''
@@ -440,12 +563,13 @@ def mat_sky():
     # dust: a soft cloud on an ellipsoid, thicker to the centre, broken by noise
     m = mu.new_mat('M_DustCloud', unreal.MaterialShadingModel.MSM_UNLIT, unreal.BlendMode.BLEND_TRANSLUCENT, False, D + '/Mat')
     g = mu.G(m)
-    uvn = g.node(unreal.MaterialExpressionTextureCoordinate, u_tiling=3.0, v_tiling=1.5)
+    # noise by the direction of the surface in the puff's own axes: no pinching at the poles, every puff is different
+    uvn = g.custom('float3 q = normalize(Nq); return q.xy * 0.9 + q.z * float2(0.37, 0.61);', [('Nq', _to_local(g, g.node(unreal.MaterialExpressionVertexNormalWS)))], out='f2')
     nz = g.tex(D + '/Tex/T_Noise', ST.SAMPLERTYPE_MASKS, uvn)
-    dens = g.scalar('Density', 0.22)
-    tint = g.vec('Tint', (0.20, 0.17, 0.14))
+    dens = g.scalar('Density', 0.065)
+    tint = g.vec('Tint', (0.62, 0.50, 0.33))
     a = g.custom('float nv = saturate(dot(normalize(N), normalize(V)));\n'
-                 'return saturate(pow(nv, 3.6) * Dens * (0.15 + 3.4 * Nz.r * Nz.g));',
+                 'return saturate(pow(nv, 3.4) * Dens * (0.30 + 1.3 * Nz.r + 1.4 * Nz.g * Nz.b));',
                  [('N', g.node(unreal.MaterialExpressionVertexNormalWS)), ('V', g.node(unreal.MaterialExpressionCameraVectorWS)), ('Dens', dens), ('Nz', nz)], out='f1')
     col = g.custom('float f = 0.55 + 0.45 * saturate(dot(-normalize(V), normalize(L)) * 0.5 + 0.5);\n'
                    'return Tint.rgb * SunCol.rgb * SunCol.a * f * (0.6 + 0.6 * Nz.g);',
@@ -491,6 +615,7 @@ def actors():
     _sm('Earth', 'SM_Planet', 'M_Earth', EARTH_POS, R_EARTH, 'Celestial', root, rot=(-12.0, 15.0, 8.0))
     _sm('Atmosphere', 'SM_Planet', 'M_Atmo', EARTH_POS, R_EARTH * 1.02, 'Celestial', root)
     _sm('Moon', 'SM_Planet', 'M_Moon', (-14000.0, -7000.0, 2500.0), R_MOON, 'Celestial', root)
+    _sm('MoonRim', 'SM_Planet', 'M_MoonRim', (-14000.0, -7000.0, 2500.0), R_MOON * 1.12, 'Celestial', root)
     _sm('Sky', 'SM_Ball', 'M_Stars', (0, 0, 0), 90000.0, 'Celestial', root)
     _sm('SunDisc', 'SM_Ball', 'M_SunDisc', tuple(v * 60000.0 for v in s), 60000.0 * math.tan(math.radians(0.267)), 'Celestial', root)
     _sm('SunGlow', 'SM_Ball', 'M_SunGlow', tuple(v * 61000.0 for v in s), 61000.0 * math.tan(math.radians(9.0)), 'Celestial', root)

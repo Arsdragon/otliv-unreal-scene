@@ -95,9 +95,9 @@ def moon():
     rgb = np.stack([nx / ln, ny / ln, nz / ln], -1) * 0.5 + 0.5
     Image.fromarray((np.clip(rgb, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, 'T_MoonNormal.png'))
     print('moon normal: mean |slope| %.3f, 99%% %.3f' % (np.abs(se).mean(), np.percentile(np.abs(se), 99)))
-    # a small height map for the look of the limb and for checks
+    # the height map (0..1 = min..max, 19.7 km): the material marches over it for the shadows of the crater rims
     hm = (a - a.min()) / (a.max() - a.min())
-    Image.fromarray((hm * 255).astype(np.uint8)).resize((2048, 1024), Image.LANCZOS).save(os.path.join(OUT, 'T_MoonHeight.png'))
+    Image.fromarray((hm * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, 'T_MoonHeight.png'))      # 4096x2048, for the shadows of the relief
 
 
 if __name__ == '__main__':
