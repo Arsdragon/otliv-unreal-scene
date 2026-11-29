@@ -163,13 +163,13 @@ def _earth_local(world_dir):
 
 KF = {
     # moon: (az, el, km); cam: (pitch, yaw); sun: (r, g, b, strength); near: strength of the Sun on the station (lux)
-    1: dict(t=40, moon=(176, 6, 60000), cam=(-8, 0), sun=(1.0, 0.97, 0.92, 1.6), near=5.0, earthlight=0.45, stars=0.55, bias=0.0,
+    1: dict(t=40, moon=(176, 6, 60000), cam=(-8, 0), sun=(1.0, 0.97, 0.92, 1.6), near=5.0, earthlight=0.45, stars=0.3, bias=0.0,
             show=('Station', 'Hands')),
-    2: dict(t=170, moon=(172, 9, 7500), cam=(6, 175), sun=(1.0, 0.97, 0.92, 1.6), near=5.0, earthlight=0.45, stars=0.8, bias=1.3,
+    2: dict(t=170, moon=(172, 9, 7500), cam=(6, 175), sun=(1.0, 0.97, 0.92, 1.6), near=5.0, earthlight=0.45, stars=0.45, bias=1.3,
             show=('Station',), shine=(0.55, 0.75, 1.0, 0.08), spin=20),
-    3: dict(t=195, moon=(-140.3, 20.0, 7900), cam=(13, -139), sun=(1.0, 0.97, 0.92, 1.6), near=0.0, earthlight=0.5, stars=0.9, bias=2.0, corona=0.35,
+    3: dict(t=195, moon=(-140.3, 20.0, 7900), cam=(13, -139), sun=(1.0, 0.97, 0.92, 1.6), near=0.0, earthlight=0.5, stars=1.0, bias=2.0, corona=0.35,
             show=('Station',), shine=(0.55, 0.75, 1.0, 0.055), eclipse=0.0, spin=26),
-    4: dict(t=340, moon=None, cam=(1, -33), sun=(1.0, 0.80, 0.56, 1.15), near=3.0, earthlight=0.42, stars=0.5, bias=0.1,
+    4: dict(t=340, moon=None, cam=(1, -33), sun=(1.0, 0.80, 0.56, 1.15), near=3.0, earthlight=0.42, stars=0.3, bias=0.1,
             show=('Station', 'Swarm'), shine=(0.55, 0.75, 1.0, 0.04), crack=(0.75, 1.0), dust=0.12,
             imps=[(-30, 16, 22.0), (-12, -24, 9.0), (-38, -6, 3.5), (8, 30, 0.6)]),
     5: dict(t=421, moon=None, cam=(-3, -7), sun=(1.0, 0.80, 0.58, 1.15), near=2.6, earthlight=0.9, earthcol=(1.0, 0.42, 0.20), stars=0.35, bias=-0.1,

@@ -34,7 +34,8 @@ def level():
 TEX = [  # name, file, sRGB, compression
     ('T_EarthDay', 'Downloads/nasa_prepared/T_EarthDay.jpg', True, unreal.TextureCompressionSettings.TC_DEFAULT),
     ('T_EarthMasks', 'Downloads/nasa_prepared/T_EarthMasks.png', False, unreal.TextureCompressionSettings.TC_MASKS),
-    ('T_EarthClouds', 'Downloads/nasa_prepared/T_EarthClouds.png', False, unreal.TextureCompressionSettings.TC_GRAYSCALE),
+    ('T_EarthClouds', 'Downloads/nasa_prepared/T_EarthClouds.jpg', False, unreal.TextureCompressionSettings.TC_GRAYSCALE),
+    ('T_MilkyWay', 'Downloads/nasa_prepared/T_MilkyWay.jpg', True, unreal.TextureCompressionSettings.TC_DEFAULT),
     ('T_MoonColor', 'Downloads/nasa_prepared/T_MoonColor.jpg', True, unreal.TextureCompressionSettings.TC_DEFAULT),
     ('T_MoonNormal', 'Downloads/nasa_prepared/T_MoonNormal.png', False, unreal.TextureCompressionSettings.TC_NORMALMAP),
     ('T_Noise', 'Project/Saved/scene2_gen/T_Noise.png', False, unreal.TextureCompressionSettings.TC_MASKS),
@@ -235,7 +236,7 @@ float2 duv = float2(dot(Lt, E) / cl / 6.2832, -dot(Lt, Nn) / 3.1416) * (0.0035 /
 float c0 = Texture2DSample(Cloud, CloudSampler, UV).r;
 float cs = Texture2DSample(Cloud, CloudSampler, UV + duv).r;
 c0 = smoothstep(0.05, 0.62, c0); cs = smoothstep(0.05, 0.62, cs);
-float c = saturate(c0 + (n2 - 0.5) * 0.9 * c0 * (1.0 - c0) * 2.0);
+float c = saturate(c0 + (n2 - 0.5) * 0.35 * c0 * (1.0 - c0) * 2.0);
 float keep = (1.0 - inside) * (1.0 - clear);
 c *= keep; cs *= keep;
 
@@ -405,7 +406,7 @@ for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) for (int k = -1; k <
     float3 tint = lerp(float3(0.75, 0.85, 1.0), float3(1.0, 0.88, 0.72), frac(h.z * 9.7));
     acc += tint * (0.03 + 1.4 * br) * exp(-a2 / (r * r));
 }
-return acc * Stars;
+return (acc + max(MW - 0.035, 0.0) * 0.028) * Stars;      // the Milky Way is dim: next to the bright Earth the stars are hardly seen
 '''
 
 
@@ -413,7 +414,8 @@ def mat_sky():
     c = mpc()
     m = mu.new_mat('M_Stars', unreal.MaterialShadingModel.MSM_UNLIT, unreal.BlendMode.BLEND_OPAQUE, True, D + '/Mat')
     g = mu.G(m)
-    out = g.custom(STARS, [('Vw', g.node(unreal.MaterialExpressionCameraVectorWS)), ('Stars', g.mpc(c, 'Stars'))])
+    mw = g.tex(D + '/Tex/T_MilkyWay', ST.SAMPLERTYPE_COLOR, g.node(unreal.MaterialExpressionTextureCoordinate))
+    out = g.custom(STARS, [('Vw', g.node(unreal.MaterialExpressionCameraVectorWS)), ('Stars', g.mpc(c, 'Stars')), ('MW', mw)])
     g.out(out, MP.MP_EMISSIVE_COLOR); g.done()
     # the Sun's disc and its glow (a ball whose brightness falls from the centre to the edge)
     m = mu.new_mat('M_SunDisc', unreal.MaterialShadingModel.MSM_UNLIT, unreal.BlendMode.BLEND_OPAQUE, False, D + '/Mat')

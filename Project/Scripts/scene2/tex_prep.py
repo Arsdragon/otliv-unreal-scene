@@ -8,6 +8,10 @@
 #     https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bathymetry/
 #   cloud_combined_2048.tif               Blue Marble 2002 clouds, NASA Earth Observatory
 #     https://assets.science.nasa.gov/content/dam/science/esd/eo/content-feature/bluemarble/images/
+#   cloud_combined_8192.tif               the same clouds at 8K: gone from NASA's servers, taken from the Internet Archive
+#     https://web.archive.org/web/20221229154507id_/https://eoimages.gsfc.nasa.gov/images/imagerecords/57000/57747/
+#   milkyway_2020_4k.exr                  Deep Star Maps 2020, NASA's Scientific Visualization Studio
+#     https://svs.gsfc.nasa.gov/vis/a000000/a004800/a004851/
 #   lroc_color_poles_4k.tif, ldem_16_uint.tif   CGI Moon Kit, NASA's Scientific Visualization Studio
 #     https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/
 # Output: Downloads/nasa_prepared (not in git): T_EarthDay 8192x4096, T_EarthMasks 4096x2048 (R lights, G water, B depth),
@@ -48,9 +52,25 @@ def masks():
 
 
 def clouds():
-    im = Image.open(os.path.join(SRC, 'cloud_combined_2048.tif'))
+    # the 8K map is no longer on NASA's servers: the same NASA file from the Internet Archive (copy of 2022-12-29)
+    f8 = os.path.join(SRC, 'cloud_combined_8192.tif')
+    im = Image.open(f8 if os.path.exists(f8) else os.path.join(SRC, 'cloud_combined_2048.tif'))
     print('clouds', im.mode, im.size)
-    im.convert('L').save(os.path.join(OUT, 'T_EarthClouds.png'))
+    im.convert('L').save(os.path.join(OUT, 'T_EarthClouds.jpg'), quality=92)
+
+
+def milkyway():
+    """Deep Star Maps 2020 (NASA SVS): the Milky Way without the stars, linear EXR -> 8-bit with a soft curve (ffmpeg reads EXR)"""
+    import subprocess
+    tmp = os.path.join(OUT, '_mw.raw')
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', os.path.join(SRC, 'milkyway_2020_4k.exr'),
+                    '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'gbrpf32le', tmp], check=True)
+    p = np.fromfile(tmp, dtype='<f4').reshape(3, 2048, 4096)           # planes G, B, R, linear light
+    a = np.stack([p[2], p[0], p[1]], -1)
+    print('milky way: mean %.5f max %.3f p99.9 %.4f' % (a.mean(), a.max(), np.percentile(a, 99.9)))
+    a = np.clip(a / max(np.percentile(a, 99.9), 1e-6), 0, 1) ** (1 / 2.2)   # stored as sRGB, read back as linear in Unreal
+    Image.fromarray((a * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, 'T_MilkyWay.jpg'), quality=90)
+    os.remove(tmp)
 
 
 def moon():
@@ -82,5 +102,5 @@ def moon():
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    for f in (sys.argv[1:] or ['day', 'masks', 'clouds', 'moon']):
+    for f in (sys.argv[1:] or ['day', 'masks', 'clouds', 'moon', 'milkyway']):
         globals()[f]()
