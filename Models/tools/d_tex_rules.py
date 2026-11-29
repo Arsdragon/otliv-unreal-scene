@@ -122,3 +122,8 @@ def paint_gloves(g):
 
 
 RULES = {'svetlyak': paint_svetlyak, 'probe_wreck': paint_wreck, 'pilot_gloves': paint_gloves}
+
+
+# сцена 2
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 's2_tex.py'), encoding='utf-8').read())
+RULES['suit_fp'] = paint_suit
