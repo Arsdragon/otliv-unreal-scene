@@ -8,6 +8,10 @@
         "UE_PROJECT_NAME": "Scenes",
         "UE_SHOTS_DIR": "C:\\UnrealScenes\\Review\\_mcp"
       }
+    },
+    "blender": {
+      "command": "${USERPROFILE}\\.local\\bin\\blender-mcp.exe",
+      "args": []
     }
   }
 }
