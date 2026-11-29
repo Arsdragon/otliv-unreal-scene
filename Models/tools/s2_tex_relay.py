@@ -44,11 +44,12 @@ def paint_relay(g):
         H += mli * ((cr - 0.5) * 0.0042 + np.abs(vnoise(q, 150, 82, 3) - 0.5) * 0.0020)
         rough += mli * ((nm - 0.5) * 0.16 + np.abs(cr - 0.5) * 0.25)
         base *= (1 + mli * (cr - 0.5) * 0.30)[:, None]
-        for a, b in ((x, z), (y, z)):
+        st = np.zeros(len(base), np.float32)
+        for a, b in ((x, z), (y, z)):                                        # простёжка: один раз, даже где сетки двух проекций совпали
             ln = np.minimum(np.abs((a / 0.118) % 1.0 - 0.5), np.abs(((b - z0) / 0.118) % 1.0 - 0.5)) * 0.118
-            st = mli * sstep(0.0022, 0.0006, ln) * (np.sin((a + b) * 2 * np.pi / 0.006) > -0.3)
-            H -= st * 0.0006
-            base *= (1 - 0.25 * st)[:, None]
+            st = np.maximum(st, mli * sstep(0.0022, 0.0006, ln) * (np.sin((a + b) * 2 * np.pi / 0.006) > -0.3))
+        H -= st * 0.0006
+        base *= (1 - 0.25 * st)[:, None]
         tape = mli * sstep(0.60, 0.66, vnoise(q * np.array((1, 1, 6), np.float32), 9, 83, 1)) * sstep(0.5, 0.6, vnoise(q, 5, 84, 1))
         base += (np.array((0.93, 0.74, 0.34), np.float32) - base) * (0.6 * tape)[:, None]
         rough += tape * 0.12
@@ -61,7 +62,8 @@ def paint_relay(g):
         side = (cls_mask(g, 'r_paint') & obj_mask(g, o)).astype(np.float32)
         put_text(g, base, o, 'БР-2', (hx, 0.0, z1 - 0.115), (0, 1, 0), (0, 0, 1), 0.085, INK, side, k=0.92)
         put_text(g, base, o, 'БЛОК РЕТРАНСЛЯТОРА · СТАНЦИЯ «МАЯК»', (hx, 0.0, z1 - 0.215), (0, 1, 0), (0, 0, 1), 0.016, INK, side, k=0.9)
-        put_text(g, base, o, 'ЗОНА РАБОТЫ · ФАЛ НА КОЛЬЦО', (0.365, 0.03, z1 + 0.0005), UW, VW, 0.011, np.array((0.72, 0.36, 0.05), np.float32), side, k=0.9)
+        # полоса верхней грани между комингсом (y = −0,222) и уголком каркаса (y = −0,285): строка вдоль X помещается только здесь
+        put_text(g, base, o, 'ЗОНА РАБОТЫ · ФАЛ НА КОЛЬЦО', (0.0, -0.255, z1 + 0.0005), UW, VW, 0.011, np.array((0.72, 0.36, 0.05), np.float32), side, k=0.9)
     if ATL == 'R':
         o = 'rb_rails'
         rl = cls_mask(g, 'r_rail').astype(np.float32)
@@ -70,11 +72,12 @@ def paint_relay(g):
         wear = main * sstep(0.30, 0.0, np.minimum(np.abs(x - 0.685), np.abs(x - 1.145)) / 0.22) * (0.5 + 0.5 * vnoise(q, 60, 85, 2))
         base += (np.array((0.74, 0.70, 0.60), np.float32) - base) * (0.35 * wear)[:, None]      # вытертая руками анодировка
         rough -= wear * 0.10
-        mark = main * sstep(0.004, 0.003, np.abs(((x - x0) / 0.25) % 1.0 - 0.5) * 0.25 - 0.121)
+        dm = (0.5 - np.abs(((x - x0) / 0.25) % 1.0 - 0.5)) * 0.25             # расстояние до ближайшей метки (кольца через 25 см)
+        mark = main * sstep(0.004, 0.003, dm)
         base *= (1 - 0.86 * mark)[:, None]
         metal *= (1 - mark)
-        n = np.array((0, 0.378, 0.926), np.float32)
-        put_text(g, base, o, 'ПОРУЧЕНЬ РМ-1 · 900 Н', (0.915, ry + n[1] * 0.017, rz + n[2] * 0.017), (-1, 0, 0), (0, -0.926, 0.378), 0.0105, INK, main, k=0.9)
+        n = np.array((0, 0.378, 0.926), np.float32)                           # к глазу eye_rail; между метками 0,86 и 1,11 и между ладонями
+        put_text(g, base, o, 'ПОРУЧЕНЬ РМ-1 · 900 Н', (0.975, ry + n[1] * 0.017, rz + n[2] * 0.017), (-1, 0, 0), (0, -0.926, 0.378), 0.0105, INK, main, k=0.9)
     if ATL == 'M':
         bay = 'rb_bay'
         bayf = (cls_mask(g, 'r_bay') & obj_mask(g, bay)).astype(np.float32)
@@ -91,11 +94,12 @@ def paint_relay(g):
             near = conn * (np.hypot(x - xk, y - ys) < 0.019) * (np.hypot(x - xk, y - ys) > 0.0155)
             H += near * np.sin(np.arctan2(y - ys, x - xk) * 44) * 0.00016                     # накатка гаек разъёмов
         lab = (cls_mask(g, 'r_label') & obj_mask(g, bay)).astype(np.float32)
-        yw = -bd + 0.0024
-        put_text(g, base, bay, 'БЛОК РЕТРАНСЛЯТОРА БР-2', (-0.19, yw, z1 - 0.036), (-1, 0, 0), (0, 0, 1), 0.0105, INK, lab)
-        put_text(g, base, bay, 'ЗАВ. № 0417 · 27 В · 18 А', (-0.19, yw, z1 - 0.055), (-1, 0, 0), (0, 0, 1), 0.0072, INK, lab)
+        yw = bd - 0.0024                                                      # таблички на стенке +Y: верх строки — вниз, к дну ниши
+        ud, vd = (-1, 0, 0), (0, 0, -1)                                       # (так строка не перевёрнута для взгляда с eye_work)
+        put_text(g, base, bay, 'БЛОК РЕТРАНСЛЯТОРА БР-2', (-0.19, yw, z1 - 0.036), ud, vd, 0.0095, INK, lab)
+        put_text(g, base, bay, 'ЗАВ. № 0417 · 27 В · 18 А', (-0.19, yw, z1 - 0.017), ud, vd, 0.0072, INK, lab)
         amb = (cls_mask(g, 'r_amber') & obj_mask(g, bay)).astype(np.float32)
-        put_text(g, base, bay, '27 В', (0.24, yw, z1 - 0.040), (-1, 0, 0), (0, 0, 1), 0.013, INK, amb)
+        put_text(g, base, bay, '27 В', (0.24, yw, z1 - 0.030), ud, vd, 0.011, INK, amb)
         cab = cls_mask(g, 'r_cable').astype(np.float32)
         H += cab * (nf - 0.5) * 0.00005
         base += (cab * (np.sin((x * 0.3 + y + z) * 2 * np.pi / 0.09) > 0.985) * 0.5)[:, None]   # маркировка кабелей
@@ -109,12 +113,16 @@ def paint_relay(g):
             ll = lp[m]
             edge = sstep(0.0007, 0.0002, np.abs(rrect_sdf(ll[:, 0], ll[:, 1], R['mod'][0] - 0.006, R['mod'][1] - 0.006, 0.006)))
             base[m] += (INK - base[m]) * (edge * pl[m] * 0.85)[:, None]
-            put_text(g, base, o, tid, (0.050, -0.080, 0.0042), UW, VW, 0.024, INK, pl)
+            put_text(g, base, o, tid, (0.030, -0.080, 0.0042), UW, VW, 0.024, INK, pl)          # левее невыпадающего винта (0,068; −0,091)
             put_text(g, base, o, tname, (0.0, -0.012, 0.0042), UW, VW, 0.0125, INK, pl)
             put_text(g, base, o, tnum, (0.0, 0.010, 0.0042), UW, VW, 0.0068, INK, pl, k=0.85)
             put_text(g, base, o, 'РАБОТА', (0.062, 0.066, 0.0042), UW, VW, 0.0046, INK, pl, k=0.85)
             put_text(g, base, o, 'КОНТР', (0.034, 0.066, 0.0042), UW, VW, 0.0046, INK, pl, k=0.85)
-            put_text(g, base, o, 'ВВЕРХ ▲', (-0.052, -0.084, 0.0042), UW, VW, 0.0062, np.array((0.72, 0.36, 0.05), np.float32), pl, k=0.9)
+            amber = np.array((0.72, 0.36, 0.05), np.float32)
+            put_text(g, base, o, 'ВЕРХ', (-0.052, -0.084, 0.0042), UW, VW, 0.0062, amber, pl, k=0.9)
+            dx, dy = ll[:, 0] + 0.068, ll[:, 1] + 0.084                       # стрелка-треугольник остриём к −Y (знака ▲ в шрифте нет)
+            tri = (np.abs(dy) < 0.003) & (np.abs(dx) < 0.6 * (dy + 0.003))
+            base[m] += (amber - base[m]) * (tri * pl[m] * 0.9)[:, None]
             fin = (m & cls_mask(g, 'r_module')).astype(np.float32)
             rough += fin * (nm - 0.5) * 0.1
     if ATL == 'D':
@@ -128,13 +136,15 @@ def paint_relay(g):
         hz = top * sstep(0.004, 0.003, np.abs(np.abs(y) - 0.185)) * (((x + y) / 0.03) % 1.0 < 0.5) * (x > 0.03) * (x < 0.63)
         base += (amber - base) * (0.9 * hz)[:, None]                                        # предупредительная кайма по краям
         lab = cls_mask(g, 'r_label').astype(np.float32)
-        u, v, zc = (0, 1, 0), (1, 0, 0), -0.0124
-        put_text(g, base, o, 'ПОРЯДОК ЗАМЕНЫ МОДУЛЯ', (0.435, 0.0, zc), u, v, 0.013, INK, lab)
-        for k, t in enumerate(('1  СНЯТЬ ПИТАНИЕ: РАЗЪЁМ Х1', '2  ОТВЕРНУТЬ ДВА ВИНТА МОДУЛЯ', '3  ВЫНУТЬ МОДУЛЬ ЗА РУЧКУ', '4  НОВЫЙ МОДУЛЬ — ДО УПОРА',
-                               '5  ЗАТЯНУТЬ ВИНТЫ, ПОДАТЬ ПИТАНИЕ')):
-            put_text(g, base, o, t, (0.400 - 0.027 * k, -0.088, zc), u, v, 0.0095, INK, lab, 'l', 0.9)
+        u, v, zc = (0, 1, 0), (1, 0, 0), -0.0124                             # памятка 0,25 (X) × 0,33 (Y) с центром x = 0,351
+        steps = ('1  СНЯТЬ ПИТАНИЕ: РАЗЪЁМ Х1', '2  ОТВЕРНУТЬ ДВА ВИНТА МОДУЛЯ', '3  ВЫНУТЬ МОДУЛЬ ЗА РУЧКУ', '4  НОВЫЙ МОДУЛЬ — ДО УПОРА',
+                 '5  ЗАТЯНУТЬ ВИНТЫ, ПОДАТЬ ПИТАНИЕ')
+        put_text(g, base, o, 'ПОРЯДОК ЗАМЕНЫ МОДУЛЯ', (0.452, 0.0, zc), u, v, fit_h('ПОРЯДОК ЗАМЕНЫ МОДУЛЯ', 0.014, 0.29), INK, lab)
+        hs = min(fit_h(t, 0.011, 0.29) for t in steps)                        # одна высота на все строки
+        for k, t in enumerate(steps):
+            put_text(g, base, o, t, (0.410 - 0.034 * k, -0.148, zc), u, v, hs, INK, lab, 'l', 0.9)
         idx = np.nonzero(lab > 0)[0]
-        ln = (np.abs(lp[idx, 0] - 0.420) < 0.0007) & (np.abs(lp[idx, 1]) < 0.09)
+        ln = (np.abs(lp[idx, 0] - 0.435) < 0.0007) & (np.abs(lp[idx, 1]) < 0.148)
         base[idx[ln]] = INK
         rub = cls_mask(g, 'r_rubber').astype(np.float32)
         H += rub * (nf - 0.5) * 0.0001
@@ -142,6 +152,12 @@ def paint_relay(g):
     base *= (1 - 0.18 * occ * pnt)[:, None]
     base *= (0.84 + 0.16 * ao)[:, None]
     write_maps(g, PREFIX, base, np.clip(rough, 0.04, 1), np.clip(metal, 0, 1), H, ao)
+
+
+def fit_h(text, h, wmax):
+    """Высота строки не больше h — такая, чтобы надпись уместилась в ширину wmax (метры)."""
+    img = text_img(text)
+    return min(h, wmax * img.shape[0] / img.shape[1])
 
 
 def wn_local(g, name, d):
