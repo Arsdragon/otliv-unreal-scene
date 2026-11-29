@@ -1,5 +1,6 @@
 #include "OtlivLook.h"
 #include "OtlivWalk.h"
+#include "PrilivStory.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -21,6 +22,29 @@ bool UOtlivLookModifier::ModifyCamera(float DeltaTime, FMinimalViewInfo& InOutPO
 {
 	if (!Story.IsValid()) { Story = AOtlivStory::Get(CameraOwner); }
 	AOtlivStory* St = Story.Get();
+	if (!St)
+	{
+		// scene 2 (no scene 1 story on the level): the head turns in the frame of the body, which may tumble in free flight
+		if (!Priliv.IsValid()) { Priliv = APrilivStory::Get(CameraOwner); }
+		if (APrilivStory* P = Priliv.Get())
+		{
+			const float Fc = FMath::SmoothStep(0.f, 1.f, P->StoryFocus());
+			if (const APlayerController* PC = CameraOwner ? CameraOwner->GetOwningPlayerController() : nullptr)
+			{
+				float DX = 0.f, DY = 0.f;
+				PC->GetInputMouseDelta(DX, DY);
+				TargetYaw = FMath::Clamp(TargetYaw + DX * DegreesPerCount * (1.f - Fc), -YawLimit, YawLimit);
+				TargetPitch = FMath::Clamp(TargetPitch + DY * DegreesPerCount * (1.f - Fc), -PitchDown, PitchUp);
+			}
+			if (Fc >= 1.f) { TargetYaw = TargetPitch = 0.f; }
+			Yaw = FMath::FInterpTo(Yaw, TargetYaw, DeltaTime, Smoothing);
+			Pitch = FMath::FInterpTo(Pitch, TargetPitch, DeltaTime, Smoothing);
+			const float Y = Yaw * (1.f - Fc), Pt = Pitch * (1.f - Fc);
+			P->SetLook(Y, Pt);
+			InOutPOV.Rotation = (InOutPOV.Rotation.Quaternion() * FRotator(Pt, Y, 0.f).Quaternion()).Rotator();
+			return false;
+		}
+	}
 	if (St && St->IsWalking())
 	{
 		// the player walks: the film camera gives the lens and the exposure, the place and the look are the player's

@@ -1,0 +1,36 @@
+# Run of scene 2 "Priliv" in the packed game (no keys or mouse are touched, no sound, the window is placed beyond the
+# right edge of the screen and never brought to the front).
+#   check_priliv.ps1 -Start 0 -Shots 20,60,120 -Until 558 -Out <dir>
+# The game writes priliv_log.txt and priliv_shots\s_NNNN.png next to Scenes.exe; they are copied to -Out.
+# The run ends when the story clock in the log passes -Until, or after -TimeoutMin.
+param([double]$Start = 0, [double[]]$Shots = @(20, 60), [double]$Until = 558, [int]$TimeoutMin = 14,
+      [string]$Out = 'C:\UnrealScenes\Review\scene2\run', [switch]$Sound, [string[]]$Extra = @())
+Add-Type -AssemblyName System.Windows.Forms
+$root = 'C:\UnrealScenes\Build\Windows'
+$log = Join-Path $root 'priliv_log.txt'
+$shotDir = Join-Path $root 'priliv_shots'
+if (Test-Path $shotDir) { Get-ChildItem $shotDir -Filter 's_*.png' | Remove-Item -Confirm:$false }
+$x = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width + 40
+$inv = [System.Globalization.CultureInfo]::InvariantCulture
+$shotArg = ($Shots | ForEach-Object { $_.ToString($inv) }) -join ','
+$env:HTTP_PROXY = ''; $env:HTTPS_PROXY = ''
+$a = @('-windowed', '-ResX=960', '-ResY=540', "-WinX=$x", '-WinY=40', "-Scene=2", "-StoryStart=$($Start.ToString($inv))", "-Shots=$shotArg")
+$a += $Extra                                    # e.g. -LookYaw=120 to test the story focus
+if (-not $Sound) { $a += '-nosound' }         # silent by default: the owner of the PC may be listening to something
+$p = Start-Process (Join-Path $root 'Scenes.exe') -ArgumentList $a -PassThru
+$t0 = Get-Date; $done = $false
+while (((Get-Date) - $t0).TotalMinutes -lt $TimeoutMin) {
+    Start-Sleep -Seconds 5
+    if (-not (Get-Process -Name 'Scenes*' -ErrorAction SilentlyContinue)) { Write-Output 'the game is gone'; break }
+    if (Test-Path $log) {
+        $last = Get-Content $log -Tail 3
+        $clock = 0.0
+        foreach ($l in $last) { if ($l -match '^\s*[\d.]+\s+([\d.]+)\s') { $clock = [double]::Parse($Matches[1], $inv) } }
+        if ($clock -ge $Until) { $done = $true; break }
+    }
+}
+Get-Process -Name 'Scenes*' -ErrorAction SilentlyContinue | Stop-Process -Force
+New-Item -ItemType Directory -Force $Out | Out-Null
+Copy-Item $log (Join-Path $Out 'priliv_log.txt') -Force
+if (Test-Path $shotDir) { Copy-Item (Join-Path $shotDir 's_*.png') $Out -Force }
+Write-Output ("finished: {0}, {1:N0} s, frames: {2}" -f $done, ((Get-Date) - $t0).TotalSeconds, (Get-ChildItem $Out -Filter 's_*.png').Count)

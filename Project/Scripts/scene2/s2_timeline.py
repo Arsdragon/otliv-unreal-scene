@@ -1,0 +1,333 @@
+# Scene 2 "Priliv": the timeline of all 9 minutes. Pure Python (no Unreal):  python -I s2_timeline.py
+# writes Project/Content/Scene2/Data/priliv.txt (channels) and priliv.bin (float32 rows, 20 per second).
+# The game (Source/Scenes/PrilivStory.cpp) and the editor preview (s2_game.apply) read the same table:
+#   T|tag  7  relative location (uu) + rotation quaternion      K|tag 1 uniform scale      H|tag 1 visible
+#   P|name 1  scalar of MPC_Priliv      V|name 4 vector of MPC_Priliv      L|tag 4 light: intensity, r, g, b
+#   X|bias exposure, X|fade black 0..1, X|white white flash 0..1, X|title 0..1, X|focus 0..1 (the look comes back to
+#   the story), X|recap (the sky light is captured again when the number changes)
+# Axes: the viewer looks along +X at the Earth, left is -Y, up is +Z. Celestial things are in km from the viewer
+# (1 km = 100 uu, children of the actor Celestial that the game keeps at the camera). "az, el" = degrees to the right and up.
+import math, os, struct, sys
+
+T0, TEND, DT = -4.0, 560.0, 0.05
+KM = 100.0
+R_EARTH, R_MOON, D_EARTH = 6371.0, 1737.4, 12370.0
+E = (D_EARTH, 0.0, 0.0)
+T_BREAK, T_HIT, T_SNAP, T_DEATH = 320.0, 410.0, 395.0, 537.0      # break-up, main impact, the tether breaks, the fragment
+
+
+# ---------------------------------------------------------------- small maths
+def dirv(az, el):
+    a, e = math.radians(az), math.radians(el)
+    return (math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e))
+def add(a, b): return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
+def sub(a, b): return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+def mul(a, k): return (a[0] * k, a[1] * k, a[2] * k)
+def dot(a, b): return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+def cross(a, b): return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+def length(a): return math.sqrt(dot(a, a))
+def norm(a):
+    l = length(a) or 1.0
+    return (a[0] / l, a[1] / l, a[2] / l)
+def azel(v):
+    v = norm(v)
+    return math.degrees(math.atan2(v[1], v[0])), math.degrees(math.asin(max(-1.0, min(1.0, v[2]))))
+def clamp(x, a=0.0, b=1.0): return max(a, min(b, x))
+def smooth(a, b, x):
+    if a == b: return 1.0 if x >= b else 0.0
+    t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t)
+def lerp(a, b, t): return a + (b - a) * t
+def lerpv(a, b, t): return tuple(lerp(a[i], b[i], t) for i in range(len(a)))
+def keys(t, ks, ease=True):
+    """piecewise curve through (time, value) keys, eased between them; value may be a number or a tuple"""
+    if t <= ks[0][0]: return ks[0][1]
+    for i in range(len(ks) - 1):
+        a, b = ks[i], ks[i + 1]
+        if t <= b[0]:
+            k = smooth(a[0], b[0], t) if ease else (t - a[0]) / (b[0] - a[0])
+            return lerpv(a[1], b[1], k) if isinstance(a[1], tuple) else lerp(a[1], b[1], k)
+    return ks[-1][1]
+def quat(pitch, yaw, roll):
+    """the same as FRotator::Quaternion()"""
+    p, y, r = (math.radians(v) * 0.5 for v in (pitch, yaw, roll))
+    sp, sy, sr, cp, cy, cr = math.sin(p), math.sin(y), math.sin(r), math.cos(p), math.cos(y), math.cos(r)
+    return (cr * sp * sy - sr * cp * cy, -cr * sp * cy - sr * cp * sy, cr * cp * sy - sr * sp * cy, cr * cp * cy + sr * sp * sy)
+def earth_local(d):
+    """a world direction -> the Earth's own axes. The Earth actor: yaw 30, then pitch 15 around the world Y (see s2_keys.kf)."""
+    c, s = math.cos(math.radians(15)), math.sin(math.radians(15))
+    x, y, z = c * d[0] + s * d[2], d[1], -s * d[0] + c * d[2]            # undo the pitch
+    c, s = math.cos(math.radians(30)), math.sin(math.radians(30))
+    return (c * x + s * y, -s * x + c * y, z)                             # undo the yaw
+def pchip(t, ks):
+    """monotone cubic through keys (time, value)"""
+    n = len(ks)
+    if t <= ks[0][0]: return ks[0][1]
+    if t >= ks[-1][0]: return ks[-1][1] + (t - ks[-1][0]) * (ks[-1][1] - ks[-2][1]) / (ks[-1][0] - ks[-2][0])
+    h = [ks[i + 1][0] - ks[i][0] for i in range(n - 1)]
+    d = [(ks[i + 1][1] - ks[i][1]) / h[i] for i in range(n - 1)]
+    m = [d[0]] + [0.0 if d[i - 1] * d[i] <= 0 else 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]) for i in range(1, n - 1)] + [d[-1]]
+    for i in range(n - 1):
+        if t <= ks[i + 1][0]:
+            s = (t - ks[i][0]) / h[i]
+            return ((2 * s ** 3 - 3 * s ** 2 + 1) * ks[i][1] + (s ** 3 - 2 * s ** 2 + s) * h[i] * m[i]
+                    + (-2 * s ** 3 + 3 * s ** 2) * ks[i + 1][1] + (s ** 3 - s ** 2) * h[i] * m[i + 1])
+
+
+# ---------------------------------------------------------------- the Sun and the straight path of the Moon
+SUN = dirv(-128.0, 24.0)
+ALPHA = 38.0
+HIT_WANT = (-36.0, 8.0)            # the main impact: degrees to the left and up from the middle of the Earth's disc
+
+
+def _hit_dir(az, el):
+    v = dirv(180 + az, el)
+    return (v[0], -v[1], v[2])
+
+
+def _path():
+    """The Moon flies along a straight line: from the Sun's side, 3500 km from the viewer at the nearest point, into the
+    visible side of the Earth. The plane of the path holds the Sun's direction (the Moon covers the Sun). ALPHA = the angle
+    between the Sun and the nearest point: at 57 degrees the eclipse is far away (9000 km) but the line strikes the middle
+    of the Earth's disc; at 38 it strikes the left part (the column of ejecta rises over the limb) and the eclipse is
+    close: 6000 -> 3500 km, ending just before the nearest point. The turn of the plane is fitted to the wanted impact."""
+    e1 = norm(cross(SUN, (0, 0, 1))); e2 = cross(SUN, e1)
+    a = math.radians(ALPHA)
+    best = None
+    for i in range(1440):
+        f = math.radians(i * 0.25)
+        w = add(mul(e1, math.cos(f)), mul(e2, math.sin(f)))
+        C = add(mul(SUN, math.cos(a)), mul(w, math.sin(a)))
+        u = add(mul(SUN, -math.sin(a)), mul(w, math.cos(a)))
+        # where the line P = 3500 C + x u meets the Earth's surface
+        oc = sub(mul(C, 3500.0), E)
+        b, c = dot(oc, u), dot(oc, oc) - R_EARTH ** 2
+        if b * b - c < 0: continue
+        x = -b - math.sqrt(b * b - c)
+        if x < 0: continue
+        h = norm(sub(add(mul(C, 3500.0), mul(u, x)), E))
+        err = math.degrees(math.acos(clamp(dot(h, _hit_dir(*HIT_WANT)), -1, 1)))
+        if best is None or err < best[0]: best = (err, C, u, x, h)
+    return best
+
+
+_ERR, PC, PU, X_HIT, HIT = _path()
+# distance along the line from the nearest point, km: 2:10 14 000 km away; 2:32 the Sun goes behind the Moon; 3:00 it comes out;
+# 3:08 the nearest point, 3500 km; 4:30 fractures at 4500 km; 5:20 break-up at 5500 km; 6:50 the main body strikes
+T_NEAR = 188.0
+XKEYS = [(-4.0, -62000.0), (0.0, -60000.0), (130.0, -13555.0), (152.0, -4920.0), (180.0, -540.0), (T_NEAR, 0.0),
+         (270.0, 2828.0), (T_BREAK, 4243.0), (T_HIT, X_HIT), (T_HIT + 60, X_HIT + 1200.0)]
+
+
+def moon_pos(t):
+    return add(mul(PC, 3500.0), mul(PU, pchip(t, XKEYS)))
+
+
+# ---------------------------------------------------------------- the three main bodies, impacts
+_S1 = norm(cross(PU, (0, 0, 1))); _S2 = cross(PU, _S1)
+BODIES = [  # radius km, where it starts at the break-up (km along the path, across 1, across 2), when and where it strikes
+             # (degrees left/right and up/down from the middle of the Earth's disc), tumbling deg/s
+    (975.0, (0.0, 0.0, 0.0), T_HIT, None, (1.5, 2.2, 0.7)),
+    (800.0, (-450.0, -700.0, 260.0), T_HIT + 34.0, (-54.0, -6.0), (2.4, -1.3, 1.9)),
+    (640.0, (-520.0, 640.0, -380.0), T_HIT + 72.0, (-14.0, 30.0), (-1.7, 2.8, 1.2)),
+]
+
+
+def body_pos(i, t):
+    r, o, te, hit, w = BODIES[i]
+    start = add(moon_pos(T_BREAK), add(mul(PU, o[0]), add(mul(_S1, o[1]), mul(_S2, o[2]))))
+    end = add(E, mul(HIT if hit is None else _hit_dir(*hit), R_EARTH))
+    k = clamp((t - T_BREAK) / (te - T_BREAK)) ** 1.2
+    return lerpv(start, end, k)
+
+
+BODY_END = [b[2] for b in BODIES]
+# small impacts on the visible side: time, degrees to the left/right and up/down from the middle of the disc
+IMPACTS = [(342, -30, 2), (350, -44, 14), (356, -20, -12), (363, -38, -4), (371, -12, 10), (379, -50, 4), (388, -26, 20), (396, -6, -22),
+           (428, -40, -18), (436, 4, 24), (446, -14, -30), (462, 16, 6), (478, -2, 36), (495, 26, -14), (512, 10, -4)]
+def _to_azel(h):
+    return math.degrees(math.atan2(-h[1], h[0])) - 180.0, math.degrees(math.asin(clamp(h[2], -1, 1)))
+
+
+IMPACTS += [(BODIES[1][2],) + BODIES[1][3], (BODIES[2][2],) + BODIES[2][3]]      # the other two bodies strike too
+CHAPTERS = [(0, 'dark'), (50, 'station'), (130, 'the Moon behind'), (150, 'eclipse'), (180, 'the pass'), (220, 'tides'), (270, 'fractures'),
+            (320, 'break-up'), (370, 'debris reach us'), (395, 'tether broken'), (410, 'main impact'), (470, 'alone'), (515, 'the fragment'),
+            (537, 'death'), (545, 'title'), (558, 'story-end')]
+WARM = [20.0, 162.0, 205.0, 300.0, 335.0, 372.0, 412.0, 425.0, 500.0, 536.0]          # states shown under the black screen before 0:00
+HERO_DIR = dirv(-62.0, 24.0)       # the last fragment comes from there
+
+
+# ---------------------------------------------------------------- the viewer: where the body looks, where it is
+def cam_pos(t):
+    if t < T_SNAP: return (0.0, 0.0, 0.0)
+    tau = t - T_SNAP
+    k = 25.0 * (1 - math.exp(-tau / 25.0)) * 0.7 + tau * 0.3            # thrown off, then a slow drift
+    return (-190.0 * k, 60.0 * k, 85.0 * k)                              # cm
+
+
+def cam_ypr(t):
+    maz, mel = azel(moon_pos(t))
+    haz, hel = azel(HERO_DIR)
+    base = keys(t, [(0, (-8.0, 0.0, 0.0)), (50, (-8.0, 0.0, 0.0)), (58, (-17.0, 5.0, 0.0)), (100, (-17.0, -3.0, 0.0)), (108, (-6.0, 22.0, 0.0)),
+                    (119, (-5.0, 26.0, 0.0)), (128, (-6.0, 0.0, 0.0)), (130, (-6.0, 0.0, 0.0)), (137, (0.0, -100.0, 0.0)), (215, (0.0, -60.0, 0.0)),
+                    (232, (-3.0, -26.0, 0.0)), (300, (-3.0, -22.0, 0.0)), (372, (-3.0, -17.0, 0.0)), (377, (-7.0, 38.0, 0.0)), (385, (-7.0, 40.0, 0.0)),
+                    (391, (-3.0, -12.0, 0.0)), (T_SNAP, (-3.0, -12.0, 0.0)), (408, (-1.0, -388.0, 0.0)), (505, (-1.0, -384.0, 0.0)),
+                    (517, (hel, haz - 360.0, 0.0)), (TEND, (hel, haz - 360.0, 0.0))])
+    track = keys(t, [(130, 0.0), (137, 1.0), (212, 1.0), (232, 0.0)])     # 1 = the body follows the Moon
+    pitch = lerp(base[0], mel * 0.85 - 1.0, track)
+    yaw = lerp(base[1], maz + 4.0, track)
+    roll = 0.0
+    if T_SNAP < t < 410:                       # the spin after the tether breaks, damped by the suit
+        k = math.sin(math.pi * (t - T_SNAP) / (410 - T_SNAP))
+        roll = 28.0 * k * math.sin((t - T_SNAP) * 1.7); pitch += 16.0 * k * math.sin((t - T_SNAP) * 1.1 + 1.0)
+    if t >= 410: roll = 3.0 * math.sin((t - 410) * 0.05)
+    pitch += 0.5 * math.sin(t * 0.9) + 0.3 * math.sin(t * 0.37)          # breathing
+    yaw += 0.4 * math.sin(t * 0.23)
+    return pitch, yaw, roll
+
+
+# ---------------------------------------------------------------- everything at the moment t
+def eclipse(t):
+    """share of the Sun's disc that the Moon leaves open, 0..1"""
+    p = moon_pos(t)
+    sep = math.degrees(math.acos(clamp(dot(norm(p), SUN), -1, 1)))
+    rm = math.degrees(math.asin(min(1.0, R_MOON / length(p))))
+    return smooth(rm - 0.267, rm + 0.267, sep) if t < T_BREAK else 1.0
+
+
+def state(t):
+    s = {}
+    mp = moon_pos(t)
+    whole = t < T_BREAK
+    ecl = eclipse(t)
+    dusty = smooth(T_BREAK, 370, t)                     # the dust halo covers the Sun
+    after = smooth(T_HIT, T_HIT + 120, t)
+    age = t - T_HIT
+    # ---- the Moon, the bodies, the swarm, the dust, the column
+    s['T|Moon'] = mul(mp, KM) + quat(8.0, azel(mp)[0] + 200.0 + t * 0.35, -12.0)
+    s['H|Moon'] = (1.0 if whole else 0.0,)
+    for i in range(3):
+        w = BODIES[i][4]; tau = max(0.0, t - T_BREAK)
+        s['T|Body%d' % i] = mul(body_pos(i, t), KM) + quat(20.0 * i + w[0] * tau, 70.0 * i + w[1] * tau, w[2] * tau)
+        s['H|Body%d' % i] = (1.0 if (not whole and t < BODY_END[i]) else 0.0,)
+    s['T|SwarmHost'] = mul(mp, KM) + quat(0, 0, 0)
+    s['T|DustHost'] = mul(mp, KM) + quat(0, 0, 0)
+    s['K|DustHost'] = (0.30 + 0.70 * (1 - math.exp(-max(0.0, t - T_BREAK) / 40.0)),)
+    s['H|DustHost'] = (1.0 if (t >= T_BREAK - 1.5 and t < T_HIT + 25) else 0.0,)
+    s['K|Plume'] = (max(1.0, 3600.0 * (1 - math.exp(-max(0.0, age - 1.0) / 35.0))),)
+    s['H|Plume'] = (1.0 if age > 1.5 else 0.0,)
+    # ---- parameters of the materials
+    s['V|SunDir'] = SUN + (0.0,)
+    s['V|EarthRel'] = E + (R_EARTH,)
+    s['V|MoonRel'] = mp + (R_MOON if whole else 1.0,)
+    sun = keys(t, [(T_BREAK, (1.0, 0.97, 0.92, 1.6)), (370, (1.0, 0.86, 0.66, 1.3)), (T_HIT, (1.0, 0.80, 0.58, 1.15)), (520, (1.0, 0.70, 0.48, 0.95))])
+    s['V|SunColor'] = sun
+    de = length(sub(mp, E))
+    shine = 1.6 * 0.3 * min(1.0, R_EARTH / de) ** 2 * (1.0 - 0.6 * after)
+    s['V|EarthShine'] = lerpv((0.50, 0.70, 1.0), (1.0, 0.5, 0.3), after) + (min(0.45, shine * 1.5),)
+    s['P|Stars'] = (keys(t, [(130, 0.3), (140, 0.45), (152, 0.7), (180, 0.7), (192, 0.3), (470, 0.3), (510, 0.5)]),)
+    s['P|CityLights'] = (0.35,)
+    s['P|Eclipse'] = (1.0,)
+    s['P|Corona'] = (lerp(0.35, 1.0, ecl),)
+    s['P|RimGlow'] = (4.5 * (1.0 - ecl),)
+    s['P|CrackWidth'] = (0.75 * smooth(270, T_BREAK, t),)
+    s['P|CrackGlow'] = (0.8 * smooth(275, T_BREAK, t),)
+    s['P|GlobalDust'] = (keys(t, [(T_BREAK, 0.0), (370, 0.10), (T_HIT, 0.2), (520, 0.55)]),)
+    s['P|SwarmT'] = (t - T_BREAK,)
+    s['P|StoryTime'] = (t,)
+    # ---- impacts
+    if age >= 0:
+        s['V|ImpactDir'] = earth_local(HIT) + (age,)
+        s['V|ImpactA'] = (1.9 * (1 - math.exp(-age / 26.0)), math.exp(-age / 2.2), min(1.0, age / 3.0), min(1.0, age / 6.0))
+    else:
+        s['V|ImpactDir'] = earth_local(HIT) + (-1.0,); s['V|ImpactA'] = (0.0, 0.0, 0.0, 0.0)
+    slot = [(1.0, 0.0, 0.0, -1.0)] * 8
+    for i, (ti, az, el) in enumerate(IMPACTS):
+        if t >= ti: slot[i % 8] = earth_local(_hit_dir(az, el)) + (t - ti,)
+    for i in range(8): s['V|Imp%d' % i] = slot[i]
+    # ---- light on the station, exposure, the screen
+    near = 5.0 * ecl * lerp(1.0, 0.55, dusty) * (1.0 - 0.3 * after)
+    s['L|SunLight'] = (near,) + sun[:3]
+    s['L|EarthLight'] = (lerp(0.45, 0.9, smooth(T_HIT, T_HIT + 30, t)),) + lerpv((0.45, 0.62, 1.0), (1.0, 0.42, 0.20), smooth(T_HIT, T_HIT + 40, t))
+    look_back = keys(t, [(130, 0.0), (137, 0.5), (150, 0.5), (180, 0.5), (190, 0.0)])     # away from the Earth the eye opens up
+    bias = look_back + 1.5 * (1.0 - ecl) + 0.1 * dusty
+    bias += -2.2 * math.exp(-max(0.0, age) / 5.0) * (1.0 if age >= -0.2 else 0.0) - 0.15 * (1.0 if age > 0 else 0.0)    # the visor darkens
+    s['X|bias'] = (bias,)
+    fade = keys(t, [(0, 1.0), (30, 1.0), (48, 0.0)]) if t < 60 else (1.0 if t >= T_DEATH + 0.35 else 0.0)
+    s['X|fade'] = (fade,)
+    white = math.exp(-max(0.0, age) / 0.7) * 0.9 if 0 <= age < 6 else 0.0
+    if T_DEATH - 0.05 <= t < T_DEATH + 0.35: white = 1.0
+    s['X|white'] = (white,)
+    s['X|title'] = (smooth(545, 546.5, t) * (1 - smooth(555, 556.5, t)),)
+    s['X|focus'] = (max(keys(t, [(129, 0.0), (130, 1.0), (140, 1.0), (141, 0.0)], False), keys(t, [(407, 0.0), (408, 1.0), (417, 1.0), (418, 0.0)], False),
+                        keys(t, [(515, 0.0), (517, 1.0), (TEND, 1.0)], False)),)
+    s['X|recap'] = (float(sum(1 for k in (2, 140, 154, 182, 200, 330, 372, 412, 430, 480) if t >= k)),)
+    # ---- the viewer
+    p, y, r = cam_ypr(t)
+    s['T|CAM'] = cam_pos(t) + quat(p, y, r)
+    # ---- the station: pulled by the tide, then broken
+    sway = smooth(200, 215, t) * (1 - smooth(300, 330, t))
+    tb = max(0.0, t - 386.0)
+    s['T|StationRoot'] = (22.0 * tb + 0.4 * tb * tb, -6.0 * tb, -9.0 * tb) + quat(0.5 * sway * math.sin(t * 0.8) + 1.4 * tb, 0.3 * sway * math.sin(t * 0.5) + 2.3 * tb,
+                                                                                0.6 * sway * math.sin(t * 0.6 + 1.0) + 0.9 * tb)
+    s['H|HandsRoot'] = (1.0 if t < T_SNAP else 0.0,)
+    s['H|Tether'] = (1.0 if t < T_SNAP else 0.0,)
+    tw = max(0.0, t - 380.0)                         # the right solar wing is torn off
+    s['T|WingR'] = (120.0 + 55.0 * tw, 760.0 + 140.0 * tw, -70.0 + 38.0 * tw) + quat(4.0 * tw, 7.0 * tw, 14.0 + 11.0 * tw)
+    td = max(0.0, t - 384.0)
+    s['T|DebrisRoot'] = (40.0 * td, -10.0 * td, 6.0 * td) + quat(0.8 * td, 1.1 * td, 0.5 * td)
+    s['K|DebrisRoot'] = (0.08 + 0.92 * (1 - math.exp(-td / 9.0)),)
+    s['H|DebrisRoot'] = (1.0 if t >= 384.0 else 0.0,)
+    md = norm(mp)
+    for i, (p0, k) in enumerate((((95.0, -30.0, -52.0), 1.0), ((120.0, 40.0, -58.0), 0.7), ((70.0, 55.0, -60.0), 1.3))):     # loose things float to the Moon
+        tl = max(0.0, t - 204.0 - 6.0 * i)
+        d = 0.5 * 1.1 * k * tl * tl if tl < 20 else 0.5 * 1.1 * k * 400 + 1.1 * k * 20 * (tl - 20)
+        s['T|Loose%d' % i] = add(p0, mul(md, d)) + quat(7.0 * tl * k, 5.0 * tl, 3.0 * tl * k)
+    # ---- the last fragment: 40 m, 8 km/s, straight at the viewer
+    th = T_DEATH - t
+    cp = cam_pos(T_DEATH)
+    s['T|Hero'] = add(cp, mul(HERO_DIR, max(th, -0.2) * 8.0e5 + 1500.0)) + quat(40.0 * t, 23.0 * t, 31.0 * t)
+    s['H|Hero'] = (1.0 if 0.0 < th < 13.0 else 0.0,)
+    return s
+
+
+def row_state(t):
+    if t >= 0: return state(t)
+    s = state(WARM[min(len(WARM) - 1, int((t - T0) / (-T0) * len(WARM)))])      # warm the shaders under the black screen
+    s['X|fade'] = (1.0,); s['X|white'] = (0.0,); s['X|title'] = (0.0,); s['X|focus'] = (0.0,); s['X|recap'] = (0.0,)
+    s['P|StoryTime'] = (t,)
+    return s
+
+
+def export(out=None):
+    out = out or os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Content', 'Scene2', 'Data'))
+    os.makedirs(out, exist_ok=True)
+    names = sorted(state(0.0).keys())
+    n = int(round((TEND - T0) / DT)) + 1
+    cols = sum(len(state(0.0)[k]) for k in names)
+    last = {}
+    with open(os.path.join(out, 'priliv.bin'), 'wb') as f:
+        for i in range(n):
+            s = row_state(T0 + i * DT)
+            row = []
+            for k in names:
+                v = list(s[k])
+                if k[0] == 'T':               # keep the quaternions on one side, so the game can blend the rows
+                    q = v[3:]
+                    if k in last and sum(a * b for a, b in zip(q, last[k])) < 0: q = [-a for a in q]
+                    last[k] = q; v = v[:3] + q
+                row += v
+            f.write(struct.pack('<%df' % cols, *row))
+    with open(os.path.join(out, 'priliv.txt'), 'w', encoding='ascii') as f:
+        f.write('%d %d %g %g\n' % (n, cols, DT, T0))
+        for k in names: f.write('%s %d\n' % (k, len(state(0.0)[k])))
+        for t, nm in CHAPTERS: f.write('C|%s %g\n' % (nm.replace(' ', '_'), t))
+    return n, cols, len(names)
+
+
+if __name__ == '__main__':
+    print('path: fit %.1f deg, impact %.0f km from the viewer, x %.0f km, seen at az %.1f el %.1f' % ((_ERR, length(add(mul(PC, 3500.0), mul(PU, X_HIT))), X_HIT) + azel(add(mul(PC, 3500.0), mul(PU, X_HIT)))))
+    print('nearest point: az %.1f el %.1f; bodies end at' % azel(PC), ['%.0f' % b for b in BODY_END])
+    for t in (130, 140, 152, 166, 180, 188, 205, 232, 270, 320, 370, 409):
+        p = moon_pos(t); az, el = azel(p)
+        print('  %3d s: %6.0f km, %4.1f deg across, az %6.1f el %5.1f, Sun open %.2f, from the Earth %5.0f km' % (t, length(p), 2 * math.degrees(math.asin(R_MOON / length(p))), az, el, eclipse(t), length(sub(p, E))))
+    if 'noexport' not in sys.argv: print('table: rows %d, columns %d, channels %d' % export())

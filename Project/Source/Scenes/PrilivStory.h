@@ -1,0 +1,94 @@
+// Scene 2 "Priliv" (the falling Moon). The whole scene is a table of values by story time, written by
+// Scripts/scene2/s2_timeline.py into Content/Scene2/Data (20 rows a second): places of the Moon, its pieces, the station
+// and the viewer, parameters of the materials (MPC_Priliv), lights, exposure, fades. APrilivStory owns the story clock,
+// reads the table and puts everything in its place every frame; nothing is spawned while the scene runs.
+// The actors are found by their tags (set by Scripts/scene2/s2_game.py). The view: a camera actor moved by the table;
+// the mouse turns the head on top of it (OtlivLook), the rim of the helmet stays with the body and follows the head
+// only when it turns further than 40 degrees.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "GameFramework/GameModeBase.h"
+#include "PrilivStory.generated.h"
+
+class UMaterialParameterCollection;
+class ULightComponent;
+class USkyLightComponent;
+class APostProcessVolume;
+class STextBlock;
+class SWidget;
+
+UCLASS()
+class APrilivStory : public AActor
+{
+	GENERATED_BODY()
+public:
+	APrilivStory();
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	virtual void Tick(float DeltaSeconds) override;
+
+	static APrilivStory* Get(const UObject* WorldContext);
+
+	double Seconds() const { return S; }
+	// 0..1: at the moments the viewer must see, the look turned away by the mouse comes back to the story's own
+	float StoryFocus() const { return Focus; }
+	// from the camera modifier: where the head looks relative to the body, degrees
+	void SetLook(float Yaw, float Pitch) { LookYaw = Yaw; LookPitch = Pitch; }
+
+private:
+	struct FChan
+	{
+		TCHAR Kind = 0;                 // T transform, K scale, H visible, P scalar, V vector, L light, X special
+		FName Name;
+		int32 Col = 0, Num = 0;
+		TWeakObjectPtr<AActor> Actor;
+		TWeakObjectPtr<ULightComponent> Light;
+		int8 LastVis = -1;
+	};
+	struct FChapter { float Time; FString Name; bool bDone; };
+
+	TArray<FChan> Chans;
+	TArray<FChapter> Chapters;
+	TArray<float> Data, Row;
+	int32 Rows = 0, Cols = 0;
+	float Dt = 0.05f, T0 = 0.f;
+	bool bTable = false;
+	void LoadTable();
+	void Bind();
+	void Apply();
+
+	double S = -4.0, LastReal = 0.0;
+	float Focus = 0.f, LookYaw = 0.f, LookPitch = 0.f, BodyOff = 0.f;
+	float Fade = 1.f, White = 0.f, Title = 0.f;
+	int32 Recap = -1;
+	bool bView = false;
+
+	UPROPERTY() TObjectPtr<UMaterialParameterCollection> MPC;
+	TWeakObjectPtr<AActor> Cam, Suit, Celestial;
+	TWeakObjectPtr<APostProcessVolume> PPV;
+	TWeakObjectPtr<USkyLightComponent> Sky;
+	TSharedPtr<STextBlock> TitleText;
+	TSharedPtr<SWidget> TitleRoot;
+
+	// tests (command line): -StoryStart=150  -Shots=10,40,170
+	TArray<float> Shots;
+
+	// diagnostics log next to the game: chapters, clock, frame hitches. Nothing personal, nothing is sent anywhere.
+	FString LogFile;
+	double LogT0 = 0.0, LogNext = 0.0;
+	float WorstMs = 0.f;
+	int32 Frames = 0, Hitches = 0;
+	void Log(const FString& Line);
+	void TickLog(float RealDt);
+};
+
+UCLASS()
+class APrilivGameMode : public AGameModeBase
+{
+	GENERATED_BODY()
+public:
+	APrilivGameMode();
+	virtual void StartPlay() override;
+};

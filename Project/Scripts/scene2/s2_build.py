@@ -178,7 +178,7 @@ def meshes(flip=True):      # the buffers come out wound inside out for Unreal: 
 # ---------------------------------------------------------------- parameters
 
 SCAL = [('Stars', 1.0), ('CityLights', 0.35), ('CrackWidth', 0.0), ('CrackGlow', 0.0), ('Dust', 0.0), ('GlobalDust', 0.0),
-        ('Eclipse', 1.0), ('StoryTime', 0.0), ('Corona', 1.0), ('RimGlow', 0.0)]
+        ('Eclipse', 1.0), ('StoryTime', 0.0), ('Corona', 1.0), ('RimGlow', 0.0), ('SwarmT', -1000.0)]
 VECT = [('SunDir', (-0.6556, -0.6556, 0.3746, 0)), ('SunColor', (1.0, 0.97, 0.92, 1.6)),
         ('EarthRel', (12370.0, 0.0, 0.0, R_EARTH)), ('MoonRel', (-14000.0, -7000.0, 2500.0, R_MOON)),
         ('EarthShine', (0.10, 0.16, 0.30, 0.05)),
@@ -302,7 +302,7 @@ alb = lerp(alb, float3(0.10, 0.060, 0.035) * (0.7 + 0.6 * n2), dome);
 // the shadow of the Moon on the Earth
 float3 PM = Ml.xyz - N; float tm = dot(PM, L);
 float dm = length(PM - L * tm);
-float ms = tm > 0.0 ? smoothstep(Ml.w - tm * 0.0047, Ml.w + tm * 0.0047, dm) : 1.0;
+float ms = tm > 0.0 ? lerp(0.08, 1.0, smoothstep(Ml.w - tm * 0.03, Ml.w + tm * 0.03, dm)) : 1.0;      // softer than the real one, the air fills it a little
 
 float3 ext = exp(-float3(0.04, 0.10, 0.24) * (1.0 / max(mu, 0.03) - 1.0) * 0.30);
 float3 sun = SunCol.rgb * SunCol.a * ext * saturate(mu) * ms;
@@ -334,10 +334,11 @@ col += float3(0.85, 0.12, 0.018) * ImpactA.w * behind * pow(saturate(lines), 1.6
 float tI = saturate(iang / max(rf, 0.01));
 float n3 = Texture2DSample(Noise, NoiseSampler, UV * float2(64.0, 32.0)).r;
 float inner = ion * (1.0 - smoothstep(rf - 0.10, rf - 0.055, edge));
-float3 hot = float3(1.0, 0.88, 0.60) * 2.4 * exp(-pow(tI / 0.17, 2.0))
-           + float3(1.0, 0.36, 0.07) * 1.0 * exp(-pow(tI / 0.45, 2.0))
-           + float3(0.42, 0.065, 0.012) * 0.30 * (1.0 - smoothstep(0.55, 0.95, tI));
-col += inner * ImpactA.z * hot * (0.45 + 1.5 * n1 * n3);
+float cooled = 1.0 / (1.0 + max(ImpactDir.w, 0.0) / 50.0);
+float3 hot = float3(1.0, 0.88, 0.60) * 2.4 * exp(-pow(iang / 0.09, 2.0)) * (0.35 + 0.65 * cooled)
+           + float3(1.0, 0.36, 0.07) * 1.0 * exp(-pow(iang / 0.26, 2.0)) * (0.30 + 0.70 * cooled)
+           + float3(0.42, 0.065, 0.012) * 0.16 * (1.0 - smoothstep(0.55, 0.95, tI));
+col += inner * ImpactA.z * hot * (0.55 + 0.9 * n1);
 // the wall of rolling clouds behind the front, then the thin glowing line of the front itself
 float wall = ion * smoothstep(rf - 0.095, rf - 0.030, edge) * (1.0 - smoothstep(rf - 0.010, rf + 0.002, edge)) * saturate(ImpactA.z * 4.0);
 float bil = saturate(n3 * 1.5 - 0.2) * (0.5 + n2);
@@ -457,9 +458,9 @@ return float3(1.0, 0.93, 0.82) * RimGlow * g * pow(s, 60.0) * step(0.0, tca);   
 '''
 
 
-def mat_moon():
+def _moon_surface(name, with_cut):
     c = mpc()
-    m = mu.new_mat('M_Moon', unreal.MaterialShadingModel.MSM_UNLIT, unreal.BlendMode.BLEND_OPAQUE, True, D + '/Mat')
+    m = mu.new_mat(name, unreal.MaterialShadingModel.MSM_UNLIT, unreal.BlendMode.BLEND_OPAQUE, True, D + '/Mat')
     g = mu.G(m)
     uv = g.node(unreal.MaterialExpressionTextureCoordinate)
     alb = g.tex(D + '/Tex/T_MoonColor', ST.SAMPLERTYPE_COLOR, uv)
@@ -480,7 +481,32 @@ def mat_moon():
                           ('EarthRel', g.mpc(c, 'EarthRel')), ('MoonRel', g.mpc(c, 'MoonRel')), ('EarthShine', g.mpc(c, 'EarthShine')),
                           ('Ck', ck), ('Nz', nz), ('CrackWidth', g.mpc(c, 'CrackWidth')), ('CrackGlow', g.mpc(c, 'CrackGlow')),
                           ('Eclipse', g.mpc(c, 'Eclipse')), ('UV', uv), ('Nl', _to_local(g, ng)), ('Ll', _to_local(g, _xyz(g, sun))),
-                          ('Hm', _texobj(g, 'T_MoonHeight', ST.SAMPLERTYPE_LINEAR_GRAYSCALE)), ('VC', g.node(unreal.MaterialExpressionVertexColor))])
+                          ('Hm', _texobj(g, 'T_MoonHeight', ST.SAMPLERTYPE_LINEAR_GRAYSCALE)),
+                          ('VC', g.node(unreal.MaterialExpressionVertexColor) if with_cut else g.node(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(0, 0, 0, 1)))])
+    g.out(out, MP.MP_EMISSIVE_COLOR)
+    g.done()
+
+
+INNER = r"""
+float3 n = normalize(N); float3 TE = normalize(EarthRel.xyz - MoonRel.xyz);
+float3 a = float3(0.050, 0.044, 0.040) * (0.6 + 0.8 * Nz.g);
+float3 col = a * (SunCol.rgb * SunCol.a * saturate(dot(n, normalize(L))) + EarthShine.rgb * EarthShine.a * saturate(dot(n, TE)));
+return col + float3(0.70, 0.075, 0.010) * CrackGlow * 0.5 * pow(saturate(1.0 - abs(Nz.r - 0.5) * 9.0), 2.0) * (0.3 + Nz.b);
+"""
+
+
+def mat_moon():
+    c = mpc()
+    _moon_surface('M_Moon', True)
+    _moon_surface('M_MoonOuter', False)          # for the models: their meshes have no vertex colours
+    # inner faces of the broken Moon: dark fresh rock with sparse dull red veins
+    m = mu.new_mat('M_MoonInner', unreal.MaterialShadingModel.MSM_UNLIT, unreal.BlendMode.BLEND_OPAQUE, True, D + '/Mat')
+    g = mu.G(m)
+    nwi = g.node(unreal.MaterialExpressionVertexNormalWS)
+    uvi = g.custom('float3 q = normalize(Nq); return q.xy * 2.3 + q.z * float2(0.37, 0.61);', [('Nq', _to_local(g, nwi))], out='f2')
+    nzi = g.tex(D + '/Tex/T_Noise', ST.SAMPLERTYPE_MASKS, uvi)
+    out = g.custom(INNER, [('N', nwi), ('L', g.mpc(c, 'SunDir')), ('SunCol', g.mpc(c, 'SunColor')), ('EarthRel', g.mpc(c, 'EarthRel')), ('MoonRel', g.mpc(c, 'MoonRel')),
+                           ('EarthShine', g.mpc(c, 'EarthShine')), ('CrackGlow', g.mpc(c, 'CrackGlow')), ('Nz', nzi)])
     g.out(out, MP.MP_EMISSIVE_COLOR)
     g.done()
     # the thin glow along the whole limb while the Moon covers the Sun
@@ -511,9 +537,9 @@ def mat_moon():
 STARS = r'''
 float3 d = -normalize(Vw);
 const float K = 90.0;
-float3 p = d * K; float3 ip = floor(p);
+float3 p = d * K; float3 ip = floor(p - 0.5);      // the 8 cells around the point are enough: a star is seen only very near
 float3 acc = 0;
-for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) for (int k = -1; k <= 1; k++)
+for (int i = 0; i <= 1; i++) for (int j = 0; j <= 1; j++) for (int k = 0; k <= 1; k++)
 {
     float3 c = ip + float3(i, j, k);
     float3 h = frac(sin(float3(dot(c, float3(127.1, 311.7, 74.7)), dot(c, float3(269.5, 183.3, 246.1)), dot(c, float3(113.5, 271.9, 124.6)))) * 43758.5453);
