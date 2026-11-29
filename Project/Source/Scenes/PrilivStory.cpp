@@ -120,6 +120,8 @@ void APrilivStory::BeginPlay()
 	const FString Head = FString::Printf(TEXT("%s\r\nvideo: %s, %d x %d\r\ncolumns: seconds since start, story clock, event\r\n"),
 		GPrilivBuild, *GRHIAdapterName, GSystemResolution.ResX, GSystemResolution.ResY);
 	FFileHelper::SaveStringToFile(Head, *LogFile, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	// the helmet of the suit is 14-20 cm from the eye: the near plane of the camera must be closer (scene 1 keeps its own)
+	GNearClippingPlane = 3.f;
 	LoadTable();
 	Bind();
 	S = T0;
@@ -273,7 +275,7 @@ void APrilivStory::Tick(float DeltaSeconds)
 		if (S >= Shots[i])
 		{
 			const FString F = FPaths::Combine(FPaths::GetPath(LogFile), TEXT("priliv_shots"), FString::Printf(TEXT("s_%04d.png"), FMath::RoundToInt(Shots[i])));
-			FScreenshotRequest::RequestScreenshot(F, false, false);
+			FScreenshotRequest::RequestScreenshot(F, Title > 0.01f, false);      // with the title when it is on the screen
 			Shots.RemoveAt(i);
 			break;
 		}

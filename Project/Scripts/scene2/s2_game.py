@@ -5,6 +5,7 @@
 import math, os, random, struct
 import unreal
 import s2_build as B, s2_keys as K, s2_timeline as TL
+import e_import                       # scene 1: import of a glb with its parts and pivots
 from s1u import EAS, find, spawn
 import s1u
 
@@ -71,8 +72,6 @@ def _swarm(seed=7, n=2600):
     rnd = random.Random(seed)
     root = find('Celestial')
     for a in in_folder('Swarm'): EAS.destroy_actor(a)
-    for i in range(3):
-        tag(B._sm('Body%d' % i, 'SM_Body%d' % i, 'M_Moon', (0, 0, 0), TL.BODIES[i][0], 'Swarm', root, rot=(20 * i, 70 * i, 0)), 'Body%d' % i)
     host = empty('SwarmHost', 'Swarm', root)
     u, s1, s2 = TL.PU, TL._S1, TL._S2
     idx = 0
@@ -123,52 +122,135 @@ def _swarm(seed=7, n=2600):
     print('swarm', idx)
 
 
+MDIR = os.path.join(B.ROOT, 'Models', 'export', '_stageA')        # block models of the models chat (stage A)
+MOV = unreal.ComponentMobility.MOVABLE
+
+
+def _import(name):
+    """a glb of the models chat as actors of the level; returns {label: actor} and the top actors"""
+    for a in in_folder('M_' + name): EAS.destroy_actor(a)
+    before = set(a.get_name() for a in EAS.get_all_level_actors())
+    e_import.import_glb(os.path.join(MDIR, name + '.glb'), B.D + '/Models/' + name)
+    new = [a for a in EAS.get_all_level_actors() if a.get_name() not in before]
+    names = set(a.get_name() for a in new)
+    for a in new:
+        a.set_folder_path('M_' + name)
+        if a.root_component: a.root_component.set_mobility(MOV)
+    top = [a for a in new if a.get_attach_parent_actor() is None or a.get_attach_parent_actor().get_name() not in names]
+    return {a.get_actor_label(): a for a in new}, top
+
+
+def _mats(a, *mats):
+    c = a.get_component_by_class(unreal.StaticMeshComponent)
+    if not c: return 0
+    n = c.get_num_materials()
+    for k in range(n): c.set_material(k, EAL.load_asset(B.D + '/Mat/' + mats[min(k, len(mats) - 1)]))
+    return n
+
+
+def station():
+    """the station: the viewer's eyes are at its point eye_rail, the station is tilted 45 degrees (the mast points back and up).
+    Station axes (Blender, m) -> the import (x, -y, z) * 100 -> the world: X -> left (-Y), mast (Z) -> back and up."""
+    acts, top = _import('mayak_station')
+    r = unreal.MathLibrary.make_rotation_from_axes(unreal.Vector(0, -1, 0), unreal.Vector(0.70710678, 0, 0.70710678), unreal.Vector(-0.70710678, 0, 0.70710678))
+    mine = unreal.Transform(unreal.Vector(483.05, 91.5, -471.48), r, unreal.Vector(1, 1, 1))
+    st = empty('StationRoot', 'Station')
+    for t in top:
+        t.set_actor_transform(unreal.MathLibrary.compose_transforms(t.get_actor_transform(), mine), False, False)
+        attach(t, st)
+    print('station parts:', sorted(acts.keys()))
+    if 'relay_block' in acts: print('relay_block at', acts['relay_block'].get_actor_location(), '- expected about (101, 91, -90)')
+    wings = [a for l, a in acts.items() if l.startswith('wing')]
+    for w in wings: _mats(w, 'M_PhGold')
+    if wings:
+        wr = max(wings, key=lambda a: a.get_actor_location().y)             # the wing on the viewer's right is the one torn off
+        pv = empty('WingRPivot', 'Station')
+        pv.set_actor_transform(wr.get_actor_transform(), False, False)
+        attach(wr, pv); tag(wr, 'WingR')
+        print('torn wing:', wr.get_actor_label(), wr.get_actor_location())
+
+
+def suit():
+    """the suit in the viewer's axes (origin = the eye; forward -Y, left +X in Blender): two poses under the body's root"""
+    su = empty('SuitRoot', 'Suit')
+    mine = unreal.Transform(unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, -90), unreal.Vector(1, 1, 1))       # yaw -90: forward to +X
+    for n in (1, 3):
+        acts, top = _import('suit_p%d' % n)
+        pose = empty('SuitP%d' % n, 'Suit', su)
+        for t in top:
+            t.set_actor_transform(unreal.MathLibrary.compose_transforms(t.get_actor_transform(), mine), False, False)
+            attach(t, pose)
+        print('suit pose', n, sorted(acts.keys()))
+
+
+def wreck(seed=3):
+    acts, top = _import('mayak_wreck')
+    dr = empty('DebrisRoot', 'Debris')
+    rnd = random.Random(seed)
+    for l in sorted(acts):
+        if not l.startswith('wreck'): continue
+        v = K.dirv(rnd.uniform(-70, 70), rnd.uniform(-32, 30)); dist = rnd.uniform(350, 3200)
+        acts[l].set_actor_location_and_rotation(unreal.Vector(v[0] * dist, v[1] * dist, v[2] * dist),
+                                                unreal.Rotator(rnd.uniform(-180, 180), rnd.uniform(-180, 180), rnd.uniform(-180, 180)), False, False)
+        if l.startswith('wreck_wing'): _mats(acts[l], 'M_PhGold')
+        attach(acts[l], dr)
+    print('wreck pieces:', len([l for l in acts if l.startswith('wreck')]))
+
+
+def hero():
+    acts, top = _import('moon_frag_hero')
+    h = acts['moon_frag_hero']
+    _mats(h, 'M_Frag')
+    tag(h, 'Hero')
+    h.get_component_by_class(unreal.StaticMeshComponent).set_cast_shadow(False)
+    print('hero', h.get_actor_bounds(False))
+
+
+def moon_break():
+    """the broken Moon: 3 main bodies and 20 pieces, pivots in the Moon's centre, 50 m in the file -> 1737.4 km (x 34.748)"""
+    acts, top = _import('moon_break')
+    root = find('Celestial')
+    for t in top: t.set_actor_scale3d(t.get_actor_scale3d() * (TL.R_MOON * KM / 5000.0))
+    n = 0
+    for l, a in sorted(acts.items()):
+        if l.startswith('moon_main_'): tg = 'Body%d' % (int(l[-2:]) - 1)
+        elif l.startswith('moon_chunk_'): tg = 'Chunk%02d' % int(l[-2:])
+        else: continue
+        attach(a, root)
+        slots = _mats(a, 'M_MoonOuter', 'M_MoonInner')
+        a.get_component_by_class(unreal.StaticMeshComponent).set_cast_shadow(False)
+        tag(a, tg); n += 1
+        if l == 'moon_main_01':
+            c = a.get_component_by_class(unreal.StaticMeshComponent)
+            print('moon_main_01: slots', slots, [str(x) for x in c.get_material_slot_names()], 'rotation', a.get_actor_rotation(), 'bounds', a.get_actor_bounds(False))
+    print('moon pieces:', n)
+
+
 def setup():
     materials()
     root = tag(find('Celestial'), 'Celestial')
     moon = tag(find('Moon'), 'Moon')
     rim = find('MoonRim'); rim.set_actor_location(moon.get_actor_location(), False, False); attach(rim, moon)
     for n in ('SunLight', 'EarthLight', 'SkyLight'): tag(find(n), n)
+    for f in ('Station', 'Hands', 'Debris', 'Suit', 'Swarm', 'Impact', 'Loose', 'Hero'):       # what the earlier set-ups left
+        for a in in_folder(f): EAS.destroy_actor(a)
     _swarm()
+    moon_break()
     # the column of ejecta: stands on the surface at the main impact
-    for a in in_folder('Impact'): EAS.destroy_actor(a)
     d = TL.HIT
     p = TL.add(TL.E, TL.mul(d, TL.R_EARTH * 0.995))
     pl = tag(B._sm('Plume', 'SM_Plume', 'M_Plume', p, 1.0, 'Impact', root), 'Plume')
     pl.set_actor_rotation(unreal.MathLibrary.make_rot_from_z(unreal.Vector(*d)), False)
-    # the station: one root that the tide sways and the debris break; the right wing and the tether are on their own
-    K.placeholders(); K.debris()
-    for a in in_folder('Station') + in_folder('Hands') + in_folder('Debris'):
-        a.set_is_temporarily_hidden_in_editor(False); a.set_actor_hidden_in_game(False)
-    st = empty('StationRoot', 'Station')
-    hr = empty('HandsRoot', 'Hands', st)
-    for a in in_folder('Station'):
-        lb = a.get_actor_label()
-        if lb in ('StationRoot',): continue
-        if lb == 'ph_wing_R': tag(a, 'WingR'); continue
-        if lb == 'ph_tether': tag(a, 'Tether')
-        attach(a, st)
-    for a in in_folder('Hands'):
-        if a.get_actor_label() != 'HandsRoot': attach(a, hr)
-    dr = empty('DebrisRoot', 'Debris')
-    for a in in_folder('Debris'):
-        if a.get_actor_label() != 'DebrisRoot': attach(a, dr)
+    station(); suit(); wreck(); hero()
     for i, sz in enumerate(((14, 9, 6), (22, 12, 12), (10, 10, 16))):       # loose things that float away to the Moon
         tag(K._ph('Loose%d' % i, 'Cube', 'M_PhWhite' if i != 1 else 'M_PhGrey', (95, -30 + 40 * i, -52), sz, folder='Loose'), 'Loose%d' % i)
-    hero = tag(B._sm('Hero', 'SM_Lump0', 'M_Frag', (0, 0, 0), 20.0, 'Hero'), 'Hero')       # 40 m across, real size, near layer
-    hero.set_actor_location(unreal.Vector(0, 0, 9.0e6), False, False)
-    # the suit: the rim of the helmet (a tube around the line of sight, wider than tall) and the chest pack
-    su = empty('SuitRoot', 'Suit')
-    h = B._sm('ph_helmet', 'SM_Tube', 'M_PhHelmet', (0, 0, 0), 1.0, 'Suit', su, rot=(-90, 0, 0))
-    h.set_actor_location(unreal.Vector(5.0, 0, 0), False, False)
-    h.set_actor_scale3d(unreal.Vector(0.19, 0.2375, 0.10))
-    h.static_mesh_component.set_cast_shadow(False)
-    cp = K._ph('ph_chest', 'Cube', 'M_PhWhite', (24, 0, -40), (16, 30, 22), folder='Suit'); attach(cp, su)
     cam = spawn(unreal.CameraActor, 'CAM_Game', folder='Cameras')
     tag(cam, 'CAM')
     cc = cam.camera_component
     cc.set_editor_property('field_of_view', 81.2); cc.set_editor_property('constrain_aspect_ratio', False)
+    unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
     s1u.save()
+    reload_table()
     print('setup done')
 
 

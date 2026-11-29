@@ -149,7 +149,7 @@ def _broken(seed, ncuts):
 
 
 def _plume(v):
-    r = 0.05 + 0.09 * v + 0.21 * (max(0.0, v - 0.5) / 0.5) ** 2
+    r = 0.085 + 0.14 * v + 0.30 * (max(0.0, v - 0.5) / 0.5) ** 2
     if v > 0.82: r *= math.sqrt(max(0.0, 1.0 - ((v - 0.82) / 0.18) ** 2))
     return r
 
@@ -333,19 +333,19 @@ col += float3(0.85, 0.12, 0.018) * ImpactA.w * behind * pow(saturate(lines), 1.6
 // inside the circle: yellow-white at the impact, orange further out, dull dark red towards the front
 float tI = saturate(iang / max(rf, 0.01));
 float n3 = Texture2DSample(Noise, NoiseSampler, UV * float2(64.0, 32.0)).r;
-float inner = ion * (1.0 - smoothstep(rf - 0.10, rf - 0.055, edge));
+float inner = ion * (1.0 - smoothstep(rf - 0.13, rf - 0.080, edge));
 float cooled = 1.0 / (1.0 + max(ImpactDir.w, 0.0) / 50.0);
 float3 hot = float3(1.0, 0.88, 0.60) * 2.4 * exp(-pow(iang / 0.09, 2.0)) * (0.35 + 0.65 * cooled)
            + float3(1.0, 0.36, 0.07) * 1.0 * exp(-pow(iang / 0.26, 2.0)) * (0.30 + 0.70 * cooled)
            + float3(0.42, 0.065, 0.012) * 0.16 * (1.0 - smoothstep(0.55, 0.95, tI));
 col += inner * ImpactA.z * hot * (0.55 + 0.9 * n1);
 // the wall of rolling clouds behind the front, then the thin glowing line of the front itself
-float wall = ion * smoothstep(rf - 0.095, rf - 0.030, edge) * (1.0 - smoothstep(rf - 0.010, rf + 0.002, edge)) * saturate(ImpactA.z * 4.0);
+float wall = ion * smoothstep(rf - 0.120, rf - 0.055, edge) * (1.0 - smoothstep(rf - 0.040, rf - 0.026, edge)) * saturate(ImpactA.z * 4.0);      // ends before the front: a dark gap, then the line
 float bil = saturate(n3 * 1.5 - 0.2) * (0.5 + n2);
 float3 wallc = float3(0.62, 0.52, 0.44) * SunCol.rgb * SunCol.a * (0.25 + 0.75 * saturate(mu + 0.15)) * (0.35 + 0.95 * bil)
              + float3(0.50, 0.12, 0.02) * (1.0 - bil) * 0.35;
 col = lerp(col, wallc, wall * saturate(0.45 + 0.9 * bil));
-col += ion * float3(1.0, 0.60, 0.26) * 2.6 * exp(-pow((edge - rf) / 0.0022, 2.0)) * saturate(ImpactA.z * 4.0);
+col += ion * float3(1.0, 0.60, 0.26) * 3.0 * exp(-pow((edge - rf) / 0.0028, 2.0)) * saturate(ImpactA.z * 4.0);
 col += ion * float3(1.0, 0.96, 0.90) * ImpactA.y * 60.0 * exp(-pow(iang / (0.05 + 0.25 * ImpactA.y), 2.0)); // the flash
 col += addE;
 return col;

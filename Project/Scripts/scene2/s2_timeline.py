@@ -52,6 +52,11 @@ def quat(pitch, yaw, roll):
     p, y, r = (math.radians(v) * 0.5 for v in (pitch, yaw, roll))
     sp, sy, sr, cp, cy, cr = math.sin(p), math.sin(y), math.sin(r), math.cos(p), math.cos(y), math.cos(r)
     return (cr * sp * sy - sr * cp * cy, -cr * sp * cy - sr * cp * sy, cr * cp * sy - sr * sp * cy, cr * cp * cy + sr * sp * sy)
+def qrot(q, v):
+    """turn a vector by a quaternion (x, y, z, w), as FQuat::RotateVector"""
+    u = (q[0], q[1], q[2])
+    t = mul(cross(u, v), 2.0)
+    return add(add(v, mul(t, q[3])), cross(u, t))
 def earth_local(d):
     """a world direction -> the Earth's own axes. The Earth actor: yaw 30, then pitch 15 around the world Y (see s2_keys.kf)."""
     c, s = math.cos(math.radians(15)), math.sin(math.radians(15))
@@ -124,23 +129,48 @@ def moon_pos(t):
 
 # ---------------------------------------------------------------- the three main bodies, impacts
 _S1 = norm(cross(PU, (0, 0, 1))); _S2 = cross(PU, _S1)
-BODIES = [  # radius km, where it starts at the break-up (km along the path, across 1, across 2), when and where it strikes
-             # (degrees left/right and up/down from the middle of the Earth's disc), tumbling deg/s
-    (975.0, (0.0, 0.0, 0.0), T_HIT, None, (1.5, 2.2, 0.7)),
-    (800.0, (-450.0, -700.0, 260.0), T_HIT + 34.0, (-54.0, -6.0), (2.4, -1.3, 1.9)),
-    (640.0, (-520.0, 640.0, -380.0), T_HIT + 72.0, (-14.0, 30.0), (-1.7, 2.8, 1.2)),
-]
+def moon_q(t):
+    """the Moon turns slowly; after the break-up the pieces keep the turn it had"""
+    t = min(t, T_BREAK)
+    return quat(8.0, azel(moon_pos(t))[0] + 200.0 + t * 0.35, -12.0)
+
+
+def _spread():
+    """centres of mass of the pieces in radii of the Moon (Models/export/_stageA/manifest.json), in Unreal's axes"""
+    import json
+    f = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'Models', 'export', '_stageA', 'manifest.json'))
+    sp = json.load(open(f, encoding='utf-8'))['files']['moon_break.glb']['spread']
+    return {k: (v[0], -v[1], v[2]) for k, v in sp.items()}
+
+
+SPREAD = _spread()
+Q_BREAK = moon_q(T_BREAK)
+# the main bodies: when and where they strike (degrees left/right and up/down from the middle of the Earth's disc)
+BODIES = [('moon_main_01', T_HIT, None), ('moon_main_02', T_HIT + 34.0, (-54.0, -6.0)), ('moon_main_03', T_HIT + 72.0, (-14.0, 30.0))]
+CHUNKS = sorted(k for k in SPREAD if k.startswith('moon_chunk'))
+
+
+def _com(name):
+    return qrot(Q_BREAK, mul(SPREAD[name], R_MOON))        # from the Moon's centre to the centre of mass of the piece, km
 
 
 def body_pos(i, t):
-    r, o, te, hit, w = BODIES[i]
-    start = add(moon_pos(T_BREAK), add(mul(PU, o[0]), add(mul(_S1, o[1]), mul(_S2, o[2]))))
+    """where the pivot of the main body is (its centre of mass flies straight to the place of its impact)"""
+    name, te, hit = BODIES[i]
+    start = add(moon_pos(T_BREAK), _com(name))
     end = add(E, mul(HIT if hit is None else _hit_dir(*hit), R_EARTH))
     k = clamp((t - T_BREAK) / (te - T_BREAK)) ** 1.2
-    return lerpv(start, end, k)
+    return sub(lerpv(start, end, k), _com(name))
 
 
-BODY_END = [b[2] for b in BODIES]
+def chunk_pos(j, t):
+    name = CHUNKS[j]
+    tau = max(0.0, t - T_BREAK)
+    h = (math.sin(j * 12.9898) * 43758.5453) % 1.0
+    return add(moon_pos(t), add(mul(norm(_com(name)), (9.0 + 15.0 * h) * tau), mul(PU, (-4.0 + 26.0 * ((h * 7.3) % 1.0)) * tau)))
+
+
+BODY_END = [b[1] for b in BODIES]
 # small impacts on the visible side: time, degrees to the left/right and up/down from the middle of the disc
 IMPACTS = [(342, -30, 2), (350, -44, 14), (356, -20, -12), (363, -38, -4), (371, -12, 10), (379, -50, 4), (388, -26, 20), (396, -6, -22),
            (428, -40, -18), (436, 4, 24), (446, -14, -30), (462, 16, 6), (478, -2, 36), (495, 26, -14), (512, 10, -4)]
@@ -148,7 +178,7 @@ def _to_azel(h):
     return math.degrees(math.atan2(-h[1], h[0])) - 180.0, math.degrees(math.asin(clamp(h[2], -1, 1)))
 
 
-IMPACTS += [(BODIES[1][2],) + BODIES[1][3], (BODIES[2][2],) + BODIES[2][3]]      # the other two bodies strike too
+IMPACTS += [(BODIES[1][1],) + BODIES[1][2], (BODIES[2][1],) + BODIES[2][2]]      # the other two bodies strike too
 CHAPTERS = [(0, 'dark'), (50, 'station'), (130, 'the Moon behind'), (150, 'eclipse'), (180, 'the pass'), (220, 'tides'), (270, 'fractures'),
             (320, 'break-up'), (370, 'debris reach us'), (395, 'tether broken'), (410, 'main impact'), (470, 'alone'), (515, 'the fragment'),
             (537, 'death'), (545, 'title'), (558, 'story-end')]
@@ -167,12 +197,12 @@ def cam_pos(t):
 def cam_ypr(t):
     maz, mel = azel(moon_pos(t))
     haz, hel = azel(HERO_DIR)
-    base = keys(t, [(0, (-8.0, 0.0, 0.0)), (50, (-8.0, 0.0, 0.0)), (58, (-17.0, 5.0, 0.0)), (100, (-17.0, -3.0, 0.0)), (108, (-6.0, 22.0, 0.0)),
-                    (119, (-5.0, 26.0, 0.0)), (128, (-6.0, 0.0, 0.0)), (130, (-6.0, 0.0, 0.0)), (137, (0.0, -100.0, 0.0)), (215, (0.0, -60.0, 0.0)),
-                    (232, (-3.0, -26.0, 0.0)), (300, (-3.0, -22.0, 0.0)), (372, (-3.0, -17.0, 0.0)), (377, (-7.0, 38.0, 0.0)), (385, (-7.0, 40.0, 0.0)),
+    base = keys(t, [(0, (0.0, 0.0, 0.0)), (50, (0.0, 0.0, 0.0)), (58, (-3.0, 5.0, 0.0)), (100, (-3.0, -3.0, 0.0)), (108, (0.0, 14.0, 0.0)),
+                    (119, (0.0, 16.0, 0.0)), (128, (0.0, 0.0, 0.0)), (130, (0.0, 0.0, 0.0)), (137, (0.0, -100.0, 0.0)), (215, (0.0, -60.0, 0.0)),
+                    (236, (0.0, -26.0, 0.0)), (300, (0.0, -22.0, 0.0)), (372, (0.0, -17.0, 0.0)), (377, (-5.0, 38.0, 0.0)), (385, (-5.0, 40.0, 0.0)),
                     (391, (-3.0, -12.0, 0.0)), (T_SNAP, (-3.0, -12.0, 0.0)), (408, (-1.0, -388.0, 0.0)), (505, (-1.0, -384.0, 0.0)),
                     (517, (hel, haz - 360.0, 0.0)), (TEND, (hel, haz - 360.0, 0.0))])
-    track = keys(t, [(130, 0.0), (137, 1.0), (212, 1.0), (232, 0.0)])     # 1 = the body follows the Moon
+    track = keys(t, [(130, 0.0), (137, 1.0), (212, 1.0), (236, 0.0)])     # 1 = the body follows the Moon
     pitch = lerp(base[0], mel * 0.85 - 1.0, track)
     yaw = lerp(base[1], maz + 4.0, track)
     roll = 0.0
@@ -203,12 +233,15 @@ def state(t):
     after = smooth(T_HIT, T_HIT + 120, t)
     age = t - T_HIT
     # ---- the Moon, the bodies, the swarm, the dust, the column
-    s['T|Moon'] = mul(mp, KM) + quat(8.0, azel(mp)[0] + 200.0 + t * 0.35, -12.0)
+    s['T|Moon'] = mul(mp, KM) + moon_q(t)
     s['H|Moon'] = (1.0 if whole else 0.0,)
     for i in range(3):
-        w = BODIES[i][4]; tau = max(0.0, t - T_BREAK)
-        s['T|Body%d' % i] = mul(body_pos(i, t), KM) + quat(20.0 * i + w[0] * tau, 70.0 * i + w[1] * tau, w[2] * tau)
+        s['T|Body%d' % i] = mul(body_pos(i, t), KM) + Q_BREAK
         s['H|Body%d' % i] = (1.0 if (not whole and t < BODY_END[i]) else 0.0,)
+    for j, name in enumerate(CHUNKS):
+        cp = chunk_pos(j, t)
+        s['T|Chunk%02d' % (j + 1)] = mul(cp, KM) + Q_BREAK
+        s['H|Chunk%02d' % (j + 1)] = (1.0 if (not whole and length(sub(add(cp, _com(name)), E)) > R_EARTH + 150.0) else 0.0,)
     s['T|SwarmHost'] = mul(mp, KM) + quat(0, 0, 0)
     s['T|DustHost'] = mul(mp, KM) + quat(0, 0, 0)
     s['K|DustHost'] = (0.30 + 0.70 * (1 - math.exp(-max(0.0, t - T_BREAK) / 40.0)),)
@@ -223,14 +256,14 @@ def state(t):
     s['V|SunColor'] = sun
     de = length(sub(mp, E))
     shine = 1.6 * 0.3 * min(1.0, R_EARTH / de) ** 2 * (1.0 - 0.6 * after)
-    s['V|EarthShine'] = lerpv((0.50, 0.70, 1.0), (1.0, 0.5, 0.3), after) + (min(0.45, shine * 1.5),)
+    s['V|EarthShine'] = lerpv((0.50, 0.70, 1.0), (1.0, 0.5, 0.3), after) + (min(0.60, shine * 2.2),)       # a little stronger than honest: the night side must read
     s['P|Stars'] = (keys(t, [(130, 0.3), (140, 0.45), (152, 0.7), (180, 0.7), (192, 0.3), (470, 0.3), (510, 0.5)]),)
     s['P|CityLights'] = (0.35,)
     s['P|Eclipse'] = (1.0,)
     s['P|Corona'] = (lerp(0.35, 1.0, ecl),)
     s['P|RimGlow'] = (4.5 * (1.0 - ecl),)
-    s['P|CrackWidth'] = (0.75 * smooth(270, T_BREAK, t),)
-    s['P|CrackGlow'] = (0.8 * smooth(275, T_BREAK, t),)
+    s['P|CrackWidth'] = (0.60 * smooth(270, T_BREAK, t),)
+    s['P|CrackGlow'] = (0.45 * smooth(275, T_BREAK, t),)        # dull, dark red
     s['P|GlobalDust'] = (keys(t, [(T_BREAK, 0.0), (370, 0.10), (T_HIT, 0.2), (520, 0.55)]),)
     s['P|SwarmT'] = (t - T_BREAK,)
     s['P|StoryTime'] = (t,)
@@ -269,10 +302,12 @@ def state(t):
     tb = max(0.0, t - 386.0)
     s['T|StationRoot'] = (22.0 * tb + 0.4 * tb * tb, -6.0 * tb, -9.0 * tb) + quat(0.5 * sway * math.sin(t * 0.8) + 1.4 * tb, 0.3 * sway * math.sin(t * 0.5) + 2.3 * tb,
                                                                                 0.6 * sway * math.sin(t * 0.6 + 1.0) + 0.9 * tb)
-    s['H|HandsRoot'] = (1.0 if t < T_SNAP else 0.0,)
-    s['H|Tether'] = (1.0 if t < T_SNAP else 0.0,)
-    tw = max(0.0, t - 380.0)                         # the right solar wing is torn off
-    s['T|WingR'] = (120.0 + 55.0 * tw, 760.0 + 140.0 * tw, -70.0 + 38.0 * tw) + quat(4.0 * tw, 7.0 * tw, 14.0 + 11.0 * tw)
+    # the suit: both hands on the rail while the body faces the Earth, free pose when it is turned away or flies free
+    on_rail = (t < 129.0) or (236.0 <= t < 374.0) or (391.0 <= t < T_SNAP)
+    s['H|SuitP1'] = (1.0 if on_rail else 0.0,)
+    s['H|SuitP3'] = (0.0 if on_rail else 1.0,)
+    tw = max(0.0, t - 380.0)                         # the solar wing on the right is torn off: its way from where it was mounted
+    s['T|WingR'] = (55.0 * tw, 140.0 * tw, 38.0 * tw) + quat(4.0 * tw, 7.0 * tw, 11.0 * tw)
     td = max(0.0, t - 384.0)
     s['T|DebrisRoot'] = (40.0 * td, -10.0 * td, 6.0 * td) + quat(0.8 * td, 1.1 * td, 0.5 * td)
     s['K|DebrisRoot'] = (0.08 + 0.92 * (1 - math.exp(-td / 9.0)),)
@@ -285,7 +320,10 @@ def state(t):
     # ---- the last fragment: 40 m, 8 km/s, straight at the viewer
     th = T_DEATH - t
     cp = cam_pos(T_DEATH)
-    s['T|Hero'] = add(cp, mul(HERO_DIR, max(th, -0.2) * 8.0e5 + 1500.0)) + quat(40.0 * t, 23.0 * t, 31.0 * t)
+    hp = mul(HERO_DIR, max(th, -0.2) * 8.0e5 + 1500.0)
+    s['T|Hero'] = add(cp, hp) + quat(40.0 * t, 23.0 * t, 31.0 * t)
+    # far away it is drawn not smaller than a point of 3 pixels (a glint), so it is seen for 12 seconds and grows in the last 2-3
+    s['K|Hero'] = (max(1.0, 0.0011 * length(hp) / 3200.0),)
     s['H|Hero'] = (1.0 if 0.0 < th < 13.0 else 0.0,)
     return s
 
