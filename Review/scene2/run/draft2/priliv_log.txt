@@ -1,0 +1,254 @@
+Priliv draft 1
+video: Intel(R) UHD Graphics, 960 x 540
+columns: seconds since start, story clock, event
+     0.0     -4.0  table: 11281 rows, 358 columns, 103 channels
+     0.0     -4.0  bound: camera 1, suit 1, celestial 1, parameters 1, missing actors 0
+     4.6      0.0  phase: dark
+     6.7      2.2  hitch: frame 173 ms
+    10.0      5.5  22.6 fps, worst frame 762 ms
+    20.0     15.5  29.0 fps, worst frame 80 ms
+    24.7     20.2  hitch: frame 161 ms
+    30.0     25.5  28.4 fps, worst frame 161 ms
+    31.3     26.8  hitch: frame 177 ms
+    38.3     33.7  hitch: frame 263 ms
+    38.7     34.2  hitch: frame 182 ms
+    40.1     35.5  26.5 fps, worst frame 263 ms
+    50.1     45.6  29.5 fps, worst frame 92 ms
+    54.6     50.0  phase: station
+    61.8     54.0  hitch: frame 3535 ms
+    61.8     54.0  23.7 fps, worst frame 3535 ms
+    62.3     54.2  hitch: frame 558 ms
+    62.5     54.4  hitch: frame 210 ms
+    62.7     54.6  hitch: frame 183 ms
+    63.0     54.8  hitch: frame 289 ms
+    63.4     55.1  hitch: frame 396 ms
+    63.8     55.5  hitch: frame 233 ms
+    65.0     56.7  hitch: frame 180 ms
+    65.3     57.0  hitch: frame 173 ms
+    65.6     57.3  hitch: frame 208 ms
+    65.8     57.5  hitch: frame 239 ms
+    67.6     59.2  hitch: frame 155 ms
+    68.5     60.2  hitch: frame 197 ms
+    71.8     63.5  15.3 fps, worst frame 558 ms
+    81.8     73.5  29.5 fps, worst frame 89 ms
+    88.6     80.3  hitch: frame 277 ms
+    91.8     83.5  29.0 fps, worst frame 277 ms
+   101.9     93.5  29.3 fps, worst frame 74 ms
+   111.9    103.6  29.9 fps, worst frame 79 ms
+   121.9    113.6  29.8 fps, worst frame 71 ms
+   122.6    114.3  hitch: frame 281 ms
+   131.9    123.6  28.7 fps, worst frame 281 ms
+   138.4    130.0  phase: the Moon behind
+   142.0    133.6  29.7 fps, worst frame 78 ms
+   143.7    135.3  hitch: frame 250 ms
+   148.7    140.3  hitch: frame 223 ms
+   152.0    143.6  22.3 fps, worst frame 250 ms
+   158.1    149.7  hitch: frame 151 ms
+   158.4    150.0  phase: eclipse
+   160.7    152.3  hitch: frame 312 ms
+   162.0    153.6  19.7 fps, worst frame 312 ms
+   162.7    154.3  hitch: frame 220 ms
+   172.0    163.6  20.4 fps, worst frame 220 ms
+   174.8    166.3  hitch: frame 324 ms
+   176.1    167.6  hitch: frame 166 ms
+   176.3    167.8  hitch: frame 187 ms
+   176.8    168.2  hitch: frame 328 ms
+   182.1    173.5  18.2 fps, worst frame 328 ms
+   188.6    180.0  phase: the pass
+   190.9    182.3  hitch: frame 260 ms
+   192.1    183.5  21.2 fps, worst frame 260 ms
+   200.9    192.3  hitch: frame 319 ms
+   202.2    193.5  17.6 fps, worst frame 319 ms
+   209.0    200.3  hitch: frame 270 ms
+   212.2    203.5  16.7 fps, worst frame 270 ms
+   216.8    208.1  hitch: frame 180 ms
+   222.2    213.5  16.4 fps, worst frame 180 ms
+   228.7    220.0  phase: tides
+   232.2    223.6  17.8 fps, worst frame 81 ms
+   241.1    232.3  hitch: frame 436 ms
+   242.3    233.4  18.2 fps, worst frame 436 ms
+   252.3    243.4  20.8 fps, worst frame 87 ms
+   257.0    248.2  hitch: frame 171 ms
+   257.6    248.7  hitch: frame 199 ms
+   257.9    249.1  hitch: frame 214 ms
+   258.2    249.4  hitch: frame 168 ms
+   261.9    253.1  hitch: frame 199 ms
+   262.3    253.4  17.8 fps, worst frame 214 ms
+   272.3    263.5  21.1 fps, worst frame 116 ms
+   277.0    268.1  hitch: frame 236 ms
+   278.9    270.0  phase: fractures
+   279.9    271.1  hitch: frame 154 ms
+   282.3    273.5  16.9 fps, worst frame 236 ms
+   292.3    283.5  21.6 fps, worst frame 101 ms
+   302.4    293.5  20.2 fps, worst frame 143 ms
+   309.1    299.9  hitch: frame 630 ms
+   309.4    300.1  hitch: frame 235 ms
+   309.8    300.4  hitch: frame 452 ms
+   310.6    301.1  hitch: frame 315 ms
+   310.9    301.4  hitch: frame 178 ms
+   311.3    301.8  hitch: frame 245 ms
+   312.2    302.2  hitch: frame 704 ms
+   312.5    302.5  hitch: frame 275 ms
+   312.5    302.5  14.2 fps, worst frame 704 ms
+   320.5    310.5  hitch: frame 159 ms
+   322.5    312.5  16.0 fps, worst frame 159 ms
+   323.6    313.6  hitch: frame 165 ms
+   330.0    320.0  phase: break-up
+   332.4    322.3  hitch: frame 353 ms
+   332.6    322.5  18.8 fps, worst frame 353 ms
+   339.4    329.3  hitch: frame 222 ms
+   340.6    330.3  hitch: frame 355 ms
+   341.6    331.4  hitch: frame 238 ms
+   342.3    332.1  hitch: frame 160 ms
+   342.7    332.4  hitch: frame 308 ms
+   342.7    332.4  17.7 fps, worst frame 355 ms
+   343.7    333.4  hitch: frame 181 ms
+   348.2    337.8  hitch: frame 391 ms
+   348.9    338.5  hitch: frame 189 ms
+   349.6    339.1  hitch: frame 300 ms
+   349.9    339.5  hitch: frame 262 ms
+   350.8    340.3  hitch: frame 277 ms
+   352.7    342.2  15.8 fps, worst frame 391 ms
+   353.1    342.6  hitch: frame 228 ms
+   354.7    344.2  hitch: frame 176 ms
+   355.9    345.4  hitch: frame 240 ms
+   356.3    345.7  hitch: frame 354 ms
+   359.8    349.2  hitch: frame 201 ms
+   362.8    352.2  14.0 fps, worst frame 354 ms
+   362.9    352.3  hitch: frame 161 ms
+   363.4    352.8  hitch: frame 242 ms
+   364.0    353.4  hitch: frame 196 ms
+   365.8    355.2  hitch: frame 207 ms
+   366.8    356.2  hitch: frame 181 ms
+   367.0    356.4  hitch: frame 159 ms
+   367.3    356.7  hitch: frame 182 ms
+   367.5    356.9  hitch: frame 290 ms
+   368.3    357.2  hitch: frame 741 ms
+   368.8    357.6  hitch: frame 319 ms
+   369.0    357.8  hitch: frame 175 ms
+   372.8    361.6  13.6 fps, worst frame 741 ms
+   381.2    370.0  phase: debris reach us
+   382.8    371.6  19.3 fps, worst frame 102 ms
+   383.5    372.3  hitch: frame 284 ms
+   392.9    381.6  19.5 fps, worst frame 284 ms
+   394.6    383.3  hitch: frame 312 ms
+   402.4    391.1  hitch: frame 150 ms
+   402.9    391.6  19.5 fps, worst frame 312 ms
+   406.4    395.1  phase: tether broken
+   406.4    395.1  hitch: frame 164 ms
+   406.7    395.4  hitch: frame 152 ms
+   407.0    395.7  hitch: frame 167 ms
+   407.2    396.0  hitch: frame 164 ms
+   408.0    396.7  hitch: frame 193 ms
+   408.3    397.0  hitch: frame 304 ms
+   408.7    397.4  hitch: frame 180 ms
+   408.9    397.6  hitch: frame 165 ms
+   409.1    397.8  hitch: frame 207 ms
+   409.5    398.1  hitch: frame 161 ms
+   409.7    398.4  hitch: frame 260 ms
+   412.9    401.5  15.3 fps, worst frame 304 ms
+   419.6    408.2  hitch: frame 162 ms
+   420.1    408.7  hitch: frame 203 ms
+   420.7    409.3  hitch: frame 203 ms
+   421.4    410.0  phase: main impact
+   422.7    411.3  hitch: frame 296 ms
+   422.9    411.5  15.6 fps, worst frame 296 ms
+   423.8    412.3  hitch: frame 381 ms
+   425.1    413.5  hitch: frame 204 ms
+   425.2    413.7  hitch: frame 172 ms
+   427.9    416.3  hitch: frame 317 ms
+   432.9    421.3  16.6 fps, worst frame 381 ms
+   437.1    425.5  hitch: frame 208 ms
+   437.4    425.8  hitch: frame 170 ms
+   442.0    430.3  hitch: frame 372 ms
+   442.9    431.2  17.6 fps, worst frame 372 ms
+   443.3    431.6  hitch: frame 159 ms
+   443.9    432.1  hitch: frame 193 ms
+   444.2    432.4  hitch: frame 304 ms
+   446.2    434.4  hitch: frame 251 ms
+   446.7    434.9  hitch: frame 177 ms
+   447.0    435.2  hitch: frame 172 ms
+   447.9    436.1  hitch: frame 161 ms
+   448.6    436.8  hitch: frame 168 ms
+   450.1    438.3  hitch: frame 237 ms
+   450.3    438.5  hitch: frame 152 ms
+   453.0    441.2  14.5 fps, worst frame 304 ms
+   456.4    444.6  hitch: frame 241 ms
+   456.8    445.0  hitch: frame 296 ms
+   462.4    450.4  hitch: frame 402 ms
+   463.0    451.0  15.7 fps, worst frame 402 ms
+   472.2    460.1  hitch: frame 302 ms
+   472.4    460.3  hitch: frame 187 ms
+   472.7    460.6  hitch: frame 292 ms
+   472.9    460.8  hitch: frame 208 ms
+   473.1    461.0  hitch: frame 203 ms
+   473.1    461.0  16.5 fps, worst frame 302 ms
+   477.8    465.7  hitch: frame 156 ms
+   478.7    466.6  hitch: frame 289 ms
+   481.8    469.7  hitch: frame 219 ms
+   482.1    470.0  phase: alone
+   482.4    470.3  hitch: frame 329 ms
+   483.1    470.9  16.7 fps, worst frame 329 ms
+   492.5    480.3  hitch: frame 232 ms
+   493.1    480.9  20.0 fps, worst frame 232 ms
+   503.2    491.0  19.6 fps, worst frame 103 ms
+   513.2    501.0  19.7 fps, worst frame 110 ms
+   523.2    511.0  20.4 fps, worst frame 120 ms
+   527.2    515.0  phase: the fragment
+   532.4    520.2  hitch: frame 199 ms
+   533.2    521.0  24.7 fps, worst frame 199 ms
+   543.2    531.0  24.7 fps, worst frame 122 ms
+   543.5    531.3  hitch: frame 247 ms
+   545.4    532.8  hitch: frame 568 ms
+   546.0    533.2  hitch: frame 448 ms
+   546.2    533.5  hitch: frame 241 ms
+   546.5    533.8  hitch: frame 210 ms
+   546.8    534.1  hitch: frame 179 ms
+   547.3    534.6  hitch: frame 177 ms
+   547.6    534.9  hitch: frame 266 ms
+   547.8    535.0  hitch: frame 168 ms
+   549.0    535.3  hitch: frame 1251 ms
+   549.3    535.6  hitch: frame 191 ms
+   550.0    535.9  hitch: frame 627 ms
+   550.3    536.2  hitch: frame 174 ms
+   550.6    536.4  hitch: frame 234 ms
+   550.7    536.6  hitch: frame 191 ms
+   551.3    536.9  hitch: frame 590 ms
+   551.6    537.2  phase: death
+   551.6    537.2  hitch: frame 167 ms
+   552.0    537.4  hitch: frame 361 ms
+   552.1    537.6  hitch: frame 150 ms
+   552.5    537.8  hitch: frame 317 ms
+   552.8    538.2  hitch: frame 269 ms
+   553.2    538.4  hitch: frame 349 ms
+   553.3    538.6  6.5 fps, worst frame 1251 ms
+   553.6    538.8  hitch: frame 283 ms
+   554.0    539.2  hitch: frame 295 ms
+   554.6    539.6  hitch: frame 464 ms
+   555.1    540.0  hitch: frame 226 ms
+   555.4    540.3  hitch: frame 351 ms
+   555.9    540.8  hitch: frame 222 ms
+   556.4    541.2  hitch: frame 161 ms
+   556.5    541.4  hitch: frame 181 ms
+   556.9    541.7  hitch: frame 325 ms
+   557.2    541.9  hitch: frame 178 ms
+   557.3    542.1  hitch: frame 171 ms
+   557.7    542.4  hitch: frame 274 ms
+   558.0    542.8  hitch: frame 198 ms
+   560.2    545.0  phase: title
+   560.5    545.3  hitch: frame 164 ms
+   562.0    546.8  hitch: frame 177 ms
+   562.2    547.0  hitch: frame 154 ms
+   563.2    547.9  hitch: frame 241 ms
+   563.4    548.1  hitch: frame 175 ms
+   563.4    548.1  7.9 fps, worst frame 464 ms
+   563.7    548.4  hitch: frame 380 ms
+   563.9    548.5  hitch: frame 174 ms
+   564.1    548.8  hitch: frame 236 ms
+   565.5    550.2  hitch: frame 169 ms
+   565.9    550.4  hitch: frame 336 ms
+   573.4    558.0  17.6 fps, worst frame 380 ms
+   573.5    558.0  phase: story-end
+   573.8    558.3  hitch: frame 152 ms
+   574.3    558.9  hitch: frame 195 ms
+   574.8    559.4  hitch: frame 151 ms

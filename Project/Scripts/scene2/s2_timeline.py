@@ -183,7 +183,7 @@ CHAPTERS = [(0, 'dark'), (50, 'station'), (130, 'the Moon behind'), (150, 'eclip
             (320, 'break-up'), (370, 'debris reach us'), (395, 'tether broken'), (410, 'main impact'), (470, 'alone'), (515, 'the fragment'),
             (537, 'death'), (545, 'title'), (558, 'story-end')]
 WARM = [20.0, 162.0, 205.0, 300.0, 335.0, 372.0, 412.0, 425.0, 500.0, 536.0]          # states shown under the black screen before 0:00
-HERO_DIR = dirv(-62.0, 24.0)       # the last fragment comes from there
+HERO_DIR = dirv(38.0, 20.0)        # the last fragment comes from there: right of the Earth, lit by the Sun behind the viewer
 
 
 # ---------------------------------------------------------------- the viewer: where the body looks, where it is
@@ -256,7 +256,8 @@ def state(t):
     s['V|SunColor'] = sun
     de = length(sub(mp, E))
     shine = 1.6 * 0.3 * min(1.0, R_EARTH / de) ** 2 * (1.0 - 0.6 * after)
-    s['V|EarthShine'] = lerpv((0.50, 0.70, 1.0), (1.0, 0.5, 0.3), after) + (min(0.60, shine * 2.2),)       # a little stronger than honest: the night side must read
+    s['V|EarthShine'] = lerpv((0.50, 0.70, 1.0), (1.0, 0.5, 0.3), after) + (min(0.60, shine * 2.2) * lerp(0.42, 1.0, eclipse(t)),)
+    # a little stronger than honest: the night side must read; in the eclipse the disc stays dark as on the approved frame
     s['P|Stars'] = (keys(t, [(130, 0.3), (140, 0.45), (152, 0.7), (180, 0.7), (192, 0.3), (470, 0.3), (510, 0.5)]),)
     s['P|CityLights'] = (0.35,)
     s['P|Eclipse'] = (1.0,)
@@ -320,14 +321,14 @@ def state(t):
         tl = max(0.0, t - 204.0 - 6.0 * i)
         d = 0.5 * 1.1 * k * tl * tl if tl < 20 else 0.5 * 1.1 * k * 400 + 1.1 * k * 20 * (tl - 20)
         s['T|Loose%d' % i] = add(p0, mul(md, d)) + quat(7.0 * tl * k, 5.0 * tl, 3.0 * tl * k)
-    # ---- the last fragment: 40 m, 8 km/s, straight at the viewer
+    # ---- the last fragment: 40 m, 600 m/s against us, straight at the viewer
     th = T_DEATH - t
     cp = cam_pos(T_DEATH)
-    hp = mul(HERO_DIR, max(th, -0.2) * 8.0e5 + 1500.0)
+    hp = mul(HERO_DIR, max(th, -0.2) * 6.0e4 + 2500.0)
     s['T|Hero'] = add(cp, hp) + quat(40.0 * t, 23.0 * t, 31.0 * t)
-    # far away it is drawn not smaller than a glint of 4-8 pixels, so it is seen for 12 seconds and grows in the last second and a half
+    # far away it is drawn not smaller than a glint of 4-8 pixels, so it is a point for the first seconds and grows in the last five
     s['K|Hero'] = (max(1.0, 0.003 * length(hp) / 3200.0),)
-    s['H|Hero'] = (1.0 if 0.0 < th < 13.0 else 0.0,)
+    s['H|Hero'] = (1.0 if 0.0 < th < 20.0 else 0.0,)
     return s
 
 

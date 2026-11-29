@@ -1,0 +1,105 @@
+Otliv v1.3
+video: Intel(R) UHD Graphics, 960 x 540
+columns: seconds since start, story clock, event
+    0.0    -3.0  test: bot=follow start=0.0
+    0.0    -3.0  collision: 18 solid meshes, 235 switched off, 10 boxes
+    0.0    -3.0  sound: 80 layer sounds loaded, 0 missing, fixed mix found, voices at once: 0
+    0.0    -3.0  clock: the sequence follows the story clock
+   10.0     7.0  story rate 1.00, 22.7 fps, worst frame 201 ms
+   14.4    11.4  hitch: frame 159 ms (story)
+   15.1    12.1  hitch: frame 300 ms (story)
+   15.4    12.4  hitch: frame 248 ms (story)
+   16.5    13.5  hitch: frame 162 ms (story)
+   17.3    14.3  hitch: frame 473 ms (story)
+   17.9    14.9  hitch: frame 224 ms (story)
+   18.4    15.4  hitch: frame 291 ms (story)
+   19.3    16.3  hitch: frame 158 ms (story)
+   20.0    17.0  story rate 1.00, 15.9 fps, worst frame 473 ms
+   22.4    19.4  hitch: frame 171 ms (story)
+   22.5    19.5  hitch: frame 159 ms (story)
+   30.1    27.1  story rate 1.00, 22.5 fps, worst frame 171 ms
+   40.1    37.1  story rate 1.00, 24.4 fps, worst frame 51 ms
+   43.3    40.3  hitch: frame 256 ms (story)
+   50.1    47.1  story rate 1.00, 24.3 fps, worst frame 256 ms
+   60.1    57.1  story rate 1.00, 25.5 fps, worst frame 46 ms
+   70.1    67.1  story rate 1.00, 21.5 fps, worst frame 85 ms
+   80.2    77.2  story rate 1.00, 16.3 fps, worst frame 80 ms
+   90.2    87.2  story rate 1.00, 16.6 fps, worst frame 84 ms
+  100.2    97.2  story rate 1.00, 16.7 fps, worst frame 96 ms
+  110.2   107.2  story rate 1.00, 15.4 fps, worst frame 86 ms
+  116.1   113.0  phase: walk-out
+  118.8   120.2  voice: line_05
+  119.2   121.8  hitch: frame 384 ms (walk-out)
+  120.3   125.7  walk-out rate 3.16, 15.0 fps, worst frame 384 ms, lead 2.2 m, at (-2.5, 5.1, 0.88) m
+  123.3   131.6  sound: drone_chirp
+  130.3   150.6  walk-out rate 1.43, 15.0 fps, worst frame 83 ms, lead 0.4 m, at (19.2, 17.8, 0.88) m
+  140.3   161.6  walk-out rate 1.00, 19.0 fps, worst frame 60 ms, lead -0.1 m, at (35.7, 38.1, 0.88) m
+  144.7   166.1  sound: drone_pip
+  150.4   176.0  walk-out rate 2.04, 19.0 fps, worst frame 72 ms, lead 1.0 m, at (52.0, 58.4, 0.88) m
+  153.7   180.0  voice: line_06
+  156.1   183.6  hitch: frame 334 ms (walk-out)
+  160.4   190.0  walk-out rate 1.50, 19.0 fps, worst frame 334 ms, lead 7.5 m, at (68.4, 78.7, 0.88) m
+  170.5   204.0  walk-out rate 1.00, 18.0 fps, worst frame 116 ms, lead -0.6 m, at (84.8, 99.0, 0.88) m
+  180.5   214.0  walk-out rate 1.00, 17.0 fps, worst frame 64 ms, lead -0.6 m, at (101.1, 119.3, 0.88) m
+  185.8   219.4  hitch: frame 219 ms (walk-out)
+  186.0   219.6  hitch: frame 225 ms (walk-out)
+  186.3   219.9  hitch: frame 250 ms (walk-out)
+  186.6   220.2  hitch: frame 290 ms (walk-out)
+  186.9   220.5  hitch: frame 239 ms (walk-out)
+  187.1   220.7  hitch: frame 168 ms (walk-out)
+  190.5   224.1  walk-out rate 1.00, 16.1 fps, worst frame 290 ms, lead -0.7 m, at (117.5, 139.6, 0.88) m
+  194.8   228.5  phase: wreck
+  196.3   230.0  voice: line_07
+  200.5   234.3  wreck rate 1.00, 18.4 fps, worst frame 96 ms, lead 0.0 m, at (123.5, 147.0, 0.88) m
+  206.2   240.0  sound: niche_scene
+  206.6   240.3  hitch: frame 331 ms (wreck)
+  210.5   244.3  wreck rate 1.00, 19.1 fps, worst frame 331 ms, lead 0.0 m, at (123.5, 147.0, 0.88) m
+  211.4   245.2  hitch: frame 207 ms (wreck)
+  211.6   245.3  hitch: frame 168 ms (wreck)
+  217.1   250.8  hitch: frame 221 ms (wreck)
+  220.0   253.7  hitch: frame 296 ms (wreck)
+  220.5   254.3  wreck rate 1.00, 15.4 fps, worst frame 296 ms, lead 0.0 m, at (123.5, 147.0, 0.88) m
+  221.0   254.8  hitch: frame 202 ms (wreck)
+  222.1   255.9  hitch: frame 213 ms (wreck)
+  226.3   260.1  voice: line_08
+  230.6   264.4  wreck rate 1.00, 13.7 fps, worst frame 213 ms, lead 0.0 m, at (123.5, 147.0, 0.88) m
+  240.6   274.4  wreck rate 1.00, 15.6 fps, worst frame 97 ms, lead 0.0 m, at (123.5, 147.0, 0.88) m
+  250.6   284.4  wreck rate 1.00, 15.4 fps, worst frame 112 ms, lead 0.0 m, at (123.5, 147.0, 0.88) m
+  256.3   290.1  voice: line_09
+  260.7   294.4  wreck rate 1.00, 13.4 fps, worst frame 128 ms, lead 0.0 m, at (123.5, 147.0, 0.88) m
+  270.7   304.5  wreck rate 1.00, 18.5 fps, worst frame 93 ms, lead 0.0 m, at (123.5, 147.0, 0.88) m
+  280.7   314.5  wreck rate 1.00, 15.8 fps, worst frame 144 ms, lead 0.0 m, at (123.5, 147.0, 0.88) m
+  281.3   315.1  voice: line_10
+  281.8   315.5  hitch: frame 159 ms (wreck)
+  282.3   316.0  hitch: frame 152 ms (wreck)
+  282.7   316.4  hitch: frame 163 ms (wreck)
+  283.0   316.7  hitch: frame 163 ms (wreck)
+  283.4   317.2  hitch: frame 156 ms (wreck)
+  283.8   317.6  hitch: frame 161 ms (wreck)
+  284.3   318.0  hitch: frame 225 ms (wreck)
+  284.8   318.5  hitch: frame 521 ms (wreck)
+  285.3   319.0  hitch: frame 152 ms (wreck)
+  285.6   319.3  hitch: frame 162 ms (wreck)
+  290.8   324.5  wreck rate 1.00, 11.9 fps, worst frame 521 ms, lead 0.0 m, at (123.5, 147.0, 0.88) m
+  296.2   330.0  voice: line_11
+  297.3   331.0  phase: run-back
+  300.8   335.8  run-back rate 1.29, 16.6 fps, worst frame 109 ms, lead 3.3 m, at (112.0, 133.1, 0.88) m
+  304.5   340.5  hitch: frame 172 ms (run-back)
+  305.7   342.0  hitch: frame 228 ms (run-back)
+  306.2   342.6  hitch: frame 181 ms (run-back)
+  306.5   343.0  hitch: frame 201 ms (run-back)
+  306.7   343.2  hitch: frame 153 ms (run-back)
+  308.6   345.5  hitch: frame 295 ms (run-back)
+  310.5   347.8  hitch: frame 260 ms (run-back)
+  310.8   348.1  hitch: frame 155 ms (run-back)
+  310.9   348.3  run-back rate 1.25, 13.7 fps, worst frame 295 ms, lead 3.0 m, at (77.2, 89.3, 0.88) m
+  321.2   360.5  hitch: frame 388 ms (run-back)
+  321.2   360.5  run-back rate 1.15, 17.6 fps, worst frame 388 ms, lead 2.2 m, at (41.6, 45.9, 0.88) m
+  331.2   372.4  run-back rate 1.23, 17.8 fps, worst frame 79 ms, lead 2.9 m, at (-3.4, 11.9, 0.88) m
+  334.0   376.1  sound: thunder_far
+  341.2   390.2  run-back rate 2.00, 18.1 fps, worst frame 63 ms, lead 3.3 m, at (0.3, -0.0, 2.54) m
+  341.4   390.5  phase: story-end
+  343.1   392.3  hitch: frame 319 ms (story-end)
+  351.2   400.4  story-end rate 1.00, 16.3 fps, worst frame 319 ms
+  355.2   404.4  hitch: frame 321 ms (story-end)
+  361.2   410.4  story-end rate 1.00, 16.0 fps, worst frame 321 ms
