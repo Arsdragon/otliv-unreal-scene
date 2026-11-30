@@ -2,6 +2,7 @@
 # then every line is made to sound "inside the helmet" - close and dry, no radio - and saved as layers/line_NN.wav.
 #   python -I s2_voice.py --phonemes          only the texts and phonemes.txt (to read the stresses by eye)
 #   python -I s2_voice.py [--only=03,11]      synthesis + processing; prints the table of lengths and gaps
+#   python -I s2_voice.py --reuse             processing only, from the synthesis already in work/voice
 # Piper lies in Downloads/audio/piper (fetched for scene 1 by Audio/scene1/tools/piper_get.sh).
 import sys, os, re, json, subprocess
 import numpy as np
@@ -17,6 +18,7 @@ MODEL = os.path.join(PIPER, 'voices', 'ru_RU-dmitri-medium.onnx')
 RAW = os.path.join(ROOT, 'work', 'voice'); OUT = os.path.join(ROOT, 'layers')
 A = chr(0x301)                                   # the stress mark understood by Piper's phonemizer
 STRESS = {'Луны': 'Луны' + A}                    # line 07: was read as the plural "lUny"; the other words were read right
+PEAK = 0.34                                      # ceiling of a line at this loudness (crest about 10 dB)
 LINE_RMS = 0.10                                  # every line has the same loudness (as in scene 1)
 opt = dict(a[2:].split('=', 1) if '=' in a else (a[2:], '1') for a in sys.argv[1:] if a.startswith('--'))
 ONLY = set(opt['only'].split(',')) if 'only' in opt else None
@@ -39,6 +41,7 @@ def synth(no, text):
     txt = os.path.join(RAW, 'line_%s.txt' % no); wav = os.path.join(RAW, 'line_%s.wav' % no)
     open(txt, 'w', encoding='utf-8').write(spoken(text) + '\n')
     if 'phonemes' in opt: return txt, None
+    if 'reuse' in opt and os.path.exists(wav): return txt, wav        # only the processing again
     cmd = [PY, '-I', '-m', 'piper', '-m', MODEL, '-f', wav, '--input-file', txt, '--length-scale', opt.get('length', '1.08'),
            '--noise-scale', '0.5', '--noise-w-scale', '0.333', '--sentence-silence', '0.35']
     p = subprocess.run(cmd, capture_output=True)
@@ -84,6 +87,9 @@ def helmet(x):
     y[:len(x)] += x
     for ms, g in ((3.1, 0.22), (5.3, -0.14)):
         s = int(ms * 0.001 * SR); y[s:s + len(x)] += g * signal.sosfilt(D.lp(3500.0, 1), x)
+    for _ in range(3):                                                 # the rare tall peaks are rounded off: the line may be loud without clipping
+        y *= LINE_RMS / max(np.sqrt(np.mean(y[:len(x)] ** 2)), 1e-9)
+        y = PEAK * np.tanh(y / PEAK)
     y *= LINE_RMS / max(np.sqrt(np.mean(y[:len(x)] ** 2)), 1e-9)
     f = int(0.004 * SR); y[:f] *= np.linspace(0, 1, f); y[-f:] *= np.linspace(1, 0, f)
     return y.astype(F32)
@@ -100,7 +106,7 @@ def main():
         r = runs(x); x = x[max(0, r[0][0] - int(0.03 * SR)):min(len(x), r[-1][1] + int(0.08 * SR))]
         d0 = len(x) / SR
         y = helmet(squeeze(x))
-        D.write_wav(os.path.join(OUT, 'line_%s.wav' % no), y)
+        D.write_wav(os.path.join(OUT, 'line_%s.wav' % no), np.stack([y, y], axis=1) * 0.7071)     # stereo, the same on both sides (as the lines of scene 1)
         room = (L[i + 1][1] - t0) if i + 1 < len(L) else 99.0
         rows.append((no, t0, d0, len(y) / SR, room, float(np.abs(y).max())))
     code = ("import sys, io\nsys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')\nfrom piper import PiperVoice\n"
@@ -113,7 +119,8 @@ def main():
         print(' no  start  raw s  final s  until next  peak')
         for no, t0, d0, d1, room, pk in rows:
             print(' %s  %5d  %5.2f  %7.2f  %10.1f  %.2f%s' % (no, t0, d0, d1, room, pk, '' if d1 + 0.6 < room else '   !!! DOES NOT FIT'))
-        if not ONLY: json.dump({no: round(d1, 2) for no, t0, d0, d1, room, pk in rows}, open(os.path.join(RAW, 'lengths.json'), 'w'))
+        f = os.path.join(RAW, 'lengths.json'); known = json.load(open(f)) if os.path.exists(f) else {}
+        known.update({no: round(d1, 2) for no, t0, d0, d1, room, pk in rows}); json.dump(known, open(f, 'w'))
 
 
 if __name__ == '__main__':

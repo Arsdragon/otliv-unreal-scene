@@ -40,7 +40,7 @@ def at(curve, S): return float(np.interp(S, GRID, curve))
 def schedule():
     """every one-shot of the run: (start sample, file, gain, pan, is it the voice)"""
     r = np.random.default_rng(7); shots = []
-    for e in J['events']: shots.append((int(e['S'] * SR), e['file'], e['gain'], e['pan'], False))
+    for e in J['events']: shots.append((int(e['S'] * SR), e['file'], e['gain'], 0.0, False))
     for v in J['voice']: shots.append((int(v['S'] * SR), v['file'], v['gain'], 0.0, True))
     B = J['breath']; S = 0.5; nb = 0
     while S < J['cut_at']:

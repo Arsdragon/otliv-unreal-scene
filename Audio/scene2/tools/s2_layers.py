@@ -15,6 +15,9 @@ OUT = os.path.join(ROOT, 'layers')
 PI2 = 2.0 * math.pi
 T_SNAP, T_HIT, T_DEATH, T_END = 395.0, 410.0, 537.0, 558.0        # as in Project/Scripts/scene2/s2_timeline.py
 LOOP, MUS = 24.0, 48.0
+# The whole mix is lifted so that the lines of the suit are as loud as the lines of scene 1 in the game (-14.7 dB rms per
+# channel while the voice speaks; measured on Audio/scene1/layers/line_*.wav x their gains). It is inside every gain of the table.
+MASTER = 2.09
 NL, NM, XF = int(LOOP * SR), int(MUS * SR), SR
 FILES = {}
 
@@ -26,8 +29,9 @@ def to_peak(x, peak): return x * (peak / max(float(np.abs(x).max()), 1e-9))
 def st(x, delay_ms=0.0): return np.stack([x, np.roll(x, int(delay_ms * 0.001 * SR))], axis=1)
 
 
-def save(name, x, group, loop=False):
+def save(name, x, group, loop=False, pan=0.0):
     x = np.asarray(x, dtype=np.float64)
+    if x.ndim == 1: x = D.pan2(x, pan).astype(np.float64)        # one-shots are stereo files with their place inside: the game plays them as they are
     pk = D.write_wav(os.path.join(OUT, name + '.wav'), x)
     FILES[name] = dict(group=group, seconds=round(len(x) / SR, 3), channels=1 if x.ndim == 1 else 2, rms_db=round(D.rms_db(x), 1), peak=round(pk, 3))
     if loop: FILES[name]['seam'] = round(D.seam(x), 2)
@@ -65,7 +69,8 @@ def loop_static():
         m = int(r.integers(200, 1500)); c[s:s + m] += r.standard_normal(m) * np.exp(-np.arange(m) / (m / 5.0)) * r.uniform(0.5, 2.5)
     c = signal.sosfilt(D.bp(800.0, 7000.0, 1), c)
     x += c[:, None] * np.array([1.0, 0.8])
-    return to_rms(D.loopable(x, XF), -22.0)
+    y = to_rms(D.loopable(x, XF), -22.0)
+    return 0.3 * np.tanh(y / 0.3)                  # the tallest crackles are rounded off: the hiss may be loud without clipping
 
 
 def loop_groan():
@@ -160,7 +165,9 @@ def breath(kind, r):
     if kind == 'heavy': exh += 0.6 * signal.sosfilt(D.reson(520.0, 3.0), exh)
     exh *= (1.0 - b) ** 1.2 * (1.0 - np.exp(-b * 14.0))
     y = np.concatenate([0.7 * inh / rms(inh), np.zeros(g), exh / rms(exh)])
-    return to_rms(inside(y), {'calm': -30.0, 'mid': -27.0, 'heavy': -24.0}[kind])
+    y = to_rms(inside(y), {'calm': -30.0, 'mid': -27.0, 'heavy': -24.0}[kind])
+    c = {'calm': 0.12, 'mid': 0.16, 'heavy': 0.20}[kind]
+    return c * np.tanh(y / c)                      # no tall peaks: a heavy breath may be loud without clipping
 
 
 def heart(r):
@@ -262,11 +269,11 @@ def make_files():
     for kind, seed in (('calm', 50), ('mid', 60), ('heavy', 70)):
         for i in range(4): save('breath_%s_%d' % (kind, i), breath(kind, rng(seed + i)), 'breath')
     for i in range(3): save('heart_%d' % i, heart(rng(80 + i)), 'breath')
-    for i in range(6): save('creak_%d' % i, creak(rng(90 + i)), 'station')
-    for i in range(5): save('hit_%d' % i, hit(rng(100 + i)), 'station')
-    for i in range(3): save('valve_puff_%d' % i, valve_puff(rng(110 + i)), 'suit')
+    for i in range(6): save('creak_%d' % i, creak(rng(90 + i)), 'station', pan=-0.5 + 0.2 * i)
+    for i in range(5): save('hit_%d' % i, hit(rng(100 + i)), 'station', pan=-0.6 + 0.3 * i)
+    for i in range(3): save('valve_puff_%d' % i, valve_puff(rng(110 + i)), 'suit', pan=(-0.6, 0.6, 0.0)[i])
     for name, fn in (('visor_servo', visor_servo), ('relay_click', relay_click), ('tether_taut', tether_taut), ('tether_snap', tether_snap), ('visor_dim', visor_dim)):
-        save(name, fn(), 'station' if name.startswith('tether') else 'suit')
+        save(name, fn(), 'station' if name.startswith('tether') else 'suit', pan={'relay_click': 0.3, 'tether_taut': -0.2}.get(name, 0.0))
 
 
 # ------------------------------------------------------------------ the table: levels by the story clock
@@ -276,14 +283,14 @@ GRID = np.arange(0.0, T_END + 1.0, 1.0)
 
 def curve_db(pts):
     """(S, dB) points -> gain for every story second (linear between the points in dB; OFF = silent); nothing after the death"""
-    g = D.db(np.interp(GRID, [p[0] for p in pts], [p[1] for p in pts]))
+    g = MASTER * D.db(np.interp(GRID, [p[0] for p in pts], [p[1] for p in pts]))
     g[np.interp(GRID, [p[0] for p in pts], [p[1] for p in pts]) <= OFF + 1.0] = 0.0
     g[GRID >= T_DEATH] = 0.0
     return [round(float(v), 5) for v in g]
 
 
-def curve(pts):
-    v = np.interp(GRID, [p[0] for p in pts], [p[1] for p in pts]); v[GRID >= T_DEATH] = 0.0
+def curve(pts, k=1.0):
+    v = k * np.interp(GRID, [p[0] for p in pts], [p[1] for p in pts]); v[GRID >= T_DEATH] = 0.0
     return [round(float(x), 3) for x in v]
 
 
@@ -293,14 +300,14 @@ LOOPS = [   # name, group, what, (S, dB) points. The files are at -20 dB rms (fa
     ('radio_static', 'suit', 'радиопомехи', [(100, OFF), (105, -30), (150, -22), (188, -14), (230, -20), (275, -17), (320, -12), (370, -10), (409, -9),
                                              (410, -4), (413, -6), (416, -16), (470, -24), (536, -24)]),
     ('struct_groan', 'station', 'стон фермы через перчатки и фал', [(178, OFF), (185, -22), (195, -12), (205, -10), (215, -14), (236, -13), (270, -16),
-                                                                  (320, -15), (370, -10), (385, -5), (394, -4), (395, OFF)]),
+                                                                  (320, -15), (370, -12), (385, -9), (394, -8), (395, OFF)]),
     ('heater_hum', 'suit', 'обогрев оболочки в тени Луны', [(152, OFF), (153, OFF), (154, -8), (181, -8), (182, OFF)]),
     ('mus_calm', 'music', 'музыка: тёплый светлый аккорд', [(20, OFF), (22, -30), (30, -16), (60, -12), (130, -13), (180, -18), (230, -26), (250, OFF)]),
     ('mus_air', 'music', 'музыка: высокие тонкие ноты', [(45, OFF), (48, -30), (60, -20), (105, -18), (130, -24), (150, OFF)]),
-    ('mus_low', 'music', 'музыка: низкая нота', [(100, OFF), (105, -22), (135, -15), (188, -12), (320, -12), (405, -10), (409, -10), (410, OFF)]),
-    ('mus_minor', 'music', 'музыка: тёмный аккорд', [(150, OFF), (153, -28), (160, -20), (188, -14), (270, -14), (320, -13), (405, -11), (409, -11), (410, OFF)]),
-    ('mus_swell', 'music', 'музыка: «прилив», низкие волны', [(215, OFF), (218, -28), (225, -18), (270, -15), (320, -13), (370, -11), (405, -8), (409, -8), (410, OFF)]),
-    ('mus_tension', 'music', 'музыка: трение близких нот', [(268, OFF), (271, -30), (280, -22), (320, -17), (370, -14), (395, -12), (408, -10), (409, -10), (410, OFF)]),
+    ('mus_low', 'music', 'музыка: низкая нота', [(100, OFF), (105, -22), (135, -15), (188, -12), (320, -12), (405, -11), (409, -11), (410, OFF)]),
+    ('mus_minor', 'music', 'музыка: тёмный аккорд', [(150, OFF), (153, -28), (160, -20), (188, -14), (270, -14), (320, -13), (405, -12), (409, -12), (410, OFF)]),
+    ('mus_swell', 'music', 'музыка: «прилив», низкие волны', [(215, OFF), (218, -28), (225, -18), (270, -15), (320, -13), (370, -11), (405, -10), (409, -10), (410, OFF)]),
+    ('mus_tension', 'music', 'музыка: трение близких нот', [(268, OFF), (271, -30), (280, -22), (320, -17), (370, -14), (395, -13), (408, -12), (409, -12), (410, OFF)]),
     ('mus_after', 'music', 'музыка после удара: почти тишина', [(418, OFF), (421, -36), (430, -26), (470, -22), (517, -22), (530, -24), (536, -24)]),
 ]
 BREATH_RATE = [(0, 12), (25, 13), (100, 13), (106, 16), (135, 19), (152, 20), (188, 24), (215, 22), (270, 22), (300, 25), (322, 29), (360, 30), (375, 34),
@@ -317,11 +324,11 @@ _r = rng(200)
 for S, g in ((184, .20), (189, .26), (193.5, .34), (197, .42), (201, .50), (205.5, .50), (209, .42), (213, .34), (224, .26), (233, .24), (241, .30), (252, .26),
              (263, .24), (284, .22), (297, .26), (309, .28), (326, .36), (338, .34), (349, .38), (361, .40), (376, .50), (381, .58), (385.5, .62), (388.8, .66),
              (391.5, .70), (393.6, .74)):
-    EVENTS.append((float(S), 'creak_%d' % int(_r.integers(0, 6)), g, round(float(_r.uniform(-0.6, 0.6)), 2), 'скрип фермы'))
+    EVENTS.append((float(S), 'creak_%d' % int(_r.integers(0, 6)), round(g * (0.75 if S >= 320 else 1.0), 3), round(float(_r.uniform(-0.6, 0.6)), 2), 'скрип фермы'))
 for S, g in ((372.5, .45), (375.2, .40), (378.0, .60), (380.4, .75), (382.1, .50), (384.0, .65), (386.3, .80), (387.5, .55), (389.2, .70), (390.6, .85),
              (392.0, .65), (393.1, .90), (394.2, .80)):
-    EVENTS.append((S, 'hit_%d' % int(_r.integers(0, 5)), g, round(float(_r.uniform(-0.7, 0.7)), 2), 'удар обломка по ферме (через перчатки)'))
-EVENTS.append((T_SNAP, 'tether_snap', 0.95, 0.0, 'фал лопнул'))
+    EVENTS.append((S, 'hit_%d' % int(_r.integers(0, 5)), round(g * 0.5, 3), round(float(_r.uniform(-0.7, 0.7)), 2), 'удар обломка по ферме (через перчатки)'))
+EVENTS.append((T_SNAP, 'tether_snap', 0.45, 0.0, 'фал лопнул'))
 for i, S in enumerate((398.6, 399.2, 399.9, 400.5, 401.3, 402.2, 403.3, 404.5, 405.9, 407.4)):
     EVENTS.append((S, 'valve_puff_%d' % (i % 3), 0.16, 0.6 if i % 2 else -0.6, 'двигатель скафандра гасит вращение'))
 EVENTS.append((409.6, 'visor_dim', 0.16, 0.0, 'светофильтр темнеет сам'))
@@ -334,21 +341,21 @@ def make_table():
     lengths = json.load(open(os.path.join(ROOT, 'work', 'voice', 'lengths.json')))
     if not FILES:                                    # --table: take the facts about the files from the last table
         FILES.update(json.load(open(os.path.join(OUT, 'layers.json'), encoding='utf-8'))['files'])
-    for no, d in lengths.items(): FILES['line_%s' % no] = dict(group='voice', seconds=d, channels=1, rms_db=-20.0)
+    for no, d in lengths.items(): FILES['line_%s' % no] = dict(group='voice', seconds=d, channels=2, rms_db=-23.0)
     J = dict(
-        scene=2, made_by='Audio/scene2/tools/s2_layers.py', grid_from=0.0, grid_step=1.0, cut_at=T_DEATH, duck=0.35,
+        scene=2, made_by='Audio/scene2/tools/s2_layers.py', grid_from=0.0, grid_step=1.0, cut_at=T_DEATH, duck=0.35, master_inside=MASTER,
         note='gain = number to multiply the file by; one value per story second S from grid_from, linear in between; at cut_at everything stops at once',
         loops=[dict(name=n, group=g, what=w, gain=curve_db(p)) for n, g, w, p in LOOPS],
-        events=[dict(S=S, file=f, gain=g, pan=p, what=w) for S, f, g, p, w in EVENTS],
-        voice=[dict(S=t0 + VOICE_SHIFT.get(no, 0.0), file='line_%s' % no, gain=VOICE_GAIN, seconds=lengths[no], text=text) for no, t0, text in V.lines()],
+        events=[dict(S=S, file=f, gain=round(g * MASTER, 4), what=w) for S, f, g, p, w in EVENTS],
+        voice=[dict(S=t0 + VOICE_SHIFT.get(no, 0.0), file='line_%s' % no, gain=round(VOICE_GAIN * MASTER, 4), seconds=lengths[no], text=text) for no, t0, text in V.lines()],
         breath=dict(sets=dict(calm=['breath_calm_%d' % i for i in range(4)], mid=['breath_mid_%d' % i for i in range(4)], heavy=['breath_heavy_%d' % i for i in range(4)]),
-                    mid_from_per_min=19.0, heavy_from_per_min=29.0, per_min=curve(BREATH_RATE), gain=curve(BREATH_GAIN)),
+                    mid_from_per_min=19.0, heavy_from_per_min=29.0, per_min=curve(BREATH_RATE), gain=curve(BREATH_GAIN, MASTER)),
         heart=dict(files=['heart_%d' % i for i in range(3)], bpm=curve(HEART_BPM), gain=curve_db(HEART_DB)),
         rules=dict(voice='a line starts when S passes its time; lines never overlap',
                    duck='while a line sounds, everything else is x0.35 (in ~0.1 s, back in ~0.5 s)',
                    breath='one breath every 60 / per_min seconds, a random file of the set chosen by the rate; x gain',
                    heart='one beat every 60 / bpm seconds while its gain is above zero, a random file',
-                   events='2D, pan -1 left ... +1 right', cut='at cut_at (the white flash) every sound stops at once; silence to the end'),
+                   events='2D; every file is stereo and carries its own place', cut='at cut_at (the white flash) every sound stops at once; silence to the end'),
         files=FILES)
     json.dump(J, open(os.path.join(OUT, 'layers.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=None, separators=(',', ':'))
     return J
