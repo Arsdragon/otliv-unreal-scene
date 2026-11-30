@@ -73,8 +73,8 @@ def paint_station(g):
             u = np.cross(v, n)
             put_text(g, base, o, 'МАЯК', tuple(n * 1.2005 + np.array((-0.11, 0, 0), np.float32)), tuple(u), tuple(v), 0.26, ink, hull, k=0.92)
         hat = f32(cls_mask(g, 'st_hatch') & obj_mask(g, o))
-        put_text(g, base, o, 'ШЛЮЗ', (-1.15, -0.26, 1.8305), (-1, 0, 0), (0, -1, 0), 0.075, ink, hat, k=0.9)
-        put_text(g, base, o, 'ОТКРЫВАТЬ ПРИ НУЛЕВОМ ДАВЛЕНИИ', (-1.15, 0.30, 1.8305), (-1, 0, 0), (0, -1, 0), 0.021, amber, hat, k=0.9)
+        # атлас корпуса редкий (≈ 170 пикс/м, корпус виден с 5 м и дальше): только крупные надписи
+        put_text(g, base, o, 'ШЛЮЗ', (-1.15, -0.27, 1.8305), (-1, 0, 0), (0, -1, 0), 0.10, ink, hat, k=0.9)
         ring = hat * sstep(0.004, 0.002, np.abs(np.hypot(x + 1.15, y) - 0.40))
         base += (amber - base) * (0.8 * ring)[:, None]
     if ID == 'mayak_station' and ATL == 'B':

@@ -201,20 +201,20 @@ if __name__ == '__main__':
                           'Сетки плотные (по 20 тыс. треугольников на осколок): для роя в сцене нужны уровни детализации (LOD) при импорте.'],
                    extra=dict(real_size={n: f['real'] for n, f in FR.items()}, axes='оси Blender (Z вверх). В glb оси пересчитаны экспортёром в Y вверх'))
     else:
-        ob, info = frag2('moon_frag_hero', 40.0, 77, n_planes=26, surf=False, sub=7, aspect=(1.0, 0.78, 0.66))
+        ob, info = frag2('frag_hero', 40.0, 77, n_planes=26, surf=False, sub=7, aspect=(1.0, 0.78, 0.66))
         smooth_normals(ob)
         ob2 = ob.copy()
         ob2.data = ob.data.copy()
-        ob2.name = ob2.data.name = 'moon_frag_hero_b'
+        ob2.name = ob2.data.name = 'frag_hero_b'
         link(ob2)
         cube_uv(ob, 40.0, 'A', faces=(0, 2, 4), cols=2, keep_only=True)        # половина +X, +Y, +Z — атлас A
         cube_uv(ob2, 40.0, 'B', faces=(1, 3, 5), cols=2, keep_only=True)       # половина −X, −Y, −Z — атлас B
-        FR['moon_frag_hero'] = FR['moon_frag_hero_b'] = dict(info, real='40 м')
+        FR['frag_hero'] = FR['frag_hero_b'] = dict(info, real='40 м')      # (имя moon_frag_hero занято корнем модели)
         OBJ += [ob, ob2]
         cfg = dict(title='Осколок-убийца: глыба 40 м (настоящий размер)', main='moon_frag_hero',
                    sets={'A': ('frag_hero_a', 'T_MoonFragHeroA'), 'B': ('frag_hero_b', 'T_MoonFragHeroB')},
                    set_notes={'A': 'половина глыбы со стороны +X, +Y, +Z', 'B': 'половина со стороны −X, −Y, −Z'},
-                   specials={}, moving={}, join={'moon_frag_hero': ['moon_frag_hero_b']}, origin='центр глыбы',
+                   specials={}, moving={}, join={'frag_hero': ['frag_hero_b']}, origin='центр глыбы',
                    export_pose='наибольший габарит 40 м — настоящий размер', notes=['Свежий тёмный излом со всех сторон; два набора текстур 2048 (≈ 30 пикс/м).'],
                    extra=dict(axes='оси Blender (Z вверх). В glb оси пересчитаны экспортёром в Y вверх'))
     for o in OBJ:

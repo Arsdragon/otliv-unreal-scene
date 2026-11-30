@@ -203,8 +203,8 @@ if ID == 'mayak_station':
     JOBS += [(v, None, VIEWS[v]) for v in (todo or VIEWS)]
 if ID == 'mayak_wreck':
     space()
-    VIEWS = {'all': lambda: ext((0.5, 15.0, 6.5), (0.5, 0, 0), 40), 'wing': lambda: ext((-7.6, 6.2, 3.2), (-7.0, 0, 0.4), 40),
-             'truss': lambda: ext((0.6, 4.4, 1.7), (-0.5, 0, 0.2), 40), 'bits': lambda: ext((6.7, 5.2, 2.5), (6.7, 0, 0), 40)}
+    VIEWS = {'all': lambda: ext((-0.2, 27.0, 11.0), (-0.2, 0, 0.4), 40), 'wing': lambda: ext((-6.8, 9.5, 4.8), (-6.8, 0, 0.5), 40),
+             'truss': lambda: ext((-0.3, 6.8, 2.8), (-0.3, 0, 0.2), 40), 'bits': lambda: ext((6.7, 6.2, 3.0), (6.7, 0, 0), 40)}
     JOBS += [(v, None, VIEWS[v]) for v in (todo or VIEWS)]
 if ID in ('moon_frags', 'moon_frag_hero'):
     space(sun_k=4.5, earth_k=1.0)                         # камеры стоят со стороны +Y: Солнце у них за спиной, Земля — фоном
@@ -217,7 +217,7 @@ if ID in ('moon_frags', 'moon_frag_hero'):
         }
     else:
         VIEWS = {
-            'hero_a': lambda: ext((38.0, 62.0, 26.0), (0, 0, 0), 36), 'hero_b': lambda: ext((-52.0, 44.0, -22.0), (0, 0, 0), 36),
+            'hero_a': lambda: ext((59.0, 96.0, 40.0), (0, 0, 0), 36), 'hero_b': lambda: ext((-80.0, 68.0, -34.0), (0, 0, 0), 36),
             'hero_close': lambda: ext((12.0, 30.0, 9.0), (2.0, 10.0, 2.0), 36), 'hero_edge': lambda: ext((-9.0, 26.0, -6.0), (-4.0, 10.0, -3.0), 30),
         }
     JOBS += [(v, None, VIEWS[v]) for v in (todo or VIEWS)]

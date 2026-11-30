@@ -202,7 +202,9 @@ if __name__ == '__main__':
         t = bpy.data.objects[tgt]
         ss = [bpy.data.objects[n] for n in srcs if n in bpy.data.objects]
         if ss:
-            with bpy.context.temp_override(active_object=t, object=t, selected_objects=[t] + ss, selected_editable_objects=[t] + ss):
+            w = bpy.context.window_manager.windows[0] if bpy.context.window_manager.windows else None      # из таймера окна в контексте может не быть
+            kw = dict(window=w, screen=w.screen) if w else {}
+            with bpy.context.temp_override(active_object=t, object=t, selected_objects=[t] + ss, selected_editable_objects=[t] + ss, **kw):
                 bpy.ops.object.join()
     objs = [o for o in bpy.data.collections[ID].all_objects if o.type == 'MESH']
     for m in list(bpy.data.materials):

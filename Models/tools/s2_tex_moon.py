@@ -47,17 +47,17 @@ def paint_frags(g):
         # --- свежий излом
         lay = q @ np.array(fi['strata'], np.float32) + 0.7 * (vnoise(qs, 1.7, 45, 2) * 2 - 1)
         band = vnoise(np.stack([lay * 0.5, np.zeros(len(q), np.float32), np.zeros(len(q), np.float32)], 1) + sd, 1.0, 46, 3)
-        col = np.array((0.105, 0.098, 0.092), np.float32) * (0.70 + 0.45 * n1 + 0.35 * (band - 0.5))[:, None]
+        col = np.array((0.082, 0.076, 0.071), np.float32) * (0.70 + 0.45 * n1 + 0.35 * (band - 0.5))[:, None]
         col += (n2 - 0.5)[:, None] * np.array((0.012, 0.004, -0.006), np.float32)
-        vein = sstep(0.94, 0.99, ridge(vnoise(qs, 6, 47, 3))) * (vnoise(qs, 2, 48, 2) > 0.5)
-        col += np.array((0.30, 0.28, 0.25), np.float32) * (0.55 * vein)[:, None]                   # светлые прожилки
-        crack = sstep(0.93, 0.99, ridge(vnoise(qs, 22, 49, 2)))
-        col *= (1 - 0.45 * crack)[:, None]
+        # (линии уровня шума в роли «прожилок» и «трещин» давали червяков и петли — убраны; вместо них россыпи светлых зёрен)
+        vein = (vnoise(qs, 330, 47, 1) > 0.9) * sstep(0.5, 0.65, vnoise(qs, 7, 48, 2))
+        col += np.array((0.16, 0.155, 0.145), np.float32) * (0.5 * vein)[:, None]
+        crack = np.zeros(len(q), np.float32)
         glint = (vnoise(qs, 420, 50, 1) > 0.9) * sstep(0.5, 0.7, n2)                               # блёстки свежих сколов
         ledge = sstep(0.42, 0.5, np.abs((lay - np.floor(lay)) - 0.5))                             # тень на уступах слоёв
         col *= (1 - 0.22 * ledge)[:, None]
         rgh = 0.80 + 0.14 * (n3 - 0.5) - 0.38 * glint
-        hgt = sz * (0.010 * (n2 - 0.5) + 0.004 * (n3 - 0.5) + 0.0012 * (n4 - 0.5) - 0.004 * crack)
+        hgt = sz * (0.010 * (n2 - 0.5) + 0.004 * (n3 - 0.5) + 0.0012 * (n4 - 0.5) - 0.002 * crack)
         # старая поверхность — не по треугольникам (их граница идёт «пилой»), а по точке: грань +Z у своей плоскости, нормаль вверх
         sw = np.zeros(len(q), np.float32)
         if fi.get('top_z') is not None:
@@ -70,10 +70,10 @@ def paint_frags(g):
                 a_, b_ = crater_field(q[:, 0], q[:, 1], cell, sdc + sd)
                 hc += a_
                 fr = np.maximum(fr, b_ * (cell / 0.11) ** 0.3)
-            cs *= (1 + 0.22 * fr)[:, None]                                                        # свежие выбросы светлее
+            cs *= (1 + 0.07 * fr * (0.4 + 0.6 * n2))[:, None]                                     # свежие выбросы чуть светлее
             dz = (fi['top_z'] - g['lp'][m][:, 2]) / sz       # под поверхностью на изломе — светлая полоса раздробленной породы
-            reg = sstep(0.07, 0.01, dz) * (0.55 + 0.45 * n2)
-            col += (np.array((0.30, 0.29, 0.28), np.float32) - col) * (0.6 * reg)[:, None]
+            reg = sstep(0.035, 0.005, dz) * (0.55 + 0.45 * n2)
+            col += (np.array((0.26, 0.25, 0.24), np.float32) - col) * (0.45 * reg)[:, None]
             col = col * (1 - sw)[:, None] + cs * sw[:, None]
             rgh = rgh * (1 - sw) + (0.93 + 0.05 * (n3 - 0.5)) * sw
             hgt = hgt * (1 - sw) + sz * (hc + 0.0012 * (n3 - 0.5) + 0.0005 * (n4 - 0.5)) * sw
