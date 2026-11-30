@@ -10,6 +10,7 @@ $root = 'C:\UnrealScenes\Build\Windows'
 $log = Join-Path $root 'otliv_log.txt'
 $shotDir = Join-Path $root 'otliv_shots'
 if (Test-Path $shotDir) { Get-ChildItem $shotDir -Filter 's_*.png' | Remove-Item -Confirm:$false }
+if (Test-Path $log) { Remove-Item $log -Confirm:$false }     # the log of the last run would end this run at once
 $x = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width + 40
 $inv = [System.Globalization.CultureInfo]::InvariantCulture
 $shotArg = ($Shots | ForEach-Object { $_.ToString($inv) }) -join ','

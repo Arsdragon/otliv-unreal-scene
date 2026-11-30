@@ -335,9 +335,9 @@ float tI = saturate(iang / max(rf, 0.01));
 float n3 = Texture2DSample(Noise, NoiseSampler, UV * float2(64.0, 32.0)).r;
 float inner = ion * (1.0 - smoothstep(rf - 0.13, rf - 0.080, edge));
 float cooled = 1.0 / (1.0 + max(ImpactDir.w, 0.0) / 50.0);
-float3 hot = float3(1.0, 0.88, 0.60) * 2.4 * exp(-pow(iang / 0.09, 2.0)) * (0.35 + 0.65 * cooled)
-           + float3(1.0, 0.36, 0.07) * 1.0 * exp(-pow(iang / 0.26, 2.0)) * (0.30 + 0.70 * cooled)
-           + float3(0.42, 0.065, 0.012) * 0.16 * (1.0 - smoothstep(0.55, 0.95, tI));
+float3 hot = float3(1.0, 0.85, 0.55) * 2.2 * exp(-pow(iang / 0.07, 2.0)) * (0.35 + 0.65 * cooled)
+           + float3(0.80, 0.20, 0.04) * 0.38 * exp(-pow(iang / 0.19, 2.0)) * (0.30 + 0.70 * cooled)
+           + float3(0.36, 0.060, 0.014) * 0.11 * (1.0 - smoothstep(0.55, 0.95, tI));
 col += inner * ImpactA.z * hot * (0.55 + 0.9 * n1);
 // the wall of rolling clouds behind the front, then the thin glowing line of the front itself
 float wall = ion * smoothstep(rf - 0.120, rf - 0.055, edge) * (1.0 - smoothstep(rf - 0.040, rf - 0.026, edge)) * saturate(ImpactA.z * 4.0);      // ends before the front: a dark gap, then the line
