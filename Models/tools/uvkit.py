@@ -80,6 +80,9 @@ def smart_uv(ob, atlas='B', angle=66.0, fill=0.62, dens=1.0, **params):
     me = ob.data
     if not me.uv_layers:
         me.uv_layers.new(name='UVMap')
+    while len(me.uv_layers) > 1:                          # один слой с одним именем: в русском окне слой от кривых зовётся «UVКарта»,
+        me.uv_layers.remove(me.uv_layers[-1])             # а слои с разными именами при объединении деталей не сливаются
+    me.uv_layers[0].name = 'UVMap'
     bpy.ops.object.select_all(action='DESELECT')
     ob.select_set(True)
     bpy.context.view_layer.objects.active = ob

@@ -554,8 +554,8 @@ class Canvas:
                 self.d.line([(x0 + o, y0), (x1 + o, y1)], fill=fill, width=max(1, int(round(w))))
                 if r >= 1.2:
                     self.d.ellipse([x1 + o - r / cl, y1 - r, x1 + o + r / cl, y1 + r], fill=fill)
-        a = np.asarray(self.im)
-        return a.reshape(self.H // self.ss, self.ss, self.W // self.ss, self.ss).max((1, 3))
+        a = np.asarray(self.im, np.float32)               # усреднение: край линии получает меньший тон — без «ступенек»,
+        return (a.reshape(self.H // self.ss, self.ss, self.W // self.ss, self.ss).mean((1, 3)) + 0.5).astype(np.uint8)      # а трещина раскрывается от середины
 
 
 def walk(P0, H0, nsteps, DS=0.008):
@@ -610,15 +610,39 @@ def mask(P, F, fl, outer):
     tb = unit(P[eb[ib]] - P[ea[ib]])
     tb = np.where((np.einsum('ij,ij->i', tb, away_dir(mid[ib])) < 0)[:, None], -tb, tb)
     hb = rot(mid[ib], tb, rng.uniform(0.35, 0.85, len(ib)) * rng.choice((-1, 1), len(ib)))
-    P0, H0 = np.concatenate([pj, mid[ib]]), np.concatenate([hj, hb])
+    # длинные трещины через большие плиты: от каждого очага веером, начинаются за зоной дробления внутри главного тела
+    pl, hl, ll = [], [], []
+    for Fc, rmax, n, lmin, lmax in ((A, RMAX, 11, 1.3, 2.4), (E, RMAX2, 8, 0.8, 1.7)):
+        f1 = unit(np.cross(Fc, (0.3, 0.2, 1.0)))
+        f2 = np.cross(Fc, f1)
+        for k in range(n):
+            al = 2 * math.pi * (k + rng.uniform(-0.3, 0.3)) / n
+            tdir = math.cos(al) * f1 + math.sin(al) * f2
+            for rho in np.arange(rmax * 1.2 + 0.08, rmax * 1.2 + 0.7, 0.08):
+                p = math.cos(rho) * Fc + math.sin(rho) * tdir
+                if labels((p * 0.994)[None])[0] < 3:
+                    pl.append(p), hl.append(unit(tdir * math.cos(rho) - Fc * math.sin(rho))), ll.append(rng.uniform(lmin, lmax))
+                    break
+    P0, H0 = np.concatenate([pj, mid[ib], np.array(pl)]), np.concatenate([hj, hb, np.array(hl)])
     t0 = t_of(P0) + 0.08
-    ln0 = 0.06 * (0.8 / 0.06) ** (rng.random(len(P0)) ** 1.6)
-    total = 0
+    ln0 = np.concatenate([0.06 * (0.8 / 0.06) ** (rng.random(len(pj) + len(ib)) ** 1.6), np.array(ll)])
+    total, occ = 0, set()
     for gen in range(3):
         if not len(P0):
             break
         DS = 0.008
         path, cnt = walk(P0, H0, np.maximum(ln0 / DS, 4).astype(np.int64), DS)
+        for i in np.argsort(-cnt):                        # трещина обрывается, упёршись в проведённую раньше (длинные — первыми):
+            c = int(cnt[i])                               # пересечений крестом не бывает
+            if c < 4:
+                continue
+            cl = np.round(path[i, :c + 1] / 0.008).astype(np.int64) + 200
+            ks = cl[:, 0] * 160000 + cl[:, 1] * 400 + cl[:, 2]
+            hit = next((s for s in range(5, c + 1) if int(ks[s]) in occ), None)
+            if hit is not None:
+                c = cnt[i] = hit
+            for dx, dy, dz in ((0, 0, 0), (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
+                occ.update((ks[:c + 1] + dx * 160000 + dy * 400 + dz).tolist())
         nP, nH, nt, nl = [], [], [], []
         for i in np.nonzero(cnt >= 4)[0]:
             c = int(cnt[i])
@@ -626,7 +650,7 @@ def mask(P, F, fl, outer):
             for s in range(c):
                 cv.seg(path[i, s], path[i, s + 1], 1 - 0.9 * min(tl[s], 1.0), 2.4 - 0.9 * s / c - 0.25 * gen)
             total += 1
-            for _ in range(int(c >= 12 and rng.random() < 0.55) + int(c >= 24 and rng.random() < 0.3)):
+            for _ in range(int(c >= 12 and rng.random() < 0.55) + int(c >= 24 and rng.random() < 0.3) + int(rng.poisson(max(c - 40, 0) / 45.0))):
                 s = int(c * rng.uniform(0.25, 0.8))
                 nP.append(path[i, s])
                 nH.append(rot(path[i, s][None], unit(path[i, s + 1] - path[i, s])[None], np.array([rng.uniform(0.4, 0.9) * rng.choice((-1, 1))]))[0])

@@ -84,7 +84,8 @@ def build_forearm(side):
               cyl('_', (0, 0.070, -0.200), (0, 0.076, -0.200), 0.0300, 28, 's_ring'),
               revolve('_', [(0.0, 0.0795), (0.012, 0.0790), (0.022, 0.0775), (0.0272, 0.0760), (0.0272, 0.0755), (0.0, 0.0755)], 28, 'Y',
                       (0, 0, -0.200), 'm_chrome')]
-    return part(P, 'sf_forearm_' + ('L' if side > 0 else 'R'), 'GL' if side > 0 else 'GR')
+    # своя карта на весь атлас: две квадратные карты в одном атласе занимают только его половину
+    return part(P, 'sf_forearm_' + ('L' if side > 0 else 'R'), 'FL' if side > 0 else 'FR')
 
 
 def build_thigh(side):
@@ -174,7 +175,7 @@ def build_hand(kind, side, F):
         if side > 0:
             o.data.flip_normals()
         o.data.update()
-    ob = part(parts, 'sf_hand_%s_%s' % (kind, 'L' if side > 0 else 'R'), 'GF' if kind == 'free' else ('GL' if side > 0 else 'GR'))
+    ob = part(parts, 'sf_hand_%s_%s' % (kind, 'L' if side > 0 else 'R'), ('H' if kind == 'free' else 'G') + ('L' if side > 0 else 'R'))
     joints = [dict(obj=ob.name, c=list(S @ Vector(j['c'])), t=list((S.to_3x3() @ Vector(j['t'])).normalized()), r=j['r'] * GS)
               for j in pg['JOINTS'][j0:]]
     lens = S @ Vector((x0 - 0.0235, 0.047, zc + 0.001))

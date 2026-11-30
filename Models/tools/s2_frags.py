@@ -20,11 +20,12 @@ os.makedirs(EXP, exist_ok=True)
 CLS = {'moon_surf': 1, 'moon_frac': 2}
 defmat('moon_surf', (0.40, 0.39, 0.38, 1), rough=0.92)
 defmat('moon_frac', (0.12, 0.11, 0.105, 1), rough=0.85)
-# имя, наибольший габарит в файле (м), настоящий размер, место в ряду по X, есть ли старая поверхность, плоскостей, подразбиение
+# имя, наибольший габарит в файле (м), настоящий размер, место в ряду по X, есть ли старая поверхность, плоскостей,
+# подразбиение икосферы (в Blender N даёт 20·4^(N−1) треугольников: 6 — 20 480, 7 — 81 920)
 FRAGS = [('moon_frag_huge_1', 5.0, '140 км', -13.0, True, 16, 6), ('moon_frag_huge_2', 3.6, '95 км', -6.0, True, 15, 6),
-         ('moon_frag_huge_3', 2.6, '60 км', -1.0, True, 14, 6), ('moon_frag_mid_1', 1.7, '2,2 км', 3.0, False, 20, 5),
-         ('moon_frag_mid_2', 1.3, '900 м', 6.0, False, 19, 5), ('moon_frag_mid_3', 1.0, '350 м', 8.6, False, 18, 5),
-         ('moon_frag_small_1', 0.8, '120 м', 10.8, False, 17, 5), ('moon_frag_small_2', 0.6, '30 м', 12.6, False, 16, 5)]
+         ('moon_frag_huge_3', 2.6, '60 км', -1.0, True, 14, 6), ('moon_frag_mid_1', 1.7, '2,2 км', 3.0, False, 20, 6),
+         ('moon_frag_mid_2', 1.3, '900 м', 6.0, False, 19, 6), ('moon_frag_mid_3', 1.0, '350 м', 8.6, False, 18, 6),
+         ('moon_frag_small_1', 0.8, '120 м', 10.8, False, 17, 6), ('moon_frag_small_2', 0.6, '30 м', 12.6, False, 16, 6)]
 
 
 def vn(p, freq, seed, octaves=3):
@@ -75,6 +76,7 @@ def frag2(name, size, seed, n_planes=16, surf=True, sub=5, aspect=(1.0, 0.85, 0.
     bm = bmesh.new()
     bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1.0)
     bm.verts.ensure_lookup_table()
+    bm.verts.index_update()
     U = np.array([v.co[:] for v in bm.verts])
     U /= np.linalg.norm(U, axis=1, keepdims=True)
     C = U @ Nn.T
@@ -110,6 +112,9 @@ def frag2(name, size, seed, n_planes=16, surf=True, sub=5, aspect=(1.0, 0.85, 0.
     p = (p - (p.max(0) + p.min(0)) / 2) * k
     for v, co in zip(bm.verts, p):
         v.co = co
+    rim = [v for v in bm.verts if edge[v.index] > 0.3]    # рёбра между гранями: без сглаживания вдоль них идёт «пила» треугольников
+    for _ in range(3):
+        bmesh.ops.smooth_vert(bm, verts=rim, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
     for f in bm.faces:
         f.material_index = 0 if sum(1 for v in f.verts if old[v.index]) >= 2 else 1
     ob = bm_obj(bm, name, ['moon_surf', 'moon_frac'], None)
@@ -126,12 +131,12 @@ def cube_uv(ob, size, atlas, faces=(0, 1, 2, 3, 4, 5), cols=3, keep_only=False):
     (0…5: +X, −X, +Y, −Y, +Z, −Z); keep_only — удалить грани остальных клеток (осколок, разделённый на два атласа)."""
     me = ob.data
     n = len(me.polygons)
-    co = np.zeros(len(me.vertices) * 3)
+    co = np.zeros(len(me.vertices) * 3, np.float32)
     me.vertices.foreach_get('co', co)
-    co = co.reshape(-1, 3)
-    lv = np.zeros(len(me.loops), np.int64)
+    co = co.reshape(-1, 3).astype(np.float64)
+    lv = np.zeros(len(me.loops), np.int32)
     me.loops.foreach_get('vertex_index', lv)
-    tri = lv.reshape(n, 3)
+    tri = lv.reshape(n, 3).astype(np.int64)
     dc = co[tri].mean(1)
     ax = np.abs(dc).argmax(1)
     fid = ax * 2 + (dc[np.arange(n), ax] < 0)
@@ -158,7 +163,7 @@ def cube_uv(ob, size, atlas, faces=(0, 1, 2, 3, 4, 5), cols=3, keep_only=False):
     col, row = slot[fid] % cols, slot[fid] // cols
     u = (col[:, None] + m + (a * 0.5 + 0.5) * (1 - 2 * m)) * cell
     v = (row[:, None] + m + (b * 0.5 + 0.5) * (1 - 2 * m)) * cell
-    me.uv_layers.active.data.foreach_set('uv', np.stack([u, v], -1).reshape(-1))
+    me.uv_layers.active.data.foreach_set('uv', np.stack([u, v], -1).reshape(-1).astype(np.float32))
     rows = (len(faces) + cols - 1) // cols
     set_chart(ob, 'mech', cols * cell, rows * cell, atlas)
 
@@ -166,7 +171,7 @@ def cube_uv(ob, size, atlas, faces=(0, 1, 2, 3, 4, 5), cols=3, keep_only=False):
 def smooth_normals(ob):
     """Гладкие нормали по вершинам, закреплённые в сетке: шов между половинами осколка после объединения не виден."""
     me = ob.data
-    nr = np.zeros(len(me.vertices) * 3)
+    nr = np.zeros(len(me.vertices) * 3, np.float32)
     me.vertices.foreach_get('normal', nr)
     me.normals_split_custom_set_from_vertices(nr.reshape(-1, 3).tolist())
 
@@ -193,10 +198,10 @@ if __name__ == '__main__':
                    specials={}, moving={}, origin='осколки стоят в ряд вдоль X; опорная точка каждого — его центр',
                    export_pose='размеры в файле условные (0,6–5 м), масштаб задаёт сцена; настоящие размеры — в real_size',
                    notes=['Огромные осколки: грань +Z — старая поверхность Луны (кратеры), остальное — свежий тёмный излом.',
-                          'Сетки плотные (огромные — по 82 тыс. треугольников, глыбы — по 20 тыс.): для роя в сцене нужны уровни детализации (LOD) при импорте.'],
+                          'Сетки плотные (по 20 тыс. треугольников на осколок): для роя в сцене нужны уровни детализации (LOD) при импорте.'],
                    extra=dict(real_size={n: f['real'] for n, f in FR.items()}, axes='оси Blender (Z вверх). В glb оси пересчитаны экспортёром в Y вверх'))
     else:
-        ob, info = frag2('moon_frag_hero', 40.0, 77, n_planes=26, surf=False, sub=6, aspect=(1.0, 0.78, 0.66))
+        ob, info = frag2('moon_frag_hero', 40.0, 77, n_planes=26, surf=False, sub=7, aspect=(1.0, 0.78, 0.66))
         smooth_normals(ob)
         ob2 = ob.copy()
         ob2.data = ob.data.copy()

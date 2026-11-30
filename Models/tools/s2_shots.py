@@ -62,7 +62,7 @@ def space(root_M=Matrix.Identity(4), sun_k=5.0, earth_k=1.3):
     bm.free()
     for p in me.polygons:
         p.use_smooth = True
-    me.materials.append(emis_mat('earth_x', (0.05, 0.19, 0.52), earth_k, True))
+    me.materials.append(emis_mat('earth_x', (0.16, 0.28, 0.52), earth_k, True))      # Земля с облаками светит почти белым, а не синим
     eo = bpy.data.objects.new('earth', me)
     sc.collection.objects.link(eo)
     eo.location = root_M @ Vector((0, -300, 0))
@@ -140,7 +140,7 @@ todo = globals().get('LIVE_VIEWS')
 
 if ID == 'suit_fp':
     MAN = json.load(open(os.path.join(ROOT, 'export', ID, 'manifest.json'), encoding='utf-8'))
-    space()
+    space(sun_k=3.0, earth_k=2.6)                         # Солнце слабее, отсвет Земли сильнее: иначе белая ткань выгорает, а тени чёрные
     me = bpy.data.meshes.new('rail')
     import bmesh
     bm = bmesh.new()
@@ -170,7 +170,9 @@ if ID == 'suit_fp':
     VIEWS = {
         'fp_fwd': ('p1', lambda: fp(0)), 'fp_down40': ('p1b', lambda: fp(-40)), 'fp_right40': ('p1', lambda: fp(-16, 40)),
         'fp_left': ('p1', lambda: fp(-24, -26, 60)), 'fp_up40': ('p1', lambda: fp(40)), 'fp_free': ('p3', lambda: fp(-22)),
-        'ext_glove': ('p1', lambda: ext((0.36, -0.36, -0.04), (0.22, -0.56, -0.215), 42)),
+        'ext_glove': ('p1', lambda: ext((-0.44, -0.33, 0.03), (-0.23, -0.56, -0.215), 40)),       # правая перчатка сбоку-сверху (на Солнце)
+        'ext_fingers': ('p1', lambda: ext((-0.08, -0.93, -0.30), (-0.23, -0.56, -0.235), 40)),    # пальцы на поручне спереди (свет Земли)
+        'fp_hands': ('p1', lambda: fp(-27, 0, 62)),                                              # предплечья и перчатки крупно
         'ext_chest': ('p3', lambda: ext((0.10, -0.52, -0.08), (0.0, -0.14, -0.40), 46)),
         'fp_chest': ('p3', lambda: fp(-66, 0, 60)),
     }
@@ -185,7 +187,7 @@ if ID == 'mayak_relay':
         'ext_block': lambda: ext((1.75, 1.55, 6.95), (0.30, 0.0, 5.80), 40),
         'ext_rail': lambda: ext((0.95, 0.30, 6.62), (0.62, -0.13, 6.16), 40),
         'ext_back': lambda: ext((-1.35, -1.5, 6.45), (-0.05, 0.0, 5.72), 40),
-        'ext_door': lambda: ext((-1.25, 0.75, 6.75), (-0.33, 0.0, 6.12), 40),
+        'ext_door': lambda: ext((0.75, 0.95, 6.75), (-0.36, 0.0, 6.20), 40),      # со стороны +X: внутренняя сторона крышки с памяткой
     }
     JOBS += [(v, None, VIEWS[v]) for v in (todo or VIEWS)]
 if ID == 'mayak_station':

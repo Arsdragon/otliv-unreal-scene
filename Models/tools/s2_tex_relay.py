@@ -119,7 +119,7 @@ def paint_relay(g):
             edge = sstep(0.0007, 0.0002, np.abs(rrect_sdf(ll[:, 0], ll[:, 1], R['mod'][0] - 0.006, R['mod'][1] - 0.006, 0.006)))
             base[m] += (INK - base[m]) * (edge * pl[m] * 0.85)[:, None]
             put_text(g, base, o, tid, (0.030, -0.080, 0.0042), UW, VW, 0.024, INK, pl)          # левее невыпадающего винта (0,068; −0,091)
-            put_text(g, base, o, tname, (0.0, -0.012, 0.0042), UW, VW, 0.0125, INK, pl)
+            put_text(g, base, o, tname, (0.0, -0.012, 0.0042), UW, VW, cap_h(tname, 0.0118), INK, pl)
             put_text(g, base, o, tnum, (0.0, 0.010, 0.0042), UW, VW, 0.0068, INK, pl, k=0.85)
             put_text(g, base, o, 'РАБОТА', (0.062, 0.066, 0.0042), UW, VW, 0.0046, INK, pl, k=0.85)
             put_text(g, base, o, 'КОНТР', (0.034, 0.066, 0.0042), UW, VW, 0.0046, INK, pl, k=0.85)
@@ -143,9 +143,9 @@ def paint_relay(g):
         steps = ('1  СНЯТЬ ПИТАНИЕ: РАЗЪЁМ Х1', '2  ОТВЕРНУТЬ ДВА ВИНТА МОДУЛЯ', '3  ВЫНУТЬ МОДУЛЬ ЗА РУЧКУ', '4  НОВЫЙ МОДУЛЬ — ДО УПОРА',
                  '5  ЗАТЯНУТЬ ВИНТЫ, ПОДАТЬ ПИТАНИЕ')
         put_text(g, base, o, 'ПОРЯДОК ЗАМЕНЫ МОДУЛЯ', (0.452, 0.0, zc), u, v, fit_h('ПОРЯДОК ЗАМЕНЫ МОДУЛЯ', 0.014, 0.29), INK, lab)
-        hs = min(fit_h(t, 0.011, 0.29) for t in steps)                        # одна высота на все строки
+        hs = min(fit_h(t, 0.011, 0.29) for t in steps) * 0.86                 # одна высота букв на все строки
         for k, t in enumerate(steps):
-            put_text(g, base, o, t, (0.410 - 0.034 * k, -0.148, zc), u, v, hs, INK, lab, 'l', 0.9)
+            put_text(g, base, o, t, (0.410 - 0.034 * k, -0.148, zc), u, v, cap_h(t, hs), INK, lab, 'l', 0.9)
         idx = np.nonzero(lab > 0)[0]
         ln = (np.abs(lp[idx, 0] - 0.435) < 0.0007) & (np.abs(lp[idx, 1]) < 0.148)
         base[idx[ln]] = INK
@@ -161,6 +161,11 @@ def fit_h(text, h, wmax):
     """Высота строки не больше h — такая, чтобы надпись уместилась в ширину wmax (метры)."""
     img = text_img(text)
     return min(h, wmax * img.shape[0] / img.shape[1])
+
+
+def cap_h(text, h):
+    """Высота строки, при которой прописные буквы имеют высоту h: строки с Й и Ё выше обычных, и без поправки их буквы мельче."""
+    return h * text_img(text).shape[0] / text_img('Н').shape[0]
 
 
 def wn_local(g, name, d):

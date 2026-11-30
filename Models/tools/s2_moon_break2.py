@@ -31,20 +31,21 @@ def set_look(preview):
         out[name] = m
         if not preview:
             continue
-        b.inputs['Emission Color'].default_value = (1.0, 0.30, 0.06, 1)
+        b.inputs['Emission Color'].default_value = (1.0, 0.24, 0.04, 1)
         if name == 'moon_surf':
             t = nt.nodes.new('ShaderNodeTexImage')
             t.image = bpy.data.images.load(os.path.join(EXP, MASK), check_existing=True)
             t.image.colorspace_settings.name = 'Non-Color'
-            on = nt.nodes.new('ShaderNodeMath')           # есть трещина — маска > 0
-            on.operation = 'GREATER_THAN'
-            on.inputs[1].default_value = 0.02
+            on = nt.nodes.new('ShaderNodeMath')           # есть трещина: маска × 5 с отсечкой — мягкий край линии
+            on.operation = 'MULTIPLY'
+            on.use_clamp = True
+            on.inputs[1].default_value = 5.0
             mx = nt.nodes.new('ShaderNodeMixRGB')
             mx.inputs['Color1'].default_value = (*col, 1)
-            mx.inputs['Color2'].default_value = (0.015, 0.012, 0.010, 1)
-            glow = nt.nodes.new('ShaderNodeMath')
+            mx.inputs['Color2'].default_value = (0.012, 0.010, 0.009, 1)
+            glow = nt.nodes.new('ShaderNodeMath')         # трещина тёмная; отсвет едва заметный
             glow.operation = 'MULTIPLY'
-            glow.inputs[1].default_value = 0.25
+            glow.inputs[1].default_value = 0.035
             nt.links.new(t.outputs['Color'], on.inputs[0])
             nt.links.new(on.outputs[0], mx.inputs['Fac'])
             nt.links.new(mx.outputs['Color'], b.inputs['Base Color'])
@@ -54,11 +55,11 @@ def set_look(preview):
             g = nt.nodes.new('ShaderNodeNewGeometry')
             ln = nt.nodes.new('ShaderNodeVectorMath')
             ln.operation = 'LENGTH'
-            mr = nt.nodes.new('ShaderNodeMapRange')       # глубина: у поверхности жара нет, к центру — до 1,2
-            mr.inputs['From Min'].default_value = MR * 0.88
-            mr.inputs['From Max'].default_value = MR * 0.25
+            mr = nt.nodes.new('ShaderNodeMapRange')       # глубина: до 0,78 R от центра жара нет, глубже — тусклый, до 0,4
+            mr.inputs['From Min'].default_value = MR * 0.78
+            mr.inputs['From Max'].default_value = MR * 0.15
             mr.inputs['To Min'].default_value = 0.0
-            mr.inputs['To Max'].default_value = 1.2
+            mr.inputs['To Max'].default_value = 0.4
             nt.links.new(g.outputs['Position'], ln.inputs[0])
             nt.links.new(ln.outputs['Value'], mr.inputs['Value'])
             nt.links.new(mr.outputs['Result'], b.inputs['Emission Strength'])

@@ -191,6 +191,13 @@ if __name__ == '__main__':
     objs = [o for o in bpy.data.collections[ID].all_objects if o.type == 'MESH']
     root = bpy.data.objects[ID]
     assign(objs, build_materials(cfg))
+    for o in objs:                                                # один слой развёртки с одним именем: иначе при объединении
+        uvl = o.data.uv_layers                                    # развёртка присоединённой детали обнуляется («UVКарта» и «UVMap»)
+        if uvl:
+            keep = uvl.active.name
+            for nm in [l.name for l in uvl if l.name != keep]:
+                uvl.remove(uvl[nm])
+            uvl[0].name = 'UVMap'
     for tgt, srcs in cfg.get('join', {}).items():                 # детали, разделённые только ради плотности текстуры
         t = bpy.data.objects[tgt]
         ss = [bpy.data.objects[n] for n in srcs if n in bpy.data.objects]

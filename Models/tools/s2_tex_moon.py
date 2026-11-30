@@ -58,7 +58,11 @@ def paint_frags(g):
         col *= (1 - 0.22 * ledge)[:, None]
         rgh = 0.80 + 0.14 * (n3 - 0.5) - 0.38 * glint
         hgt = sz * (0.010 * (n2 - 0.5) + 0.004 * (n3 - 0.5) + 0.0012 * (n4 - 0.5) - 0.004 * crack)
-        s = surf[m]
+        # старая поверхность — не по треугольникам (их граница идёт «пилой»), а по точке: грань +Z у своей плоскости, нормаль вверх
+        sw = np.zeros(len(q), np.float32)
+        if fi.get('top_z') is not None:
+            sw = (sstep(0.45, 0.68, g['wn'][m][:, 2]) * sstep(0.10, 0.04, (fi['top_z'] - g['lp'][m][:, 2]) / sz)).astype(np.float32)
+        s = sw > 0.02
         if s.any():                                       # --- старая поверхность (только огромные осколки, грань +Z)
             cs = np.array((0.36, 0.355, 0.345), np.float32) * ((0.80 + 0.40 * vnoise(qs, 2.2, 51, 3)) * (1 - 0.28 * sstep(0.55, 0.72, vnoise(qs, 1.3, 52, 2))))[:, None]
             hc, fr = np.zeros(len(q), np.float32), np.zeros(len(q), np.float32)
@@ -67,13 +71,12 @@ def paint_frags(g):
                 hc += a_
                 fr = np.maximum(fr, b_ * (cell / 0.11) ** 0.3)
             cs *= (1 + 0.22 * fr)[:, None]                                                        # свежие выбросы светлее
-            col = np.where(s[:, None], cs, col)
-            rgh = np.where(s, 0.93 + 0.05 * (n3 - 0.5), rgh)
-            hgt = np.where(s, sz * (hc + 0.0012 * (n3 - 0.5) + 0.0005 * (n4 - 0.5)), hgt)
-            if fi.get('top_z') is not None:               # под поверхностью на изломе — светлая полоса раздробленной породы
-                dz = (fi['top_z'] - g['lp'][m][:, 2]) / sz
-                reg = (~s) * sstep(0.07, 0.01, dz) * (0.55 + 0.45 * n2)
-                col += (np.array((0.30, 0.29, 0.28), np.float32) - col) * (0.6 * reg)[:, None]
+            dz = (fi['top_z'] - g['lp'][m][:, 2]) / sz       # под поверхностью на изломе — светлая полоса раздробленной породы
+            reg = sstep(0.07, 0.01, dz) * (0.55 + 0.45 * n2)
+            col += (np.array((0.30, 0.29, 0.28), np.float32) - col) * (0.6 * reg)[:, None]
+            col = col * (1 - sw)[:, None] + cs * sw[:, None]
+            rgh = rgh * (1 - sw) + (0.93 + 0.05 * (n3 - 0.5)) * sw
+            hgt = hgt * (1 - sw) + sz * (hc + 0.0012 * (n3 - 0.5) + 0.0005 * (n4 - 0.5)) * sw
         base[m], rough[m], H[m] = col, rgh, hgt
     occ = np.clip((0.9 - ao) / 0.6, 0, 1)
     base *= ((1 - 0.35 * occ) * (0.8 + 0.2 * ao))[:, None]

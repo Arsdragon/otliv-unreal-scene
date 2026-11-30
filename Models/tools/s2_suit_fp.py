@@ -182,10 +182,11 @@ for nm in P1:
     MOVING[nm] = dict(axis='свободно (шарнир в опорной точке)', note='положение в каждой позе — manifest.poses')
 cfg = dict(
     title='Скафандр «Янтарь-4» от первого лица', main='suit_body',
-    sets={'A': ('suit_body', 'T_SuitBody'), 'B': ('suit_legs', 'T_SuitLegs'), 'GL': ('suit_arm_L', 'T_SuitArmL'), 'GR': ('suit_arm_R', 'T_SuitArmR'), 'GF': ('suit_hands_free', 'T_SuitHandsFree'),
-          'C': ('suit_chest', 'T_SuitChest'), 'H': ('suit_helmet', 'T_SuitHelmet')},
-    set_notes={'A': 'торс и плечи', 'B': 'бёдра и голени с ботинками', 'GL': 'левое предплечье и левая кисть в хвате (крупный план первого кадра)',
-               'GR': 'правое предплечье и правая кисть в хвате', 'GF': 'свободные кисти, левая и правая',
+    sets={'A': ('suit_body', 'T_SuitBody'), 'B': ('suit_legs', 'T_SuitLegs'), 'FL': ('suit_forearm_L', 'T_SuitForearmL'), 'FR': ('suit_forearm_R', 'T_SuitForearmR'),
+          'GL': ('suit_glove_L', 'T_SuitGloveL'), 'GR': ('suit_glove_R', 'T_SuitGloveR'), 'HL': ('suit_glove_free_L', 'T_SuitGloveFreeL'),
+          'HR': ('suit_glove_free_R', 'T_SuitGloveFreeR'), 'C': ('suit_chest', 'T_SuitChest'), 'H': ('suit_helmet', 'T_SuitHelmet')},
+    set_notes={'A': 'торс и плечи', 'B': 'бёдра и голени с ботинками', 'FL': 'левое предплечье с планшетом (крупный план первого кадра)', 'FR': 'правое предплечье',
+               'GL': 'левая кисть в хвате (крупный план первого кадра)', 'GR': 'правая кисть в хвате', 'HL': 'левая свободная кисть', 'HR': 'правая свободная кисть',
                'C': 'грудной блок с пультом, катушка фала, карабин', 'H': 'шлем изнутри и рамка светофильтра'},
     join={'sf_helmet': ['sf_helmet_back'], 'sf_chest': ['sf_chest_panel']},
     specials={'visor_glass': dict(base=(0.85, 0.92, 1.0), alpha=0.05, rough=0.02),

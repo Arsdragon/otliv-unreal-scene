@@ -50,6 +50,9 @@ def put_text(g, base, obj, text, c, u, v, h, col=PAINT, only=None, align='c', k=
     base[m] += (np.array(col, np.float32) - base[m]) * (np.clip(cv, 0, 1) * k)[:, None]
 
 
+ARM_ATL = ('FL', 'FR', 'GL', 'GR', 'HL', 'HR', 'GF')      # предплечья и кисти: у каждой детали свой атлас
+
+
 def paint_suit(g):
     base, rough, metal = palette(g, S2_PAL)
     H = np.zeros(len(base), np.float32)
@@ -100,7 +103,7 @@ def paint_suit(g):
         dn = np.array([local_dir(g, n, (0, 0, -1)) for n in g['names']], np.float32)[g['obj']]
         tread = sole & ((wn * dn).sum(1) > 0.6)
         H -= tread * (np.sin(y * 2 * np.pi / 0.022) > 0.2) * 0.0022
-    if ATL in ('GL', 'GR', 'GF'):
+    if ATL in ARM_ATL:
         paint_suit_arms(g, base, rough, metal, H, q, nf, nm, ao)
     if ATL == 'C':
         paint_suit_chest(g, base, rough, metal, H, q, nf, nm)
@@ -109,7 +112,7 @@ def paint_suit(g):
     # --- носка: потемнение в складках и стыках, пятна на ткани
     occ = np.clip((0.85 - ao) / 0.5, 0, 1)
     base += (np.array((0.44, 0.42, 0.39), np.float32) - base) * (0.30 * occ * fab)[:, None]
-    smudge = fab * sstep(0.56, 0.82, vnoise(q, 48, 17, 3)) * (0.10 if ATL in ('GL', 'GR', 'GF') else 0.05)
+    smudge = fab * sstep(0.56, 0.82, vnoise(q, 48, 17, 3)) * (0.10 if ATL in ARM_ATL else 0.05)
     base += (np.array((0.50, 0.48, 0.45), np.float32) - base) * smudge[:, None]
     base *= (0.84 + 0.16 * ao)[:, None]
     write_maps(g, PREFIX, base, np.clip(rough, 0.04, 1), np.clip(metal, 0, 1), H, ao)

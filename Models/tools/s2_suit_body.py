@@ -106,7 +106,12 @@ def build_helmet():
     H += [tube('_', [m0, m0.lerp(m1, 0.5) + Vector((0.01, 0.01, -0.02)), m1], 0.0035, 's_metal'), ball('_', m1, 0.013, 's_foam', 14),
           box('_', (0.020, 0.020, 0.016), m0, bevel=0.004, mat_name='s_helm')]
     helm = part(H, 'sf_helmet', 'H')
-    back = part([shell((1.5, 2.0, 2.7), '_', 0.3)], 'sf_helmet_back', 'H', dens=0.3)
+    # затылок: кольца оболочки не смыкаются строго сзади — оставалась вертикальная щель, через которую Солнце (оно за спиной)
+    # светило внутрь шлема на стекло. Закрываем её сферической крышкой чуть снаружи оболочки.
+    RB = RH + 0.004
+    cap = revolve('_', [(0.0, RB)] + [(RB * math.sin(math.radians(t)), RB * math.cos(math.radians(t))) for t in range(10, 81, 10)],
+                  28, 'Y', tuple(CH), 's_helm', cap=False)
+    back = part([shell((1.5, 2.0, 2.7), '_', 0.3), cap], 'sf_helmet_back', 'H', dens=0.3)
     # --- светофильтр: ось вращения — X через центр шлема; стекло фильтра — слот visor_filter, рамка — в атласе шлема
     RF = RH + 0.010
     rings = []
