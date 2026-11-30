@@ -61,9 +61,9 @@ def paint_relay(g):
         hx = R['bw'] / 2 + 0.0005
         side = (cls_mask(g, 'r_paint') & obj_mask(g, o)).astype(np.float32)
         put_text(g, base, o, 'БР-2', (hx, 0.0, z1 - 0.115), (0, 1, 0), (0, 0, 1), 0.085, INK, side, k=0.92)
-        put_text(g, base, o, 'БЛОК РЕТРАНСЛЯТОРА · СТАНЦИЯ «МАЯК»', (hx, 0.0, z1 - 0.215), (0, 1, 0), (0, 0, 1), 0.016, INK, side, k=0.9)
-        # полоса верхней грани между комингсом (y = −0,222) и уголком каркаса (y = −0,285): строка вдоль X помещается только здесь
-        put_text(g, base, o, 'ЗОНА РАБОТЫ · ФАЛ НА КОЛЬЦО', (0.0, -0.255, z1 + 0.0005), UW, VW, 0.011, np.array((0.72, 0.36, 0.05), np.float32), side, k=0.9)
+        # атлас корпуса редкий (≈ 600 пикс/м): надписи крупные, в две строки
+        put_text(g, base, o, 'БЛОК РЕТРАНСЛЯТОРА', (hx, 0.0, z1 - 0.200), (0, 1, 0), (0, 0, 1), fit_h('БЛОК РЕТРАНСЛЯТОРА', 0.026, 0.50), INK, side, k=0.9)
+        put_text(g, base, o, 'СТАНЦИЯ «МАЯК»', (hx, 0.0, z1 - 0.240), (0, 1, 0), (0, 0, 1), fit_h('СТАНЦИЯ «МАЯК»', 0.026, 0.50), INK, side, k=0.9)
     if ATL == 'R':
         o = 'rb_rails'
         rl = cls_mask(g, 'r_rail').astype(np.float32)
@@ -86,26 +86,31 @@ def paint_relay(g):
         zf = z1 - R['bay'][2]
         bd = R['bay'][1] / 2
         ys = 0.085
-        strip = (cls_mask(g, 'r_metal') & obj_mask(g, bay)).astype(np.float32)
+        lb = 'rb_bay_labels'                                                  # планка разъёмов и таблички — карта высокой плотности
+        strip = (cls_mask(g, 'r_metal') & obj_mask(g, lb)).astype(np.float32)
         conn = (cls_mask(g, 'r_conn') & obj_mask(g, bay)).astype(np.float32)
+        # полоса верхней кромки между комингсом (y = −0,222) и уголком каркаса (y = −0,285): строка вдоль X помещается только здесь
+        put_text(g, base, 'rb_top', 'ЗОНА РАБОТЫ · ФАЛ НА КОЛЬЦО', (0.0, -0.255, z1 + 0.0005), UW, VW, 0.014, np.array((0.72, 0.36, 0.05), np.float32),
+                 obj_mask(g, 'rb_top').astype(np.float32), k=0.9)
         for k in range(6):
             xk = -0.25 + 0.1 * k
-            put_text(g, base, bay, 'Х%d' % (6 - k), (xk, ys - 0.0225, zf + 0.0245), UW, VW, 0.0065, INK, strip, k=0.9)
+            put_text(g, base, lb, 'Х%d' % (6 - k), (xk, ys - 0.0225, zf + 0.0245), UW, VW, 0.0065, INK, strip, k=0.9)
             near = conn * (np.hypot(x - xk, y - ys) < 0.019) * (np.hypot(x - xk, y - ys) > 0.0155)
             H += near * np.sin(np.arctan2(y - ys, x - xk) * 44) * 0.00016                     # накатка гаек разъёмов
-        lab = (cls_mask(g, 'r_label') & obj_mask(g, bay)).astype(np.float32)
+        lab = (cls_mask(g, 'r_label') & obj_mask(g, lb)).astype(np.float32)
         yw = bd - 0.0024                                                      # таблички на стенке +Y: верх строки — вниз, к дну ниши
         ud, vd = (-1, 0, 0), (0, 0, -1)                                       # (так строка не перевёрнута для взгляда с eye_work)
-        put_text(g, base, bay, 'БЛОК РЕТРАНСЛЯТОРА БР-2', (-0.19, yw, z1 - 0.036), ud, vd, 0.0095, INK, lab)
-        put_text(g, base, bay, 'ЗАВ. № 0417 · 27 В · 18 А', (-0.19, yw, z1 - 0.017), ud, vd, 0.0072, INK, lab)
-        amb = (cls_mask(g, 'r_amber') & obj_mask(g, bay)).astype(np.float32)
-        put_text(g, base, bay, '27 В', (0.24, yw, z1 - 0.030), ud, vd, 0.011, INK, amb)
+        put_text(g, base, lb, 'БЛОК РЕТРАНСЛЯТОРА БР-2', (-0.19, yw, z1 - 0.036), ud, vd, 0.0095, INK, lab)
+        put_text(g, base, lb, 'ЗАВ. № 0417 · 27 В · 18 А', (-0.19, yw, z1 - 0.017), ud, vd, 0.0072, INK, lab)
+        amb = (cls_mask(g, 'r_amber') & obj_mask(g, lb)).astype(np.float32)
+        put_text(g, base, lb, '27 В', (0.24, yw, z1 - 0.030), ud, vd, 0.011, INK, amb)
         cab = cls_mask(g, 'r_cable').astype(np.float32)
         H += cab * (nf - 0.5) * 0.00005
         base += (cab * (np.sin((x * 0.3 + y + z) * 2 * np.pi / 0.09) > 0.985) * 0.5)[:, None]   # маркировка кабелей
-        mx, my = R['mod_x'], R['mod_y']
+    if ATL == 'N':
+        rough += cls_mask(g, 'r_module') * (nm - 0.5) * 0.1
         for k, (tid, tname, tnum) in enumerate(MOD_TXT):
-            o = 'rb_module_A%d' % (k + 1)
+            o = 'rb_module_A%d_face' % (k + 1)                # лицевая плита — отдельная карта высокой плотности
             if o not in g['names']:
                 continue
             m = obj_mask(g, o)
@@ -123,8 +128,6 @@ def paint_relay(g):
             dx, dy = ll[:, 0] + 0.068, ll[:, 1] + 0.084                       # стрелка-треугольник остриём к −Y (знака ▲ в шрифте нет)
             tri = (np.abs(dy) < 0.003) & (np.abs(dx) < 0.6 * (dy + 0.003))
             base[m] += (amber - base[m]) * (tri * pl[m] * 0.9)[:, None]
-            fin = (m & cls_mask(g, 'r_module')).astype(np.float32)
-            rough += fin * (nm - 0.5) * 0.1
     if ATL == 'D':
         o = 'rb_door'
         dr = (cls_mask(g, 'r_door')).astype(np.float32)

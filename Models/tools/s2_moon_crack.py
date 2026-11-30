@@ -36,8 +36,10 @@ SEED = int(sys.argv[2]) if len(sys.argv) > 2 else 2911
 Q = {'draft': dict(smin=0.020, grid=104, W=2048), 'final': dict(smin=0.009, grid=176, W=4096)}[MODE]
 R_KM = 1737.4
 FOCUS = (12.0, 8.0)                      # очаг: долгота, широта (градусы); +X — центр стороны, обращённой к Земле
-TILT, AX_AZ = 20.0, 205.0                # наклон оси тройного стыка от направления «в центр» и азимут наклона
-B = np.array((75.0, 170.0, 335.0))       # главные разломы: углы полуплоскостей вокруг оси (объёмы тел ≈ 44 / 32 / 24 %)
+TILT, AX_AZ = 14.0, 205.0                # наклон оси тройного стыка от направления «в центр» и азимут наклона:
+                                         # ось выходит на обратной стороне в 152° от очага — там второй, слабый очаг
+B = np.array((55.0, 160.0, 330.0))       # главные разломы: углы полуплоскостей вокруг оси (объёмы тел ≈ 44 / 32 / 24 %)
+N_SECT2 = 5                              # радиальные трещины второго очага (вместе с тремя главными)
 TWIST = 14.0                             # закрутка разломов вдоль оси, градусы
 N_SECT = 8                               # радиальные трещины зоны дробления (вместе с тремя главными)
 N_LENS, N_ISLE = 13, 3                   # линзы вдоль разломов (из них острова на ветвях)
@@ -116,7 +118,40 @@ INNER_ID = np.zeros(NS, np.int64)
 for i in range(1, NS):
     INNER_ID[i] = INNER_ID[i - 1] + (rng.random() > 0.35) # соседние сколы местами слиты
 RMAX = float(ROUT.max())
+# --- второй, слабый очаг: там, где ось стыка выходит на обратную сторону (приливное растяжение симметрично).
+# Три главных разлома сходятся и здесь; вокруг — клинья поменьше и мелкие сколы, пробки нет.
+E = unit(A + 2 * math.cos(_ti) * AX)
+SB2 = list(B)
+for _ in range(600):
+    c = rng.uniform(0, 360)
+    if len(SB2) < N_SECT2 and min(abs((c - b + 180) % 360 - 180) for b in SB2) > 30:
+        SB2.append(c)
+SB2 = np.sort(np.array(SB2))
+NS2 = len(SB2)
+SW2 = (np.roll(SB2, -1) - SB2) % 360.0
+_tw2 = TWIST * math.sin(1.9 * 2 * math.cos(_ti) + 0.7)
+MS2 = _ad(SB2 + SW2 / 2 - _tw2 + rng.uniform(-25, 25, NS2))
+M12 = _ad(SB2 + SW2 / 2 - _tw2 + rng.uniform(-30, 30, NS2))
+R12 = rng.uniform(0.04, 0.10, NS2)
+HAS2 = rng.random(NS2) > 0.2
+HAS2[np.argsort(rng.random(NS2))[:3]] = True
+ROUT2 = np.where(HAS2, 0.13 + 0.20 * rng.random(NS2) ** 1.5, R12)
+DM2 = 0.03 + 0.38 * ROUT2
+RMAX2 = float(ROUT2.max())
 LENS = []
+
+
+def t_of(p):
+    """Время появления трещины в точке поверхности, 0…0,6: фронт идёт от главного очага и, с задержкой, от второго."""
+    pf, pe = np.arccos(np.clip(p @ A, -1, 1)), np.arccos(np.clip(p @ E, -1, 1))
+    return np.minimum(0.50 * (pf / math.pi) ** 0.85, 0.10 + 0.55 * (pe / math.pi) ** 0.85)
+
+
+def away_dir(p):
+    """Касательное направление «от ближайшего по времени очага» — туда растут трещины."""
+    pf, pe = np.arccos(np.clip(p @ A, -1, 1)), np.arccos(np.clip(p @ E, -1, 1))
+    c = np.where((0.50 * (pf / math.pi) ** 0.85 <= 0.10 + 0.55 * (pe / math.pi) ** 0.85)[:, None], A, E)
+    return unit(p * np.einsum('ij,ij->i', p, c)[:, None] - c)
 
 
 def warp(p):
@@ -166,6 +201,22 @@ def _labels(p):
         zl[inner] = 11 + INNER_ID[idx[inner]]
         zl[plug] = 10
         lab[zone] = zl
+    qe = pw - E
+    rE = np.linalg.norm(qe, axis=1)
+    zone = rE < RMAX2 * 2.4
+    if zone.any():                                        # второй очаг: то же, но слабее
+        idx = (np.searchsorted(SB2, th[zone], 'right') - 1) % NS2
+        r, d, nz = rE[zone], dep[zone] * (1 + 0.3 * n1[zone]), n3[zone]
+        pz = qe[zone] - (qe[zone] @ AX)[:, None] * AX
+        ro = ROUT2[idx] * (1 + 0.15 * n1[zone])
+        ch = np.einsum('ij,ij->i', pz, MS2[idx])
+        bowl = HAS2[idx] & (ch < ro) & (r < 2.0 * ro) & (d < DM2[idx] * (1 - 0.6 * np.clip(ch / ro, 0, 1) ** 2))
+        r1 = R12[idx] * (1 + 0.3 * nz)
+        inner = (np.einsum('ij,ij->i', pz, M12[idx]) < r1) & (r < 1.7 * r1) & (d < 0.012 + 0.5 * R12[idx])
+        zl = lab[zone]
+        zl[bowl] = 60 + idx[bowl]
+        zl[inner] = 50 + idx[inner]
+        lab[zone] = zl
     return lab
 
 
@@ -177,18 +228,18 @@ def labels(p, step=250000):
 def make_lenses():
     """Линзы вдоль главных разломов: центр — на следе разлома, большая ось — вдоль него (± поворот), сдвиг в одну сторону."""
     S = unit(rng.normal(size=(300000, 3)))
-    th, rho, rF = [], [], []
+    th, rho, rF, rE = [], [], [], []
     for k in range(0, len(S), 100000):
-        _, q, r_, t_ = coords(S[k:k + 100000])
-        th.append(t_), rho.append(r_), rF.append(np.linalg.norm(q, axis=1))
-    th, rho, rF = np.concatenate(th), np.concatenate(rho), np.concatenate(rF)
+        pw, q, r_, t_ = coords(S[k:k + 100000])
+        th.append(t_), rho.append(r_), rF.append(np.linalg.norm(q, axis=1)), rE.append(np.linalg.norm(pw - E, axis=1))
+    th, rho, rF, rE = np.concatenate(th), np.concatenate(rho), np.concatenate(rF), np.concatenate(rE)
     psi = np.arccos(np.clip(S @ A, -1, 1))
-    on = [(np.abs((th - b + 180) % 360 - 180) * (math.pi / 180) * rho < 0.012) & (rF > RMAX + 0.06) for b in B]
+    on = [(np.abs((th - b + 180) % 360 - 180) * (math.pi / 180) * rho < 0.012) & (rF > RMAX + 0.06) & (rE > RMAX2 + 0.05) for b in B]
     for j in range(N_LENS):
         big, isle = j < 3, j >= N_LENS - N_ISLE
         L = (0.50, 0.36, 0.27)[j] if big else 0.06 * (0.24 / 0.06) ** (rng.random() ** 1.3)
         k = j % 3 if big else int(rng.integers(3))
-        pt = rng.uniform(1.1, 2.3) if big else min(0.55 + rng.exponential(0.75), 2.8)
+        pt = rng.uniform(1.0, 2.1) if big else min(0.55 + rng.exponential(0.75), 2.4)
         cand = np.nonzero(on[k])[0]
         C = S[cand[np.argmin(np.abs(psi[cand] - pt))]]
         u = unit(np.cross(unit(np.cross(AX, C - A)), C))
@@ -459,7 +510,8 @@ def bodies(P, F, fl, outer, lab, vol, cen):
         m = lab == c
         cm = (cen[m] * vol[m, None]).sum(0) / bv[c]
         ext = V.max(0) - V.min(0)
-        kind = 'главное тело' if c < 3 else ('пробка очага' if c == 10 else 'скол у очага' if c < 30 else 'плита зоны дробления' if c < 100
+        kind = 'главное тело' if c < 3 else ('пробка очага' if c == 10 else 'скол у очага' if c < 30 else 'плита зоны дробления' if c < 50
+                                             else 'скол у второго очага' if c < 60 else 'плита второго очага' if c < 100
                                              else 'остров на ветви' if c - 100 >= N_LENS - N_ISLE else 'отщеп вдоль разлома')
         out[name] = dict(V=V.astype(np.float32), F=f.astype(np.int32), M=(~ou).astype(np.uint8), N=N.astype(np.float32), UV=uv.astype(np.float32))
         meta.append(dict(name=name, code=int(c), kind=kind, volume_pct=round(bv[c] / (4 / 3 * math.pi) * 100, 3),
@@ -516,7 +568,7 @@ def walk(P0, H0, nsteps, DS=0.008):
     path, cnt = [P.copy()], np.zeros(n, np.int64)
     for it in range(int(nsteps.max())):
         side = np.cross(P, H)
-        away = unit(P * (P @ A)[:, None] - A)
+        away = away_dir(P)
         H = unit(H + (5.0 * vnoise(P + off, 6.0, 31, 2) * DS)[:, None] * side + 0.5 * DS * (away - H))
         Pn = unit(P + DS * H)
         H = unit(H - Pn * np.einsum('ij,ij->i', H, Pn)[:, None])
@@ -539,11 +591,10 @@ def mask(P, F, fl, outer):
     HT, HL = F[outer], fl[outer]                          # треугольники внешней поверхности
     ea, eb, la, lb = crack_edges(P, F, fl, outer)
     mid = unit(P[ea] + P[eb])
-    psi = np.arccos(np.clip(mid @ A, -1, 1))
-    tpsi = lambda ps: 0.50 * (ps / math.pi) ** 0.85
+    tm = t_of(mid)
     hi = np.maximum(la, lb)
     hsh = (hi * 7919 % 97) / 97.0
-    tt = tpsi(psi) + np.where(hi < 3, 0.0, np.where(hi < 100, 0.02 + 0.03 * hsh, 0.10 + 0.08 * hsh))
+    tt = tm + np.where(hi < 3, 0.0, np.where(hi < 100, 0.02 + 0.03 * hsh, 0.10 + 0.08 * hsh))
     wd = np.where(hi < 3, 5.0, np.where(hi < 100, 4.0, 3.5))             # толщина в пикселях карты 4096 (1 пиксель ≈ 2,7 км)
     for a, b, t, w in zip(P[ea], P[eb], tt, wd):
         cv.seg(a, b, 1 - 0.9 * min(t, 1.0), w)
@@ -553,14 +604,14 @@ def mask(P, F, fl, outer):
     jv = np.nonzero(np.bincount(vk[:, 0], minlength=len(P)) >= 3)[0]
     jv = jv[rng.random(len(jv)) < 0.6]
     pj = P[jv]
-    hj = rot(pj, unit(pj * (pj @ A)[:, None] - A), rng.uniform(-0.5, 0.5, len(jv)))
-    pe = np.exp(-psi / 0.9) + 0.06
-    ib = rng.choice(len(ea), size=min(90, len(ea)), replace=False, p=pe / pe.sum())
+    hj = rot(pj, away_dir(pj), rng.uniform(-0.5, 0.5, len(jv)))
+    pe = np.exp(-tm / 0.14) + 0.06                        # чаще у очагов
+    ib = rng.choice(len(ea), size=min(110, len(ea)), replace=False, p=pe / pe.sum())
     tb = unit(P[eb[ib]] - P[ea[ib]])
-    tb = np.where((np.einsum('ij,ij->i', tb, mid[ib] * (mid[ib] @ A)[:, None] - A) < 0)[:, None], -tb, tb)
+    tb = np.where((np.einsum('ij,ij->i', tb, away_dir(mid[ib])) < 0)[:, None], -tb, tb)
     hb = rot(mid[ib], tb, rng.uniform(0.35, 0.85, len(ib)) * rng.choice((-1, 1), len(ib)))
     P0, H0 = np.concatenate([pj, mid[ib]]), np.concatenate([hj, hb])
-    t0 = tpsi(np.arccos(np.clip(P0 @ A, -1, 1))) + 0.08
+    t0 = t_of(P0) + 0.08
     ln0 = 0.06 * (0.8 / 0.06) ** (rng.random(len(P0)) ** 1.6)
     total = 0
     for gen in range(3):
@@ -634,7 +685,7 @@ def preview(P, M, HT, HL, parts, meta):
     x, y = (xx + 0.5) / T * 2.1 - 1.05, 1.05 - (yy + 0.5) / T * 2.1
     ins = x * x + y * y < 1
     z = np.sqrt(np.clip(1 - x * x - y * y, 0, 1))
-    views = (('Сторона очага (к Земле)', A), ('Сбоку, 90° от очага', unit(E1 * 0.9 + E2 * 0.44)), ('Обратная сторона', -A))
+    views = (('Сторона очага (к Земле)', A), ('Сбоку, 90° от очага', unit(E1 * 0.9 + E2 * 0.44)), ('Обратная сторона (её видит зритель), второй очаг', -A))
     for k, (cap, c) in enumerate(views):
         r = unit(np.cross((0, 0, 1.0), c))
         u = np.cross(c, r)
@@ -689,6 +740,8 @@ if __name__ == '__main__':
     np.savez_compressed(os.path.join(EXP, 'moon_break.npz'), names=np.array([m['name'] for m in meta]),
                         **{'%s_%s' % (n, k): a for n, b in parts.items() for k, a in b.items()})
     info = dict(mode=MODE, seed=SEED, radius=1.0, real_radius_km=R_KM, focus_lon_lat=list(FOCUS), focus_dir=[round(float(x), 4) for x in A],
+                focus2_dir=[round(float(x), 4) for x in E],
+                focus2_lon_lat=[round(math.degrees(math.atan2(E[1], E[0])), 1), round(math.degrees(math.asin(E[2])), 1)],
                 mask=dict(file='T_MoonBreak_CrackMask.png', size=[int(M.shape[1]), int(M.shape[0])], cover_pct=round(float((M > 0).mean() * 100), 2)),
                 triangles=int(sum(m['triangles'] for m in meta)), bodies=meta)
     json.dump(info, open(os.path.join(EXP, 'moon_break.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

@@ -126,7 +126,8 @@ def build_materials(cfg):
 def assign(objs, mats):
     for o in objs:
         me = o.data
-        at = json.loads(o['chart'])['atlas'] if o.get('chart') else 'A'
+        src = bpy.data.objects.get(o.get('chart_of') or '') or o      # зеркальная копия с чужой развёрткой — материал оригинала
+        at = json.loads(src['chart'])['atlas'] if src.get('chart') else 'A'
         target = [mats.get(m.name if m else '', mats.get('_main_' + at, mats['_main_A'])) for m in me.materials]
         new = []
         for t in target:

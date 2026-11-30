@@ -47,7 +47,7 @@ def space(root_M=Matrix.Identity(4), sun_k=5.0, earth_k=1.3):
     """Чёрный мир, Солнце из-за спины (15° вправо, 20° вверх), Земля 62° по курсу как светящийся шар."""
     w = bpy.data.worlds.new('space')
     w.use_nodes = True
-    w.node_tree.nodes['Background'].inputs['Color'].default_value = (0, 0, 0, 1)
+    next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND').inputs['Color'].default_value = (0, 0, 0, 1)   # имена узлов в окне — по-русски
     sc.world = w
     L = bpy.data.lights.new('sun', 'SUN')
     L.energy, L.angle = sun_k, math.radians(0.6)
@@ -188,4 +188,59 @@ if ID == 'mayak_relay':
         'ext_door': lambda: ext((-1.25, 0.75, 6.75), (-0.33, 0.0, 6.12), 40),
     }
     JOBS += [(v, None, VIEWS[v]) for v in (todo or VIEWS)]
+if ID == 'mayak_station':
+    M1 = Matrix.Translation(Vector(EYE_RAIL)) @ Matrix.Rotation(math.radians(ROLL), 4, 'X')
+    space(M1)                                             # Солнце в осях станции светит с +Z, +Y: внешние камеры стоят там же
+    VIEWS = {
+        'fp_down': lambda: fp(-50, 0, 90, M1), 'fp_left': lambda: fp(-38, -42, 90, M1),
+        'ext_all': lambda: ext((11.0, 13.0, 16.0), (0, 0, 0.5), 46), 'ext_module': lambda: ext((-4.6, 3.6, 5.6), (-0.7, 0, 1.0), 40),
+        'ext_airlock': lambda: ext((-2.7, 1.5, 3.5), (-1.15, 0, 1.75), 40), 'ext_wing': lambda: ext((13.5, 5.0, 6.0), (9.4, 0, 0), 40),
+        'ext_mast': lambda: ext((2.4, 2.8, 4.4), (0, 0, 2.9), 40), 'ext_dish': lambda: ext((7.0, -4.2, 3.0), (4.0, -1.5, -0.2), 40),
+        'ext_under': lambda: ext((6.5, -9.0, -6.5), (1.0, 0, -0.6), 46),
+    }
+    JOBS += [(v, None, VIEWS[v]) for v in (todo or VIEWS)]
+if ID == 'mayak_wreck':
+    space()
+    VIEWS = {'all': lambda: ext((0.5, 15.0, 6.5), (0.5, 0, 0), 40), 'wing': lambda: ext((-7.6, 6.2, 3.2), (-7.0, 0, 0.4), 40),
+             'truss': lambda: ext((0.6, 4.4, 1.7), (-0.5, 0, 0.2), 40), 'bits': lambda: ext((6.7, 5.2, 2.5), (6.7, 0, 0), 40)}
+    JOBS += [(v, None, VIEWS[v]) for v in (todo or VIEWS)]
+if ID in ('moon_frags', 'moon_frag_hero'):
+    space(sun_k=4.5, earth_k=1.0)                         # камеры стоят со стороны +Y: Солнце у них за спиной, Земля — фоном
+    if ID == 'moon_frags':
+        VIEWS = {
+            'row': lambda: ext((-0.3, 44.0, 9.0), (-0.3, 0, 0), 36), 'huge1': lambda: ext((-9.0, 8.5, 4.6), (-13.0, 0, 0), 40),
+            'huge1_low': lambda: ext((-17.0, 7.5, -3.6), (-13.0, 0, 0), 40), 'huge2': lambda: ext((-3.4, 6.0, 3.4), (-6.0, 0, 0), 40),
+            'huge3_close': lambda: ext((0.5, 2.9, 1.7), (-1.0, 0, 0.25), 40), 'rocks': lambda: ext((8.4, 12.5, 3.0), (7.8, 0, 0), 40),
+            'rock_close': lambda: ext((4.2, 2.6, 0.9), (3.0, 0, 0), 40), 'small_close': lambda: ext((11.5, 1.6, 0.5), (10.8, 0, 0), 40),
+        }
+    else:
+        VIEWS = {
+            'hero_a': lambda: ext((38.0, 62.0, 26.0), (0, 0, 0), 36), 'hero_b': lambda: ext((-52.0, 44.0, -22.0), (0, 0, 0), 36),
+            'hero_close': lambda: ext((12.0, 30.0, 9.0), (2.0, 10.0, 2.0), 36), 'hero_edge': lambda: ext((-9.0, 26.0, -6.0), (-4.0, 10.0, -3.0), 30),
+        }
+    JOBS += [(v, None, VIEWS[v]) for v in (todo or VIEWS)]
+if ID == 'moon_break':
+    INFO = json.load(open(os.path.join(ROOT, 'export', ID, 'moon_break.json'), encoding='utf-8'))
+    space()
+    bpy.data.objects['earth'].hide_render = True
+    SUN = bpy.data.objects['sun']
+    SUN.data.energy = 4.0
+    FA, FE, ZU, MRR = Vector(INFO['focus_dir']), Vector(INFO['focus2_dir']), Vector((0, 0, 1)), 50.0
+
+    def mv(c, dist, fov, k=0.0, tgt=(0, 0, 0)):
+        """Вид на Луну со стороны c; k — насколько разнести тела от центра (0 — на местах). Свет — из-за плеча камеры."""
+        c = Vector(c).normalized()
+
+        def prep():
+            for b in INFO['bodies']:
+                bpy.data.objects[b['name']].location = Vector(b['cen']) * (MRR * k * (1.7 if b['code'] >= 3 else 1.0))
+            L = (c + c.cross(ZU).normalized() * 0.55 + ZU * 0.35).normalized()
+            SUN.rotation_euler = (-L).to_track_quat('-Z', 'Y').to_euler()
+        return prep, (lambda: ext(c * dist, tgt, fov))
+    SA, SE = FA.cross(ZU).normalized(), FE.cross(ZU).normalized()
+    VIEWS = {'focus': mv(FA, 140, 46), 'far': mv(FE, 140, 46), 'side': mv(SA, 140, 46), 'close': mv(FA, 140, 15), 'far_close': mv(FE, 140, 15),
+             'expl': mv(FA + SA * 0.7 + ZU * 0.3, 200, 46, 0.35), 'expl_far': mv(FE + SE * 0.7 + ZU * 0.3, 200, 46, 0.35),
+             'expl_close': mv(FA + SA * 0.5 + ZU * 0.2, 200, 16, 0.35, tgt=tuple(FA * 55.0)),
+             'zero': mv(FA, 140, 46)}                     # последним — вернуть тела на места
+    JOBS += [(v, VIEWS[v][0], VIEWS[v][1]) for v in (todo or VIEWS)]
 run_jobs()

@@ -1,0 +1,80 @@
+# s2_tex_moon.py — раскраска осколков Луны (moon_frags, moon_frag_hero); подключается из d_tex_rules.py.
+#   python tools/d_tex.py moon_frags A   (и B)        python tools/d_tex.py moon_frag_hero A   (и B)
+# Всё рисуется по 3D-координатам в долях размера осколка (lp / size), поэтому рисунок не рвётся на стыках клеток развёртки.
+# Свежий излом — тёмная порода: слои, светлые прожилки, трещины, блёстки сколов. Старая поверхность — серый реголит
+# с пятнами и мелкими кратерами; под ней на изломе — светлая полоса раздробленной породы.
+
+
+def _hash01(ix, iy, seed):
+    n = (ix * 73856093) ^ (iy * 19349663) ^ (seed * 83492791 + 1013904223)
+    n = (n ^ (n >> 13)) * 1274126177
+    return (((n >> 7) & 0xFFFF) / 65535.0).astype(np.float32)
+
+
+def crater_field(x, y, cell, seed, dens=0.75):
+    """Мелкие кратеры на плоскости (x, y): высота (в единицах x, y) и свежие выбросы у вала (0…1)."""
+    gx, gy = np.floor(x / cell).astype(np.int64), np.floor(y / cell).astype(np.int64)
+    h, fr = np.zeros(len(x), np.float32), np.zeros(len(x), np.float32)
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            ix, iy = gx + dx, gy + dy
+            r1, r2, r3, r4, r5 = (_hash01(ix, iy, seed + k) for k in range(5))
+            rad = cell * (0.10 + 0.34 * r4 ** 2.2)
+            d = np.hypot(x - (ix + 0.2 + 0.6 * r1) * cell, y - (iy + 0.2 + 0.6 * r2) * cell) / rad
+            ex = r3 < dens
+            h += ex * rad * (-0.24 * np.clip(1 - d * d, 0, 1) + 0.055 * np.exp(-((d - 1.0) / 0.2) ** 2))
+            fr += ex * (r5 > 0.55) * np.exp(-((d - 1.1) / 0.35) ** 2)
+    return h, np.clip(fr, 0, 1)
+
+
+def paint_frags(g):
+    FR = LAY['frag']
+    M = len(g['cls'])
+    base, rough = np.zeros((M, 3), np.float32), np.full(M, 0.85, np.float32)
+    metal, H = np.zeros(M, np.float32), np.zeros(M, np.float32)
+    ao = load_ao(g)
+    surf, frac = cls_mask(g, 'moon_surf'), cls_mask(g, 'moon_frac')
+    ridge = lambda v: 1 - np.abs(2 * v - 1)
+    for oi, name in enumerate(g['names']):
+        m = g['obj'] == oi
+        if not m.any() or name not in FR:
+            continue
+        fi = FR[name]
+        sz, sd = fi['size'], int(fi['seed'])
+        q = g['lp'][m] / sz
+        qs = q + sd * 0.37
+        n1, n2, n3, n4 = vnoise(qs, 3, 41, 4), vnoise(qs, 14, 42, 3), vnoise(qs, 60, 43, 2), vnoise(qs, 240, 44, 2)
+        # --- свежий излом
+        lay = q @ np.array(fi['strata'], np.float32) + 0.7 * (vnoise(qs, 1.7, 45, 2) * 2 - 1)
+        band = vnoise(np.stack([lay * 0.5, np.zeros(len(q), np.float32), np.zeros(len(q), np.float32)], 1) + sd, 1.0, 46, 3)
+        col = np.array((0.105, 0.098, 0.092), np.float32) * (0.70 + 0.45 * n1 + 0.35 * (band - 0.5))[:, None]
+        col += (n2 - 0.5)[:, None] * np.array((0.012, 0.004, -0.006), np.float32)
+        vein = sstep(0.94, 0.99, ridge(vnoise(qs, 6, 47, 3))) * (vnoise(qs, 2, 48, 2) > 0.5)
+        col += np.array((0.30, 0.28, 0.25), np.float32) * (0.55 * vein)[:, None]                   # светлые прожилки
+        crack = sstep(0.93, 0.99, ridge(vnoise(qs, 22, 49, 2)))
+        col *= (1 - 0.45 * crack)[:, None]
+        glint = (vnoise(qs, 420, 50, 1) > 0.9) * sstep(0.5, 0.7, n2)                               # блёстки свежих сколов
+        ledge = sstep(0.42, 0.5, np.abs((lay - np.floor(lay)) - 0.5))                             # тень на уступах слоёв
+        col *= (1 - 0.22 * ledge)[:, None]
+        rgh = 0.80 + 0.14 * (n3 - 0.5) - 0.38 * glint
+        hgt = sz * (0.010 * (n2 - 0.5) + 0.004 * (n3 - 0.5) + 0.0012 * (n4 - 0.5) - 0.004 * crack)
+        s = surf[m]
+        if s.any():                                       # --- старая поверхность (только огромные осколки, грань +Z)
+            cs = np.array((0.36, 0.355, 0.345), np.float32) * ((0.80 + 0.40 * vnoise(qs, 2.2, 51, 3)) * (1 - 0.28 * sstep(0.55, 0.72, vnoise(qs, 1.3, 52, 2))))[:, None]
+            hc, fr = np.zeros(len(q), np.float32), np.zeros(len(q), np.float32)
+            for cell, sdc in ((0.11, 61), (0.05, 62), (0.022, 63)):
+                a_, b_ = crater_field(q[:, 0], q[:, 1], cell, sdc + sd)
+                hc += a_
+                fr = np.maximum(fr, b_ * (cell / 0.11) ** 0.3)
+            cs *= (1 + 0.22 * fr)[:, None]                                                        # свежие выбросы светлее
+            col = np.where(s[:, None], cs, col)
+            rgh = np.where(s, 0.93 + 0.05 * (n3 - 0.5), rgh)
+            hgt = np.where(s, sz * (hc + 0.0012 * (n3 - 0.5) + 0.0005 * (n4 - 0.5)), hgt)
+            if fi.get('top_z') is not None:               # под поверхностью на изломе — светлая полоса раздробленной породы
+                dz = (fi['top_z'] - g['lp'][m][:, 2]) / sz
+                reg = (~s) * sstep(0.07, 0.01, dz) * (0.55 + 0.45 * n2)
+                col += (np.array((0.30, 0.29, 0.28), np.float32) - col) * (0.6 * reg)[:, None]
+        base[m], rough[m], H[m] = col, rgh, hgt
+    occ = np.clip((0.9 - ao) / 0.6, 0, 1)
+    base *= ((1 - 0.35 * occ) * (0.8 + 0.2 * ao))[:, None]
+    write_maps(g, PREFIX, np.clip(base, 0.004, 1), np.clip(rough, 0.2, 1), metal, H, ao)

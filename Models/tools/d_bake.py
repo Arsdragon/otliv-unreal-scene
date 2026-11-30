@@ -18,7 +18,8 @@ _objs = [o for o in bpy.data.collections[BAKE_ID].all_objects if o.type == 'MESH
 _sep = set(globals().get('BAKE_SEPARATE', []))
 _by = {}
 for _o in _objs:
-    _by.setdefault(json.loads(_o['chart'])['atlas'] if _o.get('chart') else 'A', []).append(_o)
+    _src = bpy.data.objects.get(_o.get('chart_of') or '') or _o      # зеркальная копия с чужой развёрткой — в атлас оригинала
+    _by.setdefault(json.loads(_src['chart'])['atlas'] if _src.get('chart') else 'A', []).append(_o)
 _imgs, _nodes, _jobs = {}, {}, []
 for _at, _lst in sorted(_by.items()):
     _im = bpy.data.images.get('_ao_' + _at)

@@ -129,3 +129,7 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 's2_tex.py'),
 RULES['suit_fp'] = paint_suit
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 's2_tex_relay.py'), encoding='utf-8').read())
 RULES['mayak_relay'] = paint_relay
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 's2_tex_moon.py'), encoding='utf-8').read())
+RULES['moon_frags'] = RULES['moon_frag_hero'] = paint_frags
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 's2_tex_station.py'), encoding='utf-8').read())
+RULES['mayak_station'] = RULES['mayak_wreck'] = paint_station

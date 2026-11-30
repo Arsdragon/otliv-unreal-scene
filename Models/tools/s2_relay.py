@@ -51,12 +51,14 @@ def build_housing():
     w, d, bw, bd = BW / 2, BD / 2, BAY[0] / 2, BAY[1] / 2
     o = [(-w, -d), (w, -d), (w, d), (-w, d)]
     i = [(-bw, -bd), (bw, -bd), (bw, bd), (-bw, bd)]
+    bt = bmesh.new()                                      # верхняя кромка вокруг проёма — отдельная карта высокой плотности (надпись, вид с 38 см)
     quad(bm, [(x, y, Z0) for x, y in reversed(o)])
     for k in range(4):
         (x0, y0), (x1, y1) = o[k], o[(k + 1) % 4]
         quad(bm, [(x0, y0, Z0), (x1, y1, Z0), (x1, y1, Z1), (x0, y0, Z1)])
         (u0, v0), (u1, v1) = i[k], i[(k + 1) % 4]
-        quad(bm, [(x0, y0, Z1), (x1, y1, Z1), (u1, v1, Z1), (u0, v0, Z1)])
+        quad(bt, [(x0, y0, Z1), (x1, y1, Z1), (u1, v1, Z1), (u0, v0, Z1)])
+    top = part([bm_obj(bt, '_', 'r_paint', None)], 'rb_top', 'M', angle=66.0, dens=2.0)
     P = [bm_obj(bm, '_', 'r_paint', None)]                # обход граней задан наружу; recalc на несвязных гранях ненадёжен
     e = 0.018
     for sx in (-1, 1):                                    # уголки каркаса по рёбрам
@@ -86,7 +88,7 @@ def build_housing():
     P += [box('_', (0.012, 0.11, 0.11), (-w - 0.006, 0, zc), bevel=0.003, mat_name='r_metal'),
           cyl('_', (-w - 0.012, 0, zc), (-w - 0.07, 0, zc), 0.028, 20, 'r_metal'),
           revolve('_', [(0.030, -0.07), (0.092, -0.20), (0.098, -0.20), (0.034, -0.066)], 28, 'X', (-w, 0, zc), 'r_metal', closed=True, cap=False)]
-    # оголовок мачты, жгут вниз, подкос поручня
+    # оголовок мачты, жгут вниз, подкос поручня (в одной карте с корпусом: две квадратные карты в атласе ложатся хуже одной)
     P.append(truss('_', 4.72, Z0 - 0.02, MAST_W, 1, axis='Z', mat_name='r_truss'))
     for sx in (-1, 1):
         for sy in (-1, 1):
@@ -96,7 +98,7 @@ def build_housing():
         P.append(cyl('_', (0.215, 0.215, z), (0.215, 0.215, z + 0.012), 0.023, 12, 'r_clamp'))
     P.append(cyl('_', (RAIL_X1 - 0.02, RAIL_Y, RAIL_Z), (0.25, -0.25, 4.75), 0.014, 12, 'r_truss'))
     P.append(cyl('_', (0.25, -0.25, 4.735), (0.25, -0.25, 4.765), 0.036, 14, 'r_metal'))
-    return part(P, 'rb_housing', 'A', angle=66.0)
+    return [part(P, 'rb_housing', 'A', angle=66.0), top]
 
 
 def build_rails():
@@ -134,7 +136,7 @@ def build_bay():
     for k in range(2):
         P.append(box('_', (0.11, 0.022, 0.018), (MOD_X[2], MOD_Y - 0.04 + 0.08 * k, ZF + 0.02), bevel=0.003, mat_name='r_conn'))
     ys, yc = 0.085, 0.150                                 # планка разъёмов, скоба с хомутами, гермовводы в стенке
-    P.append(box('_', (0.60, 0.060, 0.024), (0, ys, ZF + 0.012), bevel=0.003, mat_name='r_metal'))
+    LB = [box('_', (0.60, 0.060, 0.024), (0, ys, ZF + 0.012), bevel=0.003, mat_name='r_metal')]      # планка с подписями Х1…Х6 — карта высокой плотности
     P.append(box('_', (0.60, 0.018, 0.034), (0, yc, ZF + 0.017), bevel=0.003, mat_name='r_metal'))
     for k in range(6):
         x = -0.25 + 0.1 * k
@@ -150,20 +152,21 @@ def build_bay():
         P += [cyl('_', (x - 0.017 * s, ys + 0.017 * t, zt + 0.004), (x - 0.017 * s, ys + 0.017 * t, zt + 0.0058), 0.0026, 6, 'r_steel')
               for s in (-0.78, 0.78) for t in (-0.78, 0.78)]
     # таблички — на стенке +Y над гермовводами: стенку −Y целиком закрывают модули (зазор 16 мм)
-    P += [box('_', (0.20, 0.002, 0.044), (-0.19, bd - 0.0012, Z1 - 0.027), mat_name='r_label'),                         # табличка блока
-          box('_', (0.050, 0.002, 0.030), (0.24, bd - 0.0012, Z1 - 0.030), mat_name='r_amber'),
-          cyl('_', (0.285, -0.17, ZF), (0.285, -0.17, ZF + 0.03), 0.014, 14, 'r_conn'),                                   # технологическая розетка с крышкой
+    LB += [box('_', (0.20, 0.002, 0.044), (-0.19, bd - 0.0012, Z1 - 0.027), mat_name='r_label'),                        # табличка блока
+           box('_', (0.050, 0.002, 0.030), (0.24, bd - 0.0012, Z1 - 0.030), mat_name='r_amber')]
+    P += [cyl('_', (0.285, -0.17, ZF), (0.285, -0.17, ZF + 0.03), 0.014, 14, 'r_conn'),                                   # технологическая розетка с крышкой
           cyl('_', (0.285, -0.17, ZF + 0.03), (0.285, -0.17, ZF + 0.038), 0.016, 14, 'r_amber', bevel=0.002),
           U([(-0.305, 0.19, ZF + 0.004), (-0.28, 0.17, ZF + 0.02), (-0.25, 0.115, ZF + 0.026)], 0.004, 'r_steel', 6)]    # шина заземления
-    return part(P, 'rb_bay', 'M', angle=66.0)
+    return [part(P, 'rb_bay', 'M', angle=66.0), part(LB, 'rb_bay_labels', 'M', angle=66.0, dens=3.0)]
 
 
 def build_module(k, name):
     """Сменный модуль в осях станции на своём месте; опорная точка — центр лицевой плиты. Вынимается вдоль +Z."""
     x, y, zt = MOD_X[k], MOD_Y, Z1 - 0.015
     w, d, h = MOD
+    face = part([box('_', (w + 0.008, d + 0.008, 0.004), (x, y, zt + 0.002), bevel=0.001, segs=1, mat_name='r_plate')],
+                name + '_face', 'N', angle=66.0, dens=3.0)                     # лицевая плита с подписями — карта высокой плотности
     P = [box('_', (w, d, h), (x, y, zt - h / 2), bevel=0.003, mat_name='r_module'),
-         box('_', (w + 0.008, d + 0.008, 0.004), (x, y, zt + 0.002), bevel=0.001, segs=1, mat_name='r_plate'),
          U([(x - 0.050, y - 0.045, zt + 0.004), (x - 0.050, y - 0.045, zt + 0.030), (x, y - 0.045, zt + 0.034), (x + 0.050, y - 0.045, zt + 0.030),
             (x + 0.050, y - 0.045, zt + 0.004)], 0.0052, 'r_metal', 8)]
     for sy in (-1, 1):                                    # невыпадающие винты
@@ -172,11 +175,13 @@ def build_module(k, name):
     P += [cyl('_', (x + 0.062, y + 0.082, zt + 0.004), (x + 0.062, y + 0.082, zt + 0.0075), 0.0062, 12, 'r_steel'),
           cyl('_', (x + 0.062, y + 0.082, zt + 0.0075), (x + 0.062, y + 0.082, zt + 0.0085), 0.0042, 12, 'emissive_indicator'),
           cyl('_', (x + 0.040, y + 0.082, zt + 0.004), (x + 0.040, y + 0.082, zt + 0.010), 0.0050, 10, 'r_conn')]
-    for s in range(7):                                    # рёбра охлаждения по бокам
-        P.append(box('_', (w + 0.006, 0.004, h - 0.03), (x, y - 0.09 + 0.03 * s, zt - h / 2 - 0.008), mat_name='r_module'))
-    ob = part(P, name, 'M', angle=66.0, dens=1.35)
+    for s in range(7):                                    # рёбра охлаждения по бокам (только выступающая часть)
+        for sx in (-1, 1):
+            P.append(box('_', (0.005, 0.004, h - 0.03), (x + sx * (w / 2 + 0.0015), y - 0.09 + 0.03 * s, zt - h / 2 - 0.008), mat_name='r_module'))
+    ob = part(P, name, 'N', angle=66.0)
     set_origin(ob, (x, y, zt))
-    return ob
+    set_origin(face, (x, y, zt))
+    return [ob, face]
 
 
 def build_door():
@@ -214,12 +219,13 @@ if __name__ == '__main__':
     clear_scene()
     use_coll(ID)
     root = empty(ID, (0, 0, 0), size=0.2)
-    OBJ = [build_housing(), build_rails(), build_bay()]
+    OBJ = build_housing() + [build_rails()] + build_bay()
     mods = [build_module(k, 'rb_module_A%d' % (k + 1)) for k in range(3)]
-    mods[2].location.z += A3_OUT
+    for o in mods[2]:
+        o.location.z += A3_OUT
     door = build_door()
     door.rotation_euler = (0, math.radians(-DOOR_OPEN), 0)
-    OBJ += mods + [door]
+    OBJ += [o for m in mods for o in m] + [door]
     marker('eye_rail', EYE_RAIL, sc2st(0, -1, 0))
     marker('eye_work', EYE_WORK, (0, 0, -1))
     marker('tether_ring', (0.45, RAIL_Y, RAIL_Z - 0.075), (0, 0, -1))
@@ -229,9 +235,13 @@ if __name__ == '__main__':
             set_parent(o, root)
     cfg = dict(
         title='Блок ретранслятора БР-2 станции «Маяк» с рабочим местом', main='relay',
-        sets={'A': ('relay_body', 'T_RelayBody'), 'R': ('relay_rails', 'T_RelayRails'), 'M': ('relay_bay', 'T_RelayBay'), 'D': ('relay_door', 'T_RelayDoor')},
+        sets={'A': ('relay_body', 'T_RelayBody'), 'R': ('relay_rails', 'T_RelayRails'), 'M': ('relay_bay', 'T_RelayBay'),
+              'N': ('relay_modules', 'T_RelayModules'), 'D': ('relay_door', 'T_RelayDoor')},
+        join={'rb_housing': ['rb_top'], 'rb_bay': ['rb_bay_labels'], 'rb_module_A1': ['rb_module_A1_face'],
+              'rb_module_A2': ['rb_module_A2_face'], 'rb_module_A3': ['rb_module_A3_face']},
         set_notes={'A': 'корпус, ЭВТИ, антенные решётки, рупор, оголовок мачты, подкос', 'R': 'выносной поручень (в руках зрителя в первом кадре), стойка, кольцо фала, поручень блока',
-                   'M': 'ниша сервисной панели: модули, разъёмы, жгуты (крупный план с 30 см)', 'D': 'крышка сервисной панели с обеих сторон'},
+                   'M': 'ниша сервисной панели: разъёмы, жгуты, таблички и верхняя кромка корпуса вокруг проёма (крупный план с 30 см)',
+                   'N': 'три сменных модуля с лицевыми плитами (крупный план с 30 см)', 'D': 'крышка сервисной панели с обеих сторон'},
         specials={'emissive_indicator': dict(base=(0.2, 0.8, 0.3), emis=(0.25, 1.0, 0.35), strength=4.0)},
         origin='оси и начало координат станции «Маяк»: X вдоль фермы, Z вдоль мачты; блок на оголовке мачты, сервисная панель z = 6,0 м',
         export_pose='крышка сервисной панели откинута на %g°, модуль А3 выдвинут на %g мм (идёт замена)' % (DOOR_OPEN, A3_OUT * 1000),
