@@ -295,7 +295,7 @@ c *= keep; cs *= keep;
 // ---- surface
 float3 ocean = float3(0.006, 0.026, 0.070) + (1.0 - mk.b) * float3(0.004, 0.030, 0.034);
 float3 alb = lerp(dayc * 1.15, max(ocean, dayc), water);
-float3 scorch = float3(0.035, 0.016, 0.010) * (0.6 + 0.8 * n1);
+float3 scorch = float3(0.050, 0.020, 0.012) * (0.6 + 0.8 * n1);
 alb = lerp(alb, scorch, inside * ImpactA.z);
 alb = lerp(alb, float3(0.10, 0.060, 0.035) * (0.7 + 0.6 * n2), dome);
 
@@ -326,10 +326,10 @@ col += float3(1.0, 0.70, 0.40) * pow(mk.r, 2.0) * CityLights * saturate(night) *
 
 // ---- after the main impact: the front, the glowing crust, the molten centre
 float3 ck = Texture2DSample(Crack, CrackSampler, UV).rgb;
-float cw = 0.05 + 0.12 * saturate(1.0 - iang / max(rf, 0.01));
-float lines = (1.0 - smoothstep(0.0, cw, ck.r)) + 0.45 * (1.0 - smoothstep(0.0, 0.35, ck.g)) * (1.0 - smoothstep(0.3, 0.9, iang / max(rf, 0.01)));
+float cw = 0.03 + 0.07 * saturate(1.0 - iang / max(rf, 0.01));
+float lines = (1.0 - smoothstep(0.0, cw, ck.r)) + 0.20 * (1.0 - smoothstep(0.0, 0.35, ck.g)) * (1.0 - smoothstep(0.3, 0.9, iang / max(rf, 0.01)));
 float behind = ion * (1.0 - smoothstep(rf * 0.78, rf * 0.92, edge));
-col += float3(0.85, 0.12, 0.018) * ImpactA.w * behind * pow(saturate(lines), 1.6) * (0.45 + 1.1 * n1);
+col += float3(0.60, 0.075, 0.012) * 0.45 * ImpactA.w * behind * pow(saturate(lines), 1.6) * (0.45 + 1.1 * n1);
 // inside the circle: yellow-white at the impact, orange further out, dull dark red towards the front
 float tI = saturate(iang / max(rf, 0.01));
 float n3 = Texture2DSample(Noise, NoiseSampler, UV * float2(64.0, 32.0)).r;

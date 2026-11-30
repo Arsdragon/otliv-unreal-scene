@@ -179,7 +179,7 @@ def _to_azel(h):
 
 
 IMPACTS += [(BODIES[1][1],) + BODIES[1][2], (BODIES[2][1],) + BODIES[2][2]]      # the other two bodies strike too
-CHAPTERS = [(0, 'dark'), (50, 'station'), (130, 'the Moon behind'), (150, 'eclipse'), (180, 'the pass'), (220, 'tides'), (270, 'fractures'),
+CHAPTERS = [(0, 'dark'), (12, 'the filter goes up'), (25, 'the Earth'), (50, 'station'), (130, 'the Moon behind'), (150, 'eclipse'), (180, 'the pass'), (220, 'tides'), (270, 'fractures'),
             (320, 'break-up'), (370, 'debris reach us'), (395, 'tether broken'), (410, 'main impact'), (470, 'alone'), (515, 'the fragment'),
             (537, 'death'), (545, 'title'), (558, 'story-end')]
 WARM = [20.0, 162.0, 205.0, 300.0, 335.0, 372.0, 412.0, 425.0, 500.0, 536.0]          # states shown under the black screen before 0:00
@@ -187,6 +187,13 @@ HERO_DIR = dirv(38.0, 20.0)        # the last fragment comes from there: right o
 
 
 # ---------------------------------------------------------------- the viewer: where the body looks, where it is
+def front(age):
+    """radius of the front of the main impact, radians from the point of the impact: the edge of the side we see (1.35)
+    is reached a minute after the impact, then it goes on slowly round the planet"""
+    if age <= 60.0: return 1.35 * (max(age, 0.0) / 60.0) ** 0.85
+    return 1.35 + 0.55 * (1.0 - math.exp(-(age - 60.0) / 40.0))
+
+
 def cam_pos(t):
     if t < T_SNAP: return (0.0, 0.0, 0.0)
     tau = t - T_SNAP
@@ -271,7 +278,7 @@ def state(t):
     # ---- impacts
     if age >= 0:
         s['V|ImpactDir'] = earth_local(HIT) + (age,)
-        s['V|ImpactA'] = (1.9 * (1 - math.exp(-age / 26.0)), math.exp(-age / 2.2), min(1.0, age / 3.0), min(1.0, age / 6.0))
+        s['V|ImpactA'] = (front(age), math.exp(-age / 2.2), min(1.0, age / 3.0), min(1.0, age / 6.0))
     else:
         s['V|ImpactDir'] = earth_local(HIT) + (-1.0,); s['V|ImpactA'] = (0.0, 0.0, 0.0, 0.0)
     slot = [(1.0, 0.0, 0.0, -1.0)] * 8
@@ -286,7 +293,7 @@ def state(t):
     bias = look_back + 1.5 * (1.0 - ecl) + 0.1 * dusty
     bias += -2.2 * math.exp(-max(0.0, age) / 5.0) * (1.0 if age >= -0.2 else 0.0) - 0.15 * (1.0 if age > 0 else 0.0)    # the visor darkens
     s['X|bias'] = (bias,)
-    fade = keys(t, [(0, 1.0), (30, 1.0), (48, 0.0)]) if t < 60 else (1.0 if t >= T_DEATH + 0.35 else 0.0)
+    fade = keys(t, [(0, 1.0), (12, 1.0), (25, 0.0)]) if t < 60 else (1.0 if t >= T_DEATH + 0.35 else 0.0)
     s['X|fade'] = (fade,)
     white = math.exp(-max(0.0, age) / 0.7) * 0.9 if 0 <= age < 6 else 0.0
     if T_DEATH - 0.05 <= t < T_DEATH + 0.35: white = 1.0
@@ -332,9 +339,17 @@ def state(t):
     return s
 
 
+WARM_END = 11.0                    # the black screen of the opening: the shaders are warmed up to this second, then one second of rest
+
+
 def row_state(t):
-    if t >= 0: return state(t)
-    s = state(WARM[min(len(WARM) - 1, int((t - T0) / (-T0) * len(WARM)))])      # warm the shaders under the black screen
+    """under the black screen of the opening the scene shows, one after another, the states of its later moments, and the
+    camera turns a full circle in each of them: every mesh and material is drawn once before the viewer sees anything"""
+    if t >= WARM_END: return state(t)
+    k = (t - T0) / (WARM_END - T0) * len(WARM); i = min(len(WARM) - 1, int(k)); u = k - int(k)
+    s = state(WARM[i])
+    s['T|CAM'] = s['T|CAM'][:3] + quat(35.0 * math.sin(4.0 * math.pi * u), 360.0 * u, 0.0)
+    s['X|hold'] = (0.0,); s['X|body'] = (0.0,)
     s['X|fade'] = (1.0,); s['X|white'] = (0.0,); s['X|title'] = (0.0,); s['X|focus'] = (0.0,); s['X|recap'] = (0.0,)
     s['P|StoryTime'] = (t,)
     return s

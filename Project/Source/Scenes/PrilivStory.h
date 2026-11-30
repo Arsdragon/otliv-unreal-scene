@@ -17,6 +17,8 @@ class ULightComponent;
 class USkyLightComponent;
 class APostProcessVolume;
 class STextBlock;
+class USoundBase;
+class UAudioComponent;
 class SWidget;
 
 UCLASS()
@@ -73,6 +75,26 @@ private:
 	TWeakObjectPtr<USkyLightComponent> Sky;
 	TSharedPtr<STextBlock> TitleText;
 	TSharedPtr<SWidget> TitleRoot;
+
+	// ---- sound (PrilivSound.cpp): layers by the story clock, table Content/Scene2/Data/priliv_audio.txt
+	struct FSndLoop { FString Name; float Seconds = 0.f; TArray<float> Gain; };
+	struct FSndShot { float S; FString Name; float Gain; float Seconds; };
+	TArray<FSndLoop> SndLoops;
+	TArray<FSndShot> SndEvents, SndLines;
+	TArray<float> BreathRate, BreathGain, HeartBpm, HeartGain;
+	float SndFrom = 0.f, SndStep = 1.f, SndDuck = 0.35f, SndCut = 537.f, BreathMid = 19.f, BreathHeavy = 29.f;
+	float DuckNow = 1.f, VoiceLeft = -10.f;
+	double BreathNext = 0.0, HeartNext = 0.0;
+	int32 NextEvent = 0, NextLine = 0, SndMissing = 0;
+	bool bSound = false, bSndCut = false;
+	UPROPERTY() TMap<FName, TObjectPtr<USoundBase>> Snd;
+	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> LoopAC;
+	TArray<TWeakObjectPtr<UAudioComponent>> LiveShots;
+	void InitSound();
+	void TickSound(float RealDt);
+	void Shot(const FString& Name, float Gain);
+	USoundBase* Sound(const FString& Name);
+	float SndGrid(const TArray<float>& A, double Sec) const;
 
 	// tests (command line): -StoryStart=150  -Shots=10,40,170
 	TArray<float> Shots;

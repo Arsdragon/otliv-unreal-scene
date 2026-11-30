@@ -152,6 +152,7 @@ void APrilivStory::BeginPlay()
 				.ColorAndOpacity(FLinearColor(1.f, 1.f, 1.f, 0.f))
 			], 10);
 	}
+	InitSound();
 }
 
 void APrilivStory::EndPlay(const EEndPlayReason::Type Reason)
@@ -283,6 +284,7 @@ void APrilivStory::Tick(float DeltaSeconds)
 			break;
 		}
 	}
+	TickSound(RealDt);
 	TickLog(RealDt);
 }
 
