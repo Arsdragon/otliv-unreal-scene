@@ -43,7 +43,13 @@ def paint_frags(g):
         sz, sd = fi['size'], int(fi['seed'])
         q = g['lp'][m] / sz
         qs = q + sd * 0.37
-        n1, n2, n3, n4 = vnoise(qs, 3, 41, 4), vnoise(qs, 14, 42, 3), vnoise(qs, 60, 43, 2), vnoise(qs, 240, 44, 2)
+        # решётчатый шум на нормалях проступает сеткой прямых линий по осям детали: поворачиваем его оси и изгибаем
+        # координаты более крупным шумом (искажение больше ячейки) — линии решётки перестают быть прямыми и ровными
+        th = sd * 0.917
+        Rm = np.array(((math.cos(th), -math.sin(th), 0), (math.sin(th) * 0.6, math.cos(th) * 0.6, -0.8), (math.sin(th) * 0.8, math.cos(th) * 0.8, 0.6)), np.float32)
+        qr = qs @ Rm.T
+        qw = qr + 0.09 * (np.stack([vnoise(qr, 5, 71 + k, 2) for k in range(3)], 1) - 0.5)
+        n1, n2, n3, n4 = vnoise(qs, 3, 41, 4), vnoise(qw, 14, 42, 3), vnoise(qw * 1.07, 60, 43, 2), vnoise(qw * 0.93, 240, 44, 2)
         # --- свежий излом
         lay = q @ np.array(fi['strata'], np.float32) + 0.7 * (vnoise(qs, 1.7, 45, 2) * 2 - 1)
         band = vnoise(np.stack([lay * 0.5, np.zeros(len(q), np.float32), np.zeros(len(q), np.float32)], 1) + sd, 1.0, 46, 3)
@@ -54,8 +60,10 @@ def paint_frags(g):
         col += np.array((0.16, 0.155, 0.145), np.float32) * (0.5 * vein)[:, None]
         crack = np.zeros(len(q), np.float32)
         glint = (vnoise(qs, 420, 50, 1) > 0.9) * sstep(0.5, 0.7, n2)                               # блёстки свежих сколов
-        ledge = sstep(0.42, 0.5, np.abs((lay - np.floor(lay)) - 0.5))                             # тень на уступах слоёв
-        col *= (1 - 0.22 * ledge)[:, None]
+        # тень на уступах слоёв — только у случайных слоёв и пятнами: линия на каждом слое давала «линованную бумагу»
+        hk = (np.sin(np.floor(lay) * 12.9898 + sd * 0.731) * 43758.5453) % 1.0
+        ledge = sstep(0.44, 0.5, np.abs((lay - np.floor(lay)) - 0.5)) * (hk > 0.65) * sstep(0.40, 0.70, vnoise(qs, 2, 54, 2))
+        col *= (1 - 0.18 * ledge)[:, None]
         rgh = 0.80 + 0.14 * (n3 - 0.5) - 0.38 * glint
         hgt = sz * (0.010 * (n2 - 0.5) + 0.004 * (n3 - 0.5) + 0.0012 * (n4 - 0.5) - 0.002 * crack)
         # старая поверхность — не по треугольникам (их граница идёт «пилой»), а по точке: грань +Z у своей плоскости, нормаль вверх
