@@ -21,6 +21,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Look") float YawLimit = 150.f;
 	UPROPERTY(EditAnywhere, Category = "Look") float PitchDown = 70.f;
 	UPROPERTY(EditAnywhere, Category = "Look") float PitchUp = 80.f;
+	float BotFrom = -1.0e6f;
 	UPROPERTY(EditAnywhere, Category = "Look") float Smoothing = 12.f;     // 1/s: how fast the view follows the mouse
 
 private:

@@ -136,10 +136,13 @@ def moon_q(t):
 
 
 def _spread():
-    """centres of mass of the pieces in radii of the Moon (Models/export/_stageA/manifest.json), in Unreal's axes"""
+    """centres of mass of the pieces in radii of the Moon (Models/export/moon_break/manifest.json: 3 bodies and 33 pieces;
+    without it the blocks of stage A), in Unreal's axes"""
     import json
-    f = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'Models', 'export', '_stageA', 'manifest.json'))
-    sp = json.load(open(f, encoding='utf-8'))['files']['moon_break.glb']['spread']
+    d = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'Models', 'export'))
+    f = os.path.join(d, 'moon_break', 'manifest.json')
+    if os.path.exists(f): sp = {b['name']: b['cen'] for b in json.load(open(f, encoding='utf-8'))['bodies']}
+    else: sp = json.load(open(os.path.join(d, '_stageA', 'manifest.json'), encoding='utf-8'))['files']['moon_break.glb']['spread']
     return {k: (v[0], -v[1], v[2]) for k, v in sp.items()}
 
 
@@ -194,11 +197,44 @@ def front(age):
     return 1.35 + 0.55 * (1.0 - math.exp(-(age - 60.0) / 40.0))
 
 
+def station_ypr(t):
+    """the station's own turn (pitch, yaw, roll): pulled by the tide, then broken off"""
+    sway = smooth(200, 215, t) * (1 - smooth(300, 330, t))
+    tb = max(0.0, t - 386.0)
+    return (0.5 * sway * math.sin(t * 0.8) + 1.4 * tb, 0.3 * sway * math.sin(t * 0.5) + 2.3 * tb, 0.6 * sway * math.sin(t * 0.6 + 1.0) + 0.9 * tb)
+
+
+def station_pos(t):
+    tb = max(0.0, t - 386.0)
+    return (22.0 * tb + 0.4 * tb * tb, -6.0 * tb, -9.0 * tb)
+
+
+# The user's fix of 2026-12-01 (SCENE2.md): until the tether breaks the hands hold the rail and the station holds the body;
+# the body turns only by the story and around the rail: at 2:10 it turns to the Moon around the right glove (the left lets go:
+# pose SuitP2), at 3:56 it is back and both hands hold again. The head (the story camera) leads the body by 45 degrees at most.
+GRIP_R = (39.27, 25.37)          # the right glove on the rail, cm from the eye in the body's axes (suit_fp, pose p1)
+
+
+def body_turn(t):
+    """the body's turn at the rail, degrees of yaw from facing the Earth"""
+    if not 128.0 < t < 240.0: return 0.0
+    y = cam_ypr(t)[1]
+    bk = keys(t, [(130, 0.0), (138, -100.0), (166, -95.0), (196, -55.0), (214, -40.0), (232, -10.0), (238, 0.0)])
+    return y - clamp(y - bk, -45.0, 45.0)
+
+
+def eye_at_rail(t):
+    """the eye while the hands hold the rail: carried by the station, swung round the right glove when the body turns"""
+    b = math.radians(body_turn(t)); gx, gy = GRIP_R
+    e = (gx - (gx * math.cos(b) - gy * math.sin(b)), gy - (gx * math.sin(b) + gy * math.cos(b)), 0.0)
+    return add(station_pos(t), qrot(quat(*station_ypr(t)), e))
+
+
 def cam_pos(t):
-    if t < T_SNAP: return (0.0, 0.0, 0.0)
+    if t < T_SNAP: return eye_at_rail(t)
     tau = t - T_SNAP
     k = 25.0 * (1 - math.exp(-tau / 25.0)) * 0.7 + tau * 0.3            # thrown off, then a slow drift
-    return (-190.0 * k, 60.0 * k, 85.0 * k)                              # cm
+    return add(eye_at_rail(T_SNAP), (-190.0 * k, 60.0 * k, 85.0 * k))   # cm
 
 
 def cam_ypr(t):
@@ -259,7 +295,7 @@ def state(t):
     s['V|SunDir'] = SUN + (0.0,)
     s['V|EarthRel'] = E + (R_EARTH,)
     s['V|MoonRel'] = mp + (R_MOON if whole else 1.0,)
-    sun = keys(t, [(T_BREAK, (1.0, 0.97, 0.92, 1.6)), (370, (1.0, 0.86, 0.66, 1.3)), (T_HIT, (1.0, 0.80, 0.58, 1.15)), (520, (1.0, 0.70, 0.48, 0.95))])
+    sun = keys(t, [(T_BREAK, (1.0, 0.97, 0.92, 1.6)), (370, (1.0, 0.86, 0.66, 1.3)), (T_HIT, (1.0, 0.88, 0.76, 1.15)), (520, (1.0, 0.84, 0.70, 0.95))])
     s['V|SunColor'] = sun
     de = length(sub(mp, E))
     shine = 1.6 * 0.3 * min(1.0, R_EARTH / de) ** 2 * (1.0 - 0.6 * after)
@@ -306,17 +342,18 @@ def state(t):
     p, y, r = cam_ypr(t)
     s['T|CAM'] = cam_pos(t) + quat(p, y, r)
     # ---- the station: pulled by the tide, then broken
-    sway = smooth(200, 215, t) * (1 - smooth(300, 330, t))
-    tb = max(0.0, t - 386.0)
-    s['T|StationRoot'] = (22.0 * tb + 0.4 * tb * tb, -6.0 * tb, -9.0 * tb) + quat(0.5 * sway * math.sin(t * 0.8) + 1.4 * tb, 0.3 * sway * math.sin(t * 0.5) + 2.3 * tb,
-                                                                                0.6 * sway * math.sin(t * 0.6 + 1.0) + 0.9 * tb)
+    s['T|StationRoot'] = station_pos(t) + quat(*station_ypr(t))
     # the suit: both hands on the rail while the body faces the Earth, free pose when it is turned away or flies free
-    on_rail = (t < 129.0) or (236.0 <= t < 374.0) or (391.0 <= t < T_SNAP)
-    s['H|SuitP1'] = (1.0 if on_rail else 0.0,)
+    on_rail = t < T_SNAP
+    turned = on_rail and abs(body_turn(t)) > 2.0
+    s['H|SuitP1'] = (1.0 if on_rail and not turned else 0.0,)
+    s['H|SuitP2'] = (1.0 if turned else 0.0,)
     s['H|SuitP3'] = (0.0 if on_rail else 1.0,)
     # while the hands hold the rail the body stays with the station: its turn against the camera's own turn (degrees)
     s['X|hold'] = (1.0 if on_rail else 0.0,)
-    s['X|body'] = (-y if on_rail else 0.0,)
+    sy = station_ypr(t)
+    s['X|body'] = (-(y - body_turn(t) - sy[1]) if on_rail else 0.0,)      # minus the head's own turn inside the helmet
+    s['X|bodyp'] = (-(p - sy[0]) if on_rail else 0.0,)
     tw = max(0.0, t - 380.0)                         # the solar wing on the right is torn off: its way from where it was mounted
     s['T|WingR'] = (55.0 * tw, 140.0 * tw, 38.0 * tw) + quat(4.0 * tw, 7.0 * tw, 11.0 * tw)
     td = max(0.0, t - 384.0)
@@ -349,7 +386,7 @@ def row_state(t):
     k = (t - T0) / (WARM_END - T0) * len(WARM); i = min(len(WARM) - 1, int(k)); u = k - int(k)
     s = state(WARM[i])
     s['T|CAM'] = s['T|CAM'][:3] + quat(35.0 * math.sin(4.0 * math.pi * u), 360.0 * u, 0.0)
-    s['X|hold'] = (0.0,); s['X|body'] = (0.0,)
+    s['X|hold'] = (0.0,); s['X|body'] = (0.0,); s['X|bodyp'] = (0.0,)
     s['X|fade'] = (1.0,); s['X|white'] = (0.0,); s['X|title'] = (0.0,); s['X|focus'] = (0.0,); s['X|recap'] = (0.0,)
     s['P|StoryTime'] = (t,)
     return s

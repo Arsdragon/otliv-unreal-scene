@@ -26,7 +26,13 @@
 namespace
 {
 	const TCHAR* GPrilivBuild = TEXT("Priliv draft 1");
-	const float GHeadTurn = 40.f;          // degrees the head turns inside the helmet before the body follows
+	const float GHeadYaw = 70.f, GHeadDown = 50.f, GHeadUp = 35.f;      // the head inside the helmet, from the body
+}
+
+void APrilivStory::LookLimits(float& YMin, float& YMax, float& PMin, float& PMax) const
+{
+	if (bHold) { YMin = Anchor - GHeadYaw; YMax = Anchor + GHeadYaw; PMin = AnchorP - GHeadDown; PMax = AnchorP + GHeadUp; }
+	else { YMin = -150.f; YMax = 150.f; PMin = -70.f; PMax = 80.f; }
 }
 
 APrilivStory::APrilivStory()
@@ -216,7 +222,7 @@ void APrilivStory::Apply()
 			break;
 		case TEXT('X'):
 			{
-				static const FName NBias(TEXT("bias")), NFade(TEXT("fade")), NWhite(TEXT("white")), NTitle(TEXT("title")), NFocus(TEXT("focus")), NRecap(TEXT("recap")), NHold(TEXT("hold")), NBody(TEXT("body"));
+				static const FName NBias(TEXT("bias")), NFade(TEXT("fade")), NWhite(TEXT("white")), NTitle(TEXT("title")), NFocus(TEXT("focus")), NRecap(TEXT("recap")), NHold(TEXT("hold")), NBody(TEXT("body")), NBodyP(TEXT("bodyp"));
 				if (C.Name == NBias) { if (APostProcessVolume* P = PPV.Get()) { P->Settings.AutoExposureBias = V[0]; } }
 				else if (C.Name == NFade) { Fade = V[0]; }
 				else if (C.Name == NWhite) { White = V[0]; }
@@ -224,6 +230,7 @@ void APrilivStory::Apply()
 				else if (C.Name == NFocus) { Focus = V[0]; }
 				else if (C.Name == NHold) { bHold = (K < 0.5f ? A[C.Col] : B[C.Col]) > 0.5f; }
 				else if (C.Name == NBody) { Anchor = V[0]; }
+				else if (C.Name == NBodyP) { AnchorP = V[0]; }
 				else if (C.Name == NRecap)
 				{
 					const int32 N = FMath::RoundToInt(K < 0.5f ? A[C.Col] : B[C.Col]);
@@ -254,12 +261,15 @@ void APrilivStory::Tick(float DeltaSeconds)
 		if (PC && !bView) { PC->SetViewTarget(C); bView = true; }
 		// the sky, the Earth and the Moon stay around the viewer: no parallax on thousands of kilometres
 		if (AActor* Ce = Celestial.Get()) { Ce->SetActorLocation(C->GetActorLocation()); }
-		// the helmet: the head turns inside it, the body follows only a look turned further
-		// while the hands hold the rail the body stays with the station
-		BodyOff = FMath::Clamp(bHold ? Anchor : BodyOff, LookYaw - GHeadTurn, LookYaw + GHeadTurn);
+		// the helmet is fixed on the body. While the hands hold the rail the station holds the body: the table gives the body
+		// against the story camera (the head's own turn inside the helmet), the mouse turns only the head (LookLimits), so the
+		// rim of the helmet moves in the frame. In free flight (after the tether breaks) the body turns with the look.
+		BodyOff = bHold ? Anchor : LookYaw;
 		if (AActor* Su = Suit.Get())
 		{
-			Su->SetActorLocationAndRotation(C->GetActorLocation(), C->GetActorQuat() * FRotator(0.f, BodyOff, 0.f).Quaternion());
+			const FQuat Cq = C->GetActorQuat();
+			const FQuat Bq = bHold ? Cq * FRotator(-AnchorP, -Anchor, 0.f).Quaternion().Inverse() : Cq * FRotator(LookPitch, LookYaw, 0.f).Quaternion();
+			Su->SetActorLocationAndRotation(C->GetActorLocation(), Bq);
 		}
 	}
 	if (PC && PC->PlayerCameraManager)

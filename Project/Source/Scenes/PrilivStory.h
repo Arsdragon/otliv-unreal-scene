@@ -36,6 +36,10 @@ public:
 	double Seconds() const { return S; }
 	// 0..1: at the moments the viewer must see, the look turned away by the mouse comes back to the story's own
 	float StoryFocus() const { return Focus; }
+	double StoryClock() const { return S; }
+	// how far the mouse may turn the look (degrees around the story camera): while the hands hold the rail only the head
+	// turns inside the helmet, +-70 to the sides, 50 down, 35 up from the body (SCENE2.md, the user's fix of 2026-12-01)
+	void LookLimits(float& YMin, float& YMax, float& PMin, float& PMax) const;
 	// from the camera modifier: where the head looks relative to the body, degrees
 	void SetLook(float Yaw, float Pitch) { LookYaw = Yaw; LookPitch = Pitch; }
 
@@ -63,7 +67,7 @@ private:
 
 	double S = -4.0, LastReal = 0.0;
 	float Focus = 0.f, LookYaw = 0.f, LookPitch = 0.f, BodyOff = 0.f;
-	float Anchor = 0.f;
+	float Anchor = 0.f, AnchorP = 0.f;      // the body against the story camera: yaw, pitch (X|body, X|bodyp)
 	bool bHold = false;
 	float Fade = 1.f, White = 0.f, Title = 0.f;
 	int32 Recap = -1;

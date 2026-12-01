@@ -149,9 +149,20 @@ def _broken(seed, ncuts):
 
 
 def _plume(v):
-    r = 0.085 + 0.14 * v + 0.30 * (max(0.0, v - 0.5) / 0.5) ** 2
-    if v > 0.82: r *= math.sqrt(max(0.0, 1.0 - ((v - 0.82) / 0.18) ** 2))
-    return r
+    """a fountain: a narrow foot, then it opens wide; the top is not closed - it fades out in the material"""
+    return 0.05 + 0.10 * v + 0.42 * v ** 2.2
+
+
+def _plume_buffers(nu=48, nv=40, shells=(0.30, 0.52, 0.76, 1.0)):
+    """the shells from the inner to the outer (drawn in this order); vertex colour R = 0 for the inner .. 1 for the outer"""
+    V, N, UV, T, C = [], [], [], [], []
+    for k, sc in enumerate(shells):
+        v, n, uv, t, c = _lathe_buffers(nu, nv, lambda x, sc=sc: _plume(x) * sc * (0.75 + 0.25 * sc + 0.25 * (1.0 - sc) * x))
+        o = len(V); layer = k / (len(shells) - 1.0)
+        V += v; N += n; UV += [unreal.Vector2D(q.x + 0.23 * k, q.y) for q in uv]
+        T += [unreal.IntVector(q.x + o, q.y + o, q.z + o) for q in t]
+        C += [unreal.LinearColor(layer, 0.0, 0.0, 1.0)] * len(v)
+    return V, N, UV, T, C
 
 
 def _lumps(seed, amp):
@@ -172,7 +183,7 @@ def meshes(flip=True):      # the buffers come out wound inside out for Unreal: 
         _mesh(D + '/Mesh/SM_Lump%d' % i, *_sphere_buffers(40, 20, _lumps(40 + i, 0.16)), own_normals=False, flip=flip)
     for i, nc in enumerate((2, 3, 4)):
         _mesh(D + '/Mesh/SM_Body%d' % i, *_sphere_buffers(200, 100, _broken(70 + i, nc)), own_normals=False, flip=flip)
-    _mesh(D + '/Mesh/SM_Plume', *_lathe_buffers(48, 40, _plume), own_normals=False, flip=flip)
+    _mesh(D + '/Mesh/SM_Plume', *_plume_buffers(), own_normals=False, flip=flip)
 
 
 # ---------------------------------------------------------------- parameters
@@ -263,6 +274,16 @@ float ion = step(0.0, ImpactDir.w);
 float rf = ImpactA.x;
 float edge = iang + (n1 - 0.5) * 0.05 + (n2 - 0.5) * 0.015;
 float inside = ion * (1.0 - smoothstep(rf - 0.05, rf, edge));
+// round the impact: the angle round it (0..1) for the rays of ejecta and the streaks of what falls back
+float3 T1 = normalize(cross(Id, float3(0.0, 0.0, 1.0)) + 1e-5); float3 T2 = cross(Id, T1);
+float phi = atan2(dot(N, T2), dot(N, T1)) / 6.2832 + 0.5;
+float back = max(rf - edge, 0.0);                          // how far behind the front this point is, radians
+float torn = ion * smoothstep(0.0, 0.06, back);            // the front has passed
+float burn = ion * smoothstep(0.0, 0.40, back);            // 0 at the front .. 1 deep behind it: the surface dies gradually
+float dieL = ion * smoothstep(0.0, 0.10, back);            // the land under the falling ejecta dies fast, the oceans slowly
+float ray1 = Texture2DSampleLevel(Noise, NoiseSampler, float2(phi * 24.0, iang * 0.9), 1.0).r;          // long rays
+float ray2 = Texture2DSampleLevel(Noise, NoiseSampler, float2(phi * 96.0, iang * 3.0 + 0.37), 0.0).g;   // fine streaks
+float n3 = Texture2DSample(Noise, NoiseSampler, UV * float2(64.0, 32.0)).r;
 
 // ---- small impacts
 float3 addE = 0; float clear = 0; float dome = 0;
@@ -273,13 +294,16 @@ for (int i = 0; i < 8; i++)
     if (age < 0.0) continue;
     float a = acos(clamp(dot(N, normalize(imps[i].xyz)), -1.0, 1.0)) + (n2 - 0.5) * 0.003;
     float sz = 0.6 + 0.8 * frac(i * 0.618 + 0.3);
-    float rr = 0.030 * sz * (1.0 - exp(-age / 14.0));           // white ring in the clouds
-    float rd = 0.013 * sz * (1.0 - exp(-age / 25.0));           // brown dome of ejecta
-    clear = max(clear, (1.0 - smoothstep(rr * 0.82, rr, a)) * 0.85);
-    addE += float3(1.0, 0.97, 0.9) * exp(-pow((a - rr) / (0.0035 + rr * 0.10), 2.0)) * 0.40 * exp(-age / 50.0);
-    dome = max(dome, (1.0 - smoothstep(rd * 0.55, rd, a)) * 0.9);
+    float rr = sz * (0.006 + 0.050 * (1.0 - exp(-age / 9.0)));      // the ring in the clouds runs out...
+    float rw = 0.0018 + rr * 0.12;                                    // ...gets wider...
+    float ringI = 0.9 * exp(-age / 6.0);                              // ...and dies in some fifteen seconds
+    float rd = 0.016 * sz * (1.0 - exp(-age / 20.0));                 // the brown dome of ejecta grows slowly
+    clear = max(clear, (1.0 - smoothstep(rr * 0.80, rr, a)) * 0.85 * (0.3 + 0.7 * exp(-age / 30.0)));
+    addE += float3(1.0, 0.97, 0.9) * exp(-pow((a - rr) / rw, 2.0)) * ringI;
+    dome = max(dome, (1.0 - smoothstep(rd * 0.45, rd, a)) * 0.9 * saturate(age / 3.0));
     addE += float3(1.0, 0.95, 0.85) * 40.0 * exp(-age * 5.0) * exp(-pow(a / (0.004 * sz), 2.0));          // the flash
-    addE += float3(1.0, 0.20, 0.03) * 0.8 * exp(-age / 35.0) * exp(-pow(a / (0.005 * sz), 2.0));          // cooling spot
+    // the spot: bright orange at first, then it smoulders for a long time (it shows more in the dark behind the main front)
+    addE += float3(1.0, 0.24, 0.04) * (1.4 * exp(-age / 12.0) + 0.30 + 0.30 * inside) * (0.6 + 0.8 * n2) * exp(-pow(a / (0.0055 * sz), 2.0));
 }
 
 // ---- clouds and their shadow
@@ -289,15 +313,21 @@ float c0 = Texture2DSample(Cloud, CloudSampler, UV).r;
 float cs = Texture2DSample(Cloud, CloudSampler, UV + duv).r;
 c0 = smoothstep(0.05, 0.62, c0); cs = smoothstep(0.05, 0.62, cs);
 float c = saturate(c0 + (n2 - 0.5) * 0.35 * c0 * (1.0 - c0) * 2.0);
-float keep = (1.0 - inside) * (1.0 - clear);
-c *= keep; cs *= keep;
+float keep = 1.0 - clear;
+float soot = saturate(n1 * 1.3 - 0.25) * saturate(n3 * 1.6 - 0.2);                       // the smoke's own structure, two scales
+float vort = smoothstep(0.08, 0.60, Texture2DSampleLevel(Cloud, CloudSampler, UV, 4.5).r);  // what is left of the cloud vortices, smeared
+float csm = saturate(0.38 + 0.45 * vort + 0.50 * soot + 0.20 * ray1 * exp(-iang / 0.15));   // gaps between them: the dark surface shows
+c = lerp(c, csm * (0.65 + 0.35 * burn), torn) * keep; cs = cs * (1.0 - torn) * keep;          // behind the front the old clouds cast no shadows: their crisp pattern showed through the smoke
 
 // ---- surface
 float3 ocean = float3(0.006, 0.026, 0.070) + (1.0 - mk.b) * float3(0.004, 0.030, 0.034);
 float3 alb = lerp(dayc * 1.15, max(ocean, dayc), water);
-float3 scorch = float3(0.050, 0.020, 0.012) * (0.6 + 0.8 * n1);
-alb = lerp(alb, scorch, inside * ImpactA.z);
-alb = lerp(alb, float3(0.10, 0.060, 0.035) * (0.7 + 0.6 * n2), dome);
+float3 scorch = float3(0.020, 0.017, 0.015) * (0.6 + 0.8 * n1);          // charcoal, not rust
+float3 sea = alb * float3(0.30, 0.26, 0.22) + float3(0.010, 0.006, 0.004);                 // the ocean under the smoke: dark, dull, still an ocean
+float3 dead = lerp(scorch, sea, water * (1.0 - 0.7 * smoothstep(0.5, 1.0, burn)));
+alb = lerp(alb, dead, lerp(burn, dieL, 1.0 - water) * ImpactA.z);
+float rays = ion * pow(ray1, 3.0) * exp(-iang / 0.15) * smoothstep(0.0, 0.1, back) * ImpactA.z;
+alb = lerp(alb, float3(0.12, 0.10, 0.085), saturate(rays * 2.2));                            // lighter dusty streaks thrown out of the crater
 
 // the shadow of the Moon on the Earth
 float3 PM = Ml.xyz - N; float tm = dot(PM, L);
@@ -308,43 +338,53 @@ float3 ext = exp(-float3(0.04, 0.10, 0.24) * (1.0 / max(mu, 0.03) - 1.0) * 0.30)
 float3 sun = SunCol.rgb * SunCol.a * ext * saturate(mu) * ms;
 float3 col = alb * sun * (1.0 - 0.55 * cs * (1.0 - c));
 float3 H = normalize(L + V); float nh = saturate(dot(N, H));
-col += sun * water * (1.0 - c) * (1.0 - inside) * (pow(nh, 1600.0) * 3.2 + pow(nh, 140.0) * 0.16);
+col += sun * water * (1.0 - c) * (1.0 - burn) * (pow(nh, 1600.0) * 3.2 + pow(nh, 140.0) * 0.16);
 float3 cloudc = lerp(float3(0.82, 0.84, 0.86), float3(0.30, 0.20, 0.15), GlobalDust * 0.7);
+float tone = saturate(0.25 + 0.8 * vort * (0.6 + 0.8 * n3) - 0.9 * soot);                                     // the old clouds stay lighter, the soot is dark
+float3 smokec = lerp(float3(0.035, 0.032, 0.030), float3(0.26, 0.24, 0.22), tone) * lerp(1.0, 0.6, burn) * (0.75 + 0.5 * n1);   // brown smoke, darker deeper in
+cloudc = lerp(cloudc, smokec, torn);
 col = lerp(col, cloudc * sun * (0.75 + 0.25 * c), c);
+col += float3(0.50, 0.10, 0.02) * 0.15 * exp(-iang / 0.12) * c * torn * ImpactA.z;                 // the smoke near the impact is lit from below
+col = lerp(col, float3(0.17, 0.105, 0.065) * (0.7 + 0.6 * n2) * (sun + 0.02), dome);               // the domes of the small impacts stand above the clouds
 
 // ---- air over the surface
 float nv = saturate(dot(N, V));
 float path = 1.0 / (nv + 0.12);
 float hz = saturate(0.045 * path);
-float3 air = lerp(float3(0.20, 0.38, 0.80), float3(0.55, 0.30, 0.16), GlobalDust);
+float3 air = lerp(float3(0.20, 0.38, 0.80), float3(0.40, 0.30, 0.22), GlobalDust);
 col = col * (1.0 - hz * 0.6) + air * hz * SunCol.a * 0.55 * saturate(mu + 0.12) * ms;
-col = lerp(col, col * float3(0.62, 0.36, 0.24) + float3(0.012, 0.004, 0.001), GlobalDust);
+col = lerp(col, col * float3(0.86, 0.76, 0.66) + float3(0.006, 0.004, 0.003), GlobalDust);      // dust in the air: browner and dimmer, not a red wash
 
 // ---- night side: city lights
 float night = 1.0 - smoothstep(-0.10, 0.06, mu) + (1.0 - ms) * 0.8;
-col += float3(1.0, 0.70, 0.40) * pow(mk.r, 2.0) * CityLights * saturate(night) * (1.0 - 0.85 * c) * (1.0 - inside) * (1.0 - GlobalDust * 0.6);
+col += float3(1.0, 0.70, 0.40) * pow(mk.r, 2.0) * CityLights * saturate(night) * (1.0 - 0.85 * c) * (1.0 - torn) * (1.0 - GlobalDust * 0.6);
 
 // ---- after the main impact: the front, the glowing crust, the molten centre
 float3 ck = Texture2DSample(Crack, CrackSampler, UV).rgb;
 float cw = 0.03 + 0.07 * saturate(1.0 - iang / max(rf, 0.01));
 float lines = (1.0 - smoothstep(0.0, cw, ck.r)) + 0.20 * (1.0 - smoothstep(0.0, 0.35, ck.g)) * (1.0 - smoothstep(0.3, 0.9, iang / max(rf, 0.01)));
-float behind = ion * (1.0 - smoothstep(rf * 0.78, rf * 0.92, edge));
+float behind = ion * (1.0 - smoothstep(rf * 0.78, rf * 0.92, edge)) * exp(-iang / 0.6);
 col += float3(0.60, 0.075, 0.012) * 0.45 * ImpactA.w * behind * pow(saturate(lines), 1.6) * (0.45 + 1.1 * n1);
 // inside the circle: yellow-white at the impact, orange further out, dull dark red towards the front
 float tI = saturate(iang / max(rf, 0.01));
-float n3 = Texture2DSample(Noise, NoiseSampler, UV * float2(64.0, 32.0)).r;
 float inner = ion * (1.0 - smoothstep(rf - 0.13, rf - 0.080, edge));
 float cooled = 1.0 / (1.0 + max(ImpactDir.w, 0.0) / 50.0);
 float3 hot = float3(1.0, 0.85, 0.55) * 2.2 * exp(-pow(iang / 0.07, 2.0)) * (0.35 + 0.65 * cooled)
-           + float3(0.80, 0.20, 0.04) * 0.38 * exp(-pow(iang / 0.19, 2.0)) * (0.30 + 0.70 * cooled)
-           + float3(0.36, 0.060, 0.014) * 0.11 * (1.0 - smoothstep(0.55, 0.95, tI));
-col += inner * ImpactA.z * hot * (0.55 + 0.9 * n1);
-// the wall of rolling clouds behind the front, then the thin glowing line of the front itself
-float wall = ion * smoothstep(rf - 0.120, rf - 0.055, edge) * (1.0 - smoothstep(rf - 0.040, rf - 0.026, edge)) * saturate(ImpactA.z * 4.0);      // ends before the front: a dark gap, then the line
+           + float3(0.80, 0.20, 0.04) * 0.38 * exp(-pow(iang / 0.12, 2.0)) * (0.30 + 0.70 * cooled)
+           + float3(0.36, 0.060, 0.014) * 0.03 * (1.0 - smoothstep(0.55, 0.95, tI));
+col += inner * ImpactA.z * hot * (0.55 + 0.9 * n1) * (1.0 - 0.6 * c);
+col += inner * ImpactA.z * float3(1.0, 0.45, 0.12) * 0.9 * pow(ray2, 2.5) * exp(-iang / 0.09) * (0.3 + 0.7 * cooled);      // hot rays out of the crater
+col += burn * (1.0 - water) * (1.0 - c) * pow(saturate(n2 * 1.6 - 0.80), 2.0) * float3(1.0, 0.30, 0.05) * 2.0;             // the land smoulders
+// right behind the front: a bright band - what was thrown up falls back and burns in the air
+float band = ion * smoothstep(0.006, 0.020, back) * (1.0 - smoothstep(0.045, 0.095, back)) * saturate(ImpactA.z * 4.0);
+float sp = pow(ray2, 4.0) * 3.0 + pow(n2, 8.0) * 3.0;
+col += band * (float3(1.0, 0.42, 0.10) * 0.50 + float3(1.0, 0.66, 0.30) * sp) * (0.5 + 0.9 * n1);
+// the bank of rolling smoke behind the band, then the thin glowing line of the front itself
+float wall = ion * smoothstep(0.06, 0.10, back) * (1.0 - smoothstep(0.16, 0.26, back)) * saturate(ImpactA.z * 4.0);
 float bil = saturate(n3 * 1.5 - 0.2) * (0.5 + n2);
-float3 wallc = float3(0.62, 0.52, 0.44) * SunCol.rgb * SunCol.a * (0.25 + 0.75 * saturate(mu + 0.15)) * (0.35 + 0.95 * bil)
-             + float3(0.50, 0.12, 0.02) * (1.0 - bil) * 0.35;
-col = lerp(col, wallc, wall * saturate(0.45 + 0.9 * bil));
+float3 wallc = float3(0.40, 0.31, 0.23) * SunCol.rgb * SunCol.a * (0.25 + 0.75 * saturate(mu + 0.15)) * (0.30 + 0.90 * bil)
+             + float3(0.50, 0.12, 0.02) * (1.0 - bil) * 0.25;
+col = lerp(col, wallc, wall * saturate(0.15 + 0.60 * bil));
 col += ion * float3(1.0, 0.60, 0.26) * 3.0 * exp(-pow((edge - rf) / 0.0028, 2.0)) * saturate(ImpactA.z * 4.0);
 col += ion * float3(1.0, 0.96, 0.90) * ImpactA.y * 60.0 * exp(-pow(iang / (0.05 + 0.25 * ImpactA.y), 2.0)); // the flash
 col += addE;
@@ -386,7 +426,7 @@ float h = (b - E.w) / E.w;
 float g = h > 0.0 ? exp(-h / 0.0032) : exp(h / 0.016);
 float3 nt = normalize(tca * d - E.xyz);
 float sl = dot(nt, normalize(L));
-float3 blue = lerp(float3(0.22, 0.46, 1.0), float3(0.75, 0.42, 0.22), GlobalDust);
+float3 blue = lerp(float3(0.22, 0.46, 1.0), float3(0.62, 0.45, 0.32), GlobalDust);
 float3 col = lerp(float3(1.0, 0.30, 0.08), blue, smoothstep(-0.04, 0.22, sl));
 return col * smoothstep(-0.14, 0.10, sl) * g * SunCol.a * 0.50 * step(0.0, tca);
 '''
@@ -442,8 +482,8 @@ float gap = w > 0.001 ? 1.0 - smoothstep(w * 0.35, w, Ck.r) : 0.0;
 float fine = w > 0.001 ? (1.0 - smoothstep(0.0, w * 0.9, Ck.g)) * (1.0 - smoothstep(w, w * 4.0, Ck.r)) : 0.0;
 col *= 1.0 - 0.93 * saturate(gap + 0.6 * fine);
 float core = w > 0.001 ? 1.0 - smoothstep(0.0, w * 0.5, Ck.r) : 0.0;
-col += float3(0.70, 0.075, 0.010) * CrackGlow * 0.6 * (pow(core, 2.0) * (0.35 + 1.1 * Nz.g) + 0.2 * fine * Nz.b);
-col += float3(0.70, 0.075, 0.010) * CrackGlow * cut * (1.0 - smoothstep(0.0, 0.22, Ck.g)) * 0.55;      // dull, sparse: cooling rock, not lava
+col += float3(0.70, 0.075, 0.010) * CrackGlow * 0.2 * (pow(core, 2.0) * (0.35 + 1.1 * Nz.g) + 0.2 * fine * Nz.b);
+col += float3(0.70, 0.075, 0.010) * CrackGlow * cut * (1.0 - smoothstep(0.0, 0.22, Ck.g)) * 0.25;      // dull, sparse: cooling rock, not lava
 return col;
 '''
 
@@ -491,7 +531,8 @@ INNER = r"""
 float3 n = normalize(N); float3 TE = normalize(EarthRel.xyz - MoonRel.xyz);
 float3 a = float3(0.050, 0.044, 0.040) * (0.6 + 0.8 * Nz.g);
 float3 col = a * (SunCol.rgb * SunCol.a * saturate(dot(n, normalize(L))) + EarthShine.rgb * EarthShine.a * saturate(dot(n, TE)));
-return col + float3(0.70, 0.075, 0.010) * CrackGlow * 0.5 * pow(saturate(1.0 - abs(Nz.r - 0.5) * 9.0), 2.0) * (0.3 + Nz.b);
+float deep = 1.0 - smoothstep(0.25, 0.88, Rr);         // dull and only deep inside: none near the surface, full towards the core
+return col + float3(0.70, 0.075, 0.010) * CrackGlow * 0.5 * deep * pow(saturate(1.0 - abs(Nz.r - 0.5) * 9.0), 2.0) * (0.3 + Nz.b);
 """
 
 
@@ -506,7 +547,8 @@ def mat_moon():
     uvi = g.custom('float3 q = normalize(Nq); return q.xy * 2.3 + q.z * float2(0.37, 0.61);', [('Nq', _to_local(g, nwi))], out='f2')
     nzi = g.tex(D + '/Tex/T_Noise', ST.SAMPLERTYPE_MASKS, uvi)
     out = g.custom(INNER, [('N', nwi), ('L', g.mpc(c, 'SunDir')), ('SunCol', g.mpc(c, 'SunColor')), ('EarthRel', g.mpc(c, 'EarthRel')), ('MoonRel', g.mpc(c, 'MoonRel')),
-                           ('EarthShine', g.mpc(c, 'EarthShine')), ('CrackGlow', g.mpc(c, 'CrackGlow')), ('Nz', nzi)])
+                           ('EarthShine', g.mpc(c, 'EarthShine')), ('CrackGlow', g.mpc(c, 'CrackGlow')), ('Nz', nzi),
+                           ('Rr', g.custom('return length(P) / 5000.0;', [('P', g.node(unreal.MaterialExpressionLocalPosition))], out='f1'))])   # pieces: pivot in the Moon's centre, radius 50 m
     g.out(out, MP.MP_EMISSIVE_COLOR)
     g.done()
     # the thin glow along the whole limb while the Moon covers the Sun
@@ -520,16 +562,26 @@ def mat_moon():
     m = mu.new_mat('M_Plume', unreal.MaterialShadingModel.MSM_UNLIT, unreal.BlendMode.BLEND_TRANSLUCENT, False, D + '/Mat')
     g = mu.G(m)
     uvp = g.node(unreal.MaterialExpressionTextureCoordinate)
-    nz = g.tex(D + '/Tex/T_Noise', ST.SAMPLERTYPE_MASKS, g.node(unreal.MaterialExpressionTextureCoordinate, u_tiling=4.0, v_tiling=2.0))
-    nw, cv = g.node(unreal.MaterialExpressionVertexNormalWS), g.node(unreal.MaterialExpressionCameraVectorWS)
-    al = g.custom('float nv = saturate(dot(normalize(N), normalize(V))); float hv = UVp.y;\n'
-                  'return saturate(pow(nv, 1.2) * (0.35 + 2.9 * Nz.r * Nz.g)) * smoothstep(0.0, 0.03, hv) * (1.0 - 0.6 * smoothstep(0.75, 1.0, hv));',
-                  [('N', nw), ('V', cv), ('UVp', uvp), ('Nz', nz)], out='f1')
-    col = g.custom('float hv = UVp.y;\n'
-                   'float3 cool = float3(0.36, 0.29, 0.23) * SunCol.rgb * SunCol.a * (0.30 + 0.70 * saturate(dot(normalize(N), normalize(L)))) * (0.55 + 0.8 * Nz.g);\n'
-                   'float3 hotc = float3(1.0, 0.62, 0.25) * 2.2 * (0.5 + Nz.r);\n'
-                   'return lerp(hotc, cool, smoothstep(0.02, 0.30, hv));',
-                   [('N', nw), ('L', g.mpc(c, 'SunDir')), ('SunCol', g.mpc(c, 'SunColor')), ('UVp', uvp), ('Nz', nz)])
+    nzo = g.node(unreal.MaterialExpressionTextureObject)
+    nzo.set_editor_property('texture', EAL.load_asset(D + '/Tex/T_Noise')); nzo.set_editor_property('sampler_type', ST.SAMPLERTYPE_MASKS)
+    nw, cv, vc = g.node(unreal.MaterialExpressionVertexNormalWS), g.node(unreal.MaterialExpressionCameraVectorWS), g.node(unreal.MaterialExpressionVertexColor)
+    PL = ('float hv = UVp.y; float layer = VC.r;\n'
+          'float2 q = float2(UVp.x * 3.0, hv * 1.6 - T * (0.010 + 0.006 * layer));            // the smoke climbs slowly, every shell at its own pace\n'
+          'float a1 = Texture2DSample(Nz, NzSampler, q).r; float a2 = Texture2DSample(Nz, NzSampler, q * 3.1 + 0.4).g;\n'
+          'float puff = saturate(a1 * 1.5 - 0.25) * (0.55 + 0.9 * a2);\n'
+          'float nv = saturate(abs(dot(normalize(N), normalize(V))));\n')
+    ins = [('N', nw), ('V', cv), ('UVp', uvp), ('Nz', nzo), ('VC', vc), ('T', g.mpc(c, 'StoryTime'))]
+    # soft everywhere: thin at the silhouette, torn by the noise, fading out at the open top; the inner shells are denser
+    al = g.custom(PL + 'float edge = pow(nv, lerp(1.1, 2.2, layer));\n'
+                  'float top = 1.0 - smoothstep(lerp(0.80, 0.50, layer), 1.0, hv);\n'
+                  'return saturate(edge * puff * lerp(1.5, 0.75, layer)) * smoothstep(0.0, 0.03, hv) * top;', ins, out='f1')
+    col = g.custom(PL + 'float3 Ln = normalize(L);\n'
+                   'float lit = 0.22 + 0.78 * saturate(dot(normalize(N), Ln) * 0.6 + 0.4);                     // the Sun wraps round the soft cloud\n'
+                   'float3 dust = lerp(float3(0.10, 0.075, 0.06), float3(0.46, 0.37, 0.29), layer * (0.55 + 0.6 * a2));   // dark core, lighter dusty outside\n'
+                   'float3 cool = dust * SunCol.rgb * SunCol.a * lit;\n'
+                   'float3 hotc = float3(1.0, 0.55, 0.20) * 1.8 * (0.4 + a1);\n'
+                   'return lerp(hotc, cool, smoothstep(0.01, 0.16 + 0.10 * (1.0 - layer), hv)) + float3(0.5, 0.12, 0.03) * 0.10 * (1.0 - layer) * (1.0 - hv);',
+                   ins + [('L', g.mpc(c, 'SunDir')), ('SunCol', g.mpc(c, 'SunColor'))])
     g.out(col, MP.MP_EMISSIVE_COLOR); g.out(al, MP.MP_OPACITY); g.done()
     print('M_Moon, M_MoonRim, M_Plume')
 

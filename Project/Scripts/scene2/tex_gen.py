@@ -1,7 +1,7 @@
 # Scene 2: our own procedural textures (outside the editor):  python -I tex_gen.py
 # Output: Project/Saved/scene2_gen (not in git; the imported assets are):
 #   T_Noise.png       1024x1024 tileable noise: R large clouds, G middle, B fine
-#   T_CrackMoon.png   2048x1024 lat-long map of fractures on a sphere: R distance to a main fracture (0 at the line .. 1),
+#   T_CrackMoon.png   4096x2048 lat-long map of fractures (from the mask of moon_break; "moon_old": our own 2048x1024): R distance to a main fracture (0 at the line .. 1),
 #                     G distance to a fine fracture, B random value of the main block (order of breaking)
 #   T_CrackEarth.png  the same with other blocks, for the glowing crust after the main impact
 import os, sys
@@ -78,9 +78,29 @@ def cracks(name, n_big, n_fine, seed, w=2048, h=1024):
     print(name)
 
 
+def cracks_from_mask(name='T_CrackMoon.png'):
+    """the fractures of the models chat (Models/export/moon_break/T_MoonBreak_CrackMask.png, 4096x2048, the same lat-long
+    layout as our sphere: grey = the order they open, 1 first .. 0.1 last, 0 = no fracture) in the format the material reads:
+    R distance to a fracture (1 = 2.9 degrees), G the same over 0.7 degrees, B order of opening (0 first .. 1 last)"""
+    from scipy import ndimage
+    m = np.asarray(Image.open(os.path.join(ROOT, '..', 'Models', 'export', 'moon_break', 'T_MoonBreak_CrackMask.png')).convert('L'), np.float32) / 255.0
+    h, w = m.shape
+    line = m > 0.02
+    pad = w // 8                                     # the map wraps round in longitude
+    big = np.concatenate([line[:, -pad:], line, line[:, :pad]], 1)
+    dist, (iy, ix) = ndimage.distance_transform_edt(~big, return_indices=True)
+    dist = dist[:, pad:pad + w]; iy = iy[:, pad:pad + w]; ix = (ix[:, pad:pad + w] - pad) % w
+    order = m[iy, ix]
+    px = w / 360.0
+    out = np.stack([np.clip(dist / (2.9 * px), 0, 1), np.clip(dist / (0.7 * px), 0, 1), np.clip((1.0 - order) / 0.9, 0, 1)], -1)
+    Image.fromarray((out * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, name))
+    print(name, 'from the mask of the models chat, %.2f%% of the surface is a fracture' % (100.0 * line.mean()))
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     what = sys.argv[1:] or ['noise', 'moon', 'earth']
     if 'noise' in what: noise()
-    if 'moon' in what: cracks('T_CrackMoon.png', 16, 260, 5)
+    if 'moon' in what: cracks_from_mask()
+    if 'moon_old' in what: cracks('T_CrackMoon.png', 16, 260, 5)
     if 'earth' in what: cracks('T_CrackEarth.png', 34, 520, 9)

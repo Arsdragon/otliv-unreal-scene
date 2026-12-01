@@ -14,6 +14,7 @@ UOtlivLookModifier::UOtlivLookModifier()
 	FParse::Value(FCommandLine::Get(), TEXT("LookYaw="), TargetYaw);
 	FParse::Value(FCommandLine::Get(), TEXT("LookPitch="), TargetPitch);
 	FParse::Value(FCommandLine::Get(), TEXT("LookSens="), DegreesPerCount);
+	FParse::Value(FCommandLine::Get(), TEXT("LookBot="), BotFrom);      // scene 2: the bot turns the look to the stops from this second
 	Yaw = TargetYaw;
 	Pitch = TargetPitch;
 }
@@ -33,8 +34,21 @@ bool UOtlivLookModifier::ModifyCamera(float DeltaTime, FMinimalViewInfo& InOutPO
 			{
 				float DX = 0.f, DY = 0.f;
 				PC->GetInputMouseDelta(DX, DY);
-				TargetYaw = FMath::Clamp(TargetYaw + DX * DegreesPerCount * (1.f - Fc), -YawLimit, YawLimit);
-				TargetPitch = FMath::Clamp(TargetPitch + DY * DegreesPerCount * (1.f - Fc), -PitchDown, PitchUp);
+				if (BotFrom > -1000.f)       // -LookBot=<second>: sharp turns to the stops, 4 s each: right, left, down, up, back
+				{
+					const float Ph = float(P->StoryClock()) - BotFrom;
+					const int K = Ph >= 0.f ? int(Ph / 4.f) : -1;
+					DX = K == 0 ? 400.f : K == 1 ? -400.f : 0.f;
+					DY = K == 2 ? -400.f : K == 3 ? 400.f : 0.f;
+					if (K == 4) { TargetYaw = TargetPitch = 0.f; }
+				}
+				float YMin, YMax, PMin, PMax;
+				P->LookLimits(YMin, YMax, PMin, PMax);
+				// a soft stop: over the last 15 degrees before the edge the look slows down, there is no hard wall
+				auto Soft = [](float V, float D, float Lo, float Hi) { return D * FMath::Clamp((D > 0.f ? Hi - V : V - Lo) / 15.f, 0.f, 1.f); };
+				const float K = DegreesPerCount * (1.f - Fc);
+				TargetYaw = FMath::Clamp(TargetYaw + Soft(TargetYaw, DX * K, YMin, YMax), YMin, YMax);
+				TargetPitch = FMath::Clamp(TargetPitch + Soft(TargetPitch, DY * K, PMin, PMax), PMin, PMax);
 			}
 			if (Fc >= 1.f) { TargetYaw = TargetPitch = 0.f; }
 			Yaw = FMath::FInterpTo(Yaw, TargetYaw, DeltaTime, Smoothing);
