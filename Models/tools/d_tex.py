@@ -53,11 +53,16 @@ def rasterize():
     d20, d21 = (v2 * v0).sum(1), (v2 * v1).sum(1)
     den = d00 * d11 - d01 * d01
     den = np.where(np.abs(den) < 1e-9, 1e-9, den)
-    b1 = np.clip((d11 * d20 - d01 * d21) / den, 0, 1)
-    b2 = np.clip((d00 * d21 - d01 * d20) / den, 0, 1)
+    r1 = (d11 * d20 - d01 * d21) / den
+    r2 = (d00 * d21 - d01 * d20) / den
+    b1, b2 = np.clip(r1, 0, 1), np.clip(r2, 0, 1)
     s = b1 + b2
     k = np.where(s > 1, 1 / np.maximum(s, 1e-9), 1.0)
     b1, b2 = b1 * k, b2 * k
+    # поля вокруг островов: точку продолжаем за край треугольника, а не прижимаем к нему — иначе рельеф в полях плоский,
+    # карта нормалей на краю острова слабеет и по швам развёртки видна тонкая линия
+    pad = ~cov[ys, xs]
+    b1, b2 = np.where(pad, np.clip(r1, -1.5, 2.5), b1), np.where(pad, np.clip(r2, -1.5, 2.5), b2)
     b0 = 1 - b1 - b2
     lp = (b0[:, None] * LP[t, 0] + b1[:, None] * LP[t, 1] + b2[:, None] * LP[t, 2]).astype(np.float32)
     wn = (b0[:, None] * WN[t, 0] + b1[:, None] * WN[t, 1] + b2[:, None] * WN[t, 2])

@@ -1,7 +1,7 @@
 # d_final.py — материалы на экспортных текстурах, экспорт glb / fbx и manifest.json моделей этапа D.
 # В открытом Blender (модель уже собрана в сцене):
 #   bash tools/live.sh @code "import os; os.environ['D_ID']='svetlyak'; LIVE_SCRIPT='d_final.py'; exec(open(r'C:\UnrealScenes\Models\tools\live_run.py', encoding='utf-8').read())" 900
-import bpy, math, os, json
+import bpy, bmesh, math, os, json
 from mathutils import Vector
 
 ROOT = r'C:\UnrealScenes\Models'
@@ -206,6 +206,17 @@ if __name__ == '__main__':
             kw = dict(window=w, screen=w.screen) if w else {}
             with bpy.context.temp_override(active_object=t, object=t, selected_objects=[t] + ss, selected_editable_objects=[t] + ss, **kw):
                 bpy.ops.object.join()
+    for nm in cfg.get('weld', []):                                # части одного тела, разрезанные ради текстур: сшить шов,
+        o = bpy.data.objects[nm]                                  # иначе нормали по шву ломаются и видна тонкая линия
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        n0 = len(bm.verts)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        bm.to_mesh(o.data)
+        bm.free()
+        o.data.update()
+        o.data.normals_split_custom_set_from_vertices([v.normal[:] for v in o.data.vertices])
+        print('сшито %s: вершин %d -> %d' % (nm, n0, len(o.data.vertices)))
     objs = [o for o in bpy.data.collections[ID].all_objects if o.type == 'MESH']
     for m in list(bpy.data.materials):
         if m.users == 0:
