@@ -381,6 +381,83 @@ def fix2():
     print('fix2;', ('FAILED: ' + ', '.join(failed)) if failed else 'all steps done')
 
 
+def _lit(name, color, rough):
+    m = B.mu.new_mat(name, unreal.MaterialShadingModel.MSM_DEFAULT_LIT, unreal.BlendMode.BLEND_OPAQUE, False, B.D + '/Mat')
+    g = B.mu.G(m)
+    g.out(g.node(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(*color, 1.0)), MP.MP_BASE_COLOR)
+    g.out(g.const(rough), MP.MP_ROUGHNESS); g.done()
+    return m
+
+
+def _p1(label):
+    return next((a for a in G.in_folder('M_suit_fp_p1') if a.get_actor_label() == label), None)
+
+
+def helmet():
+    """the inside of the helmet: dark, matte, smooth (the director: the light quilted wall looked like a sofa)"""
+    m = _lit('M_HelmetInner', (0.018, 0.018, 0.020), 0.85)
+    n = 0
+    for a in EAS.get_all_level_actors():
+        if a.get_actor_label() == 'sf_helmet':
+            c = a.get_component_by_class(unreal.StaticMeshComponent)
+            for k in range(c.get_num_materials()): c.set_material(k, m)
+            n += 1
+    print('helmet inner:', n)
+
+
+def sparks():
+    """small flashes where debris strikes the truss (the table: T/K/H Spark0..5 under the station)"""
+    m = B.mu.new_mat('M_Spark', unreal.MaterialShadingModel.MSM_UNLIT, unreal.BlendMode.BLEND_ADDITIVE, False, B.D + '/Mat')
+    g = B.mu.G(m)
+    out = g.custom('float f = saturate(abs(dot(normalize(N), normalize(V)))); return float3(1.0, 0.72, 0.42) * 40.0 * pow(f, 3.0);',
+                   [('N', g.node(unreal.MaterialExpressionVertexNormalWS)), ('V', g.node(unreal.MaterialExpressionCameraVectorWS))])
+    g.out(out, MP.MP_EMISSIVE_COLOR); g.done()
+    for a in G.in_folder('Sparks'): EAS.destroy_actor(a)
+    st = find('StationRoot')
+    for i in range(6):
+        a = G.empty('Spark%d' % i, 'Sparks', st)
+        c = a.static_mesh_component
+        c.set_static_mesh(EAL.load_asset(B.D + '/Mesh/SM_Ball')); c.set_material(0, m); c.set_cast_shadow(False)
+    print('sparks: 6')
+
+
+def tether():
+    """the tether: B from TetherGrip (on the suit: the reel, or the left fist while the body is turned) to the hook of the
+    carabiner, which stays on the ring of the relay block; A from the reel to TetherGrip while the left hand holds it.
+    Cable components (plugin CableComponent); the game sets B's length (X|tether) and lets it go at 6:35"""
+    m = _lit('M_Tether', (0.30, 0.29, 0.27), 0.8)
+    for a in G.in_folder('Tether'): EAS.destroy_actor(a)
+    root, cara, hook = _p1('suit_fp'), _p1('sf_carabiner'), _p1('tether_hook')
+    st = find('StationRoot')
+    if cara: cara.attach_to_actor(st, '', KEEP, KEEP, KEEP, False)          # the carabiner is clipped on the ring: it stays with the station
+    grip = G.empty('TetherGrip', 'Tether', root)
+    grip.root_component.set_relative_location(unreal.Vector(-17.8, 29.8, -41.4), False, False)     # REEL_OUT of s2_suit: never on the reel itself
+    ta = G.empty('TetherA', 'Tether', root)
+    ta.root_component.set_relative_location(unreal.Vector(-17.8, 21.8, -45.4), False, False)
+    for owner, end, ln in ((grip, hook or cara, 85.0), (ta, grip, 25.0)):
+        cc = G.K._component(owner, unreal.CableComponent)
+        cc.set_editor_property('cable_length', ln); cc.set_editor_property('num_segments', 16)
+        cc.set_editor_property('cable_width', 1.2); cc.set_editor_property('solver_iterations', 6)
+        cc.set_editor_property('enable_stiffness', False); cc.set_editor_property('cable_gravity_scale', 0.0)   # stiffness divides by the gap of folded particles
+        cc.set_material(0, m)
+        cc.set_attach_end_to(end, '', '')
+        cc.set_editor_property('end_location', unreal.Vector(0, 0, 0))
+    print('tether: hook', hook.get_actor_label() if hook else None, 'carabiner', cara.get_actor_label() if cara else None)
+
+
+def fix3():
+    """the director's notes on draft5 and package 2 (tether, helmet, tides, trails, sparks)"""
+    import traceback
+    failed = []
+    for name, f in (('mpc', B.collection), ('earth', B.mat_earth), ('tether', tether)):
+        try: f()
+        except Exception:
+            failed.append(name); unreal.log_error('s2_models: %s failed: %s' % (name, traceback.format_exc()))
+    unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
+    B.s1u.save()
+    print('fix3;', ('FAILED: ' + ', '.join(failed)) if failed else 'all steps done')
+
+
 def run(near=True, frags=True, moon=True):
     import traceback
     keep = _clear((['M_mayak_station', 'M_suit_p1', 'M_suit_p3', 'M_suit_fp_p1', 'M_suit_fp_p2m', 'M_suit_fp_p3', 'M_mayak_wreck', 'Station', 'Suit', 'Debris'] if near else [])

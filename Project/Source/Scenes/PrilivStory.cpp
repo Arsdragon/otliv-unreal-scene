@@ -1,4 +1,5 @@
 #include "PrilivStory.h"
+#include "CableComponent.h"
 #include "OtlivLook.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/LightComponent.h"
@@ -26,7 +27,7 @@
 namespace
 {
 	const TCHAR* GPrilivBuild = TEXT("Priliv draft 1");
-	const float GHeadYaw = 55.f, GHeadDown = 50.f, GHeadUp = 35.f;      // the head inside the helmet, from the body (director 2026-12-01: 55, at 70 the quilted wall of the helmet fills half the frame)
+	const float GHeadYaw = 40.f, GHeadDown = 50.f, GHeadUp = 35.f;      // the head inside the helmet, from the body (director 2026-12-01: 55, at 70 the quilted wall of the helmet fills half the frame)
 }
 
 void APrilivStory::LookLimits(float& YMin, float& YMax, float& PMin, float& PMax) const
@@ -111,6 +112,7 @@ void APrilivStory::Bind()
 	auto Find = [&ByTag](const TCHAR* Tag) -> AActor* { AActor** A = ByTag.Find(FName(Tag)); return A ? *A : nullptr; };
 	Cam = Find(TEXT("CAM")); Suit = Find(TEXT("SuitRoot")); Celestial = Find(TEXT("Celestial"));
 	if (AActor* A = Find(TEXT("SkyLight"))) { Sky = A->FindComponentByClass<USkyLightComponent>(); }
+	if (AActor* A = Find(TEXT("TetherGrip"))) { TetherB = A->FindComponentByClass<UCableComponent>(); }
 	for (TActorIterator<APostProcessVolume> It(GetWorld()); It; ++It) { PPV = *It; break; }
 	MPC = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Scene2/MPC_Priliv.MPC_Priliv"));
 	Log(FString::Printf(TEXT("bound: camera %d, suit %d, celestial %d, parameters %d, missing actors %d"), Cam.IsValid() ? 1 : 0, Suit.IsValid() ? 1 : 0,
@@ -222,7 +224,7 @@ void APrilivStory::Apply()
 			break;
 		case TEXT('X'):
 			{
-				static const FName NBias(TEXT("bias")), NFade(TEXT("fade")), NWhite(TEXT("white")), NTitle(TEXT("title")), NFocus(TEXT("focus")), NRecap(TEXT("recap")), NHold(TEXT("hold")), NBody(TEXT("body")), NBodyP(TEXT("bodyp"));
+				static const FName NBias(TEXT("bias")), NFade(TEXT("fade")), NWhite(TEXT("white")), NTitle(TEXT("title")), NFocus(TEXT("focus")), NRecap(TEXT("recap")), NHold(TEXT("hold")), NBody(TEXT("body")), NBodyP(TEXT("bodyp")), NTether(TEXT("tether"));
 				if (C.Name == NBias) { if (APostProcessVolume* P = PPV.Get()) { P->Settings.AutoExposureBias = V[0]; } }
 				else if (C.Name == NFade) { Fade = V[0]; }
 				else if (C.Name == NWhite) { White = V[0]; }
@@ -231,6 +233,7 @@ void APrilivStory::Apply()
 				else if (C.Name == NHold) { bHold = (K < 0.5f ? A[C.Col] : B[C.Col]) > 0.5f; }
 				else if (C.Name == NBody) { Anchor = V[0]; }
 				else if (C.Name == NBodyP) { AnchorP = V[0]; }
+				else if (C.Name == NTether) { TetherLen = V[0]; }
 				else if (C.Name == NRecap)
 				{
 					const int32 N = FMath::RoundToInt(K < 0.5f ? A[C.Col] : B[C.Col]);
@@ -265,6 +268,19 @@ void APrilivStory::Tick(float DeltaSeconds)
 		// against the story camera (the head's own turn inside the helmet), the mouse turns only the head (LookLimits), so the
 		// rim of the helmet moves in the frame. In free flight (after the tether breaks) the body turns with the look.
 		BodyOff = bHold ? Anchor : LookYaw;
+		if (UCableComponent* Tb = TetherB.Get())
+		{
+			if (TetherLen > 1.f && !bTetherCut) { Tb->CableLength = TetherLen; }
+			if (!bTetherCut && TetherLen <= 0.f && S > 300.0)          // the table says 0 from the break on: the end lets go
+			{
+				bTetherCut = true; TetherCutAt = S;
+				Tb->bAttachEnd = false;
+				Log(TEXT("tether: broken"));
+			}
+			// the whip: a short push sideways right after the break, then it floats with the suit
+			const float Wt = bTetherCut ? float(S - TetherCutAt) : -1.f;
+			Tb->CableForce = (Wt >= 0.f && Wt < 1.2f) ? FVector(0.f, 160.f, 90.f) * FMath::Sin(Wt * 5.f) * (1.2f - Wt) : FVector::ZeroVector;
+		}
 		if (AActor* Su = Suit.Get())
 		{
 			const FQuat Cq = C->GetActorQuat();

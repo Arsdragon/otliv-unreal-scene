@@ -14,7 +14,8 @@ UOtlivLookModifier::UOtlivLookModifier()
 	FParse::Value(FCommandLine::Get(), TEXT("LookYaw="), TargetYaw);
 	FParse::Value(FCommandLine::Get(), TEXT("LookPitch="), TargetPitch);
 	FParse::Value(FCommandLine::Get(), TEXT("LookSens="), DegreesPerCount);
-	FParse::Value(FCommandLine::Get(), TEXT("LookBot="), BotFrom);      // scene 2: the bot turns the look to the stops from this second
+	FParse::Value(FCommandLine::Get(), TEXT("LookBot="), BotFrom);
+	FParse::Value(FCommandLine::Get(), TEXT("LookFov="), BotFov);       // scene 2 checks: a narrow lens to see a detail up close      // scene 2: the bot turns the look to the stops from this second
 	Yaw = TargetYaw;
 	Pitch = TargetPitch;
 }
@@ -55,6 +56,7 @@ bool UOtlivLookModifier::ModifyCamera(float DeltaTime, FMinimalViewInfo& InOutPO
 			Pitch = FMath::FInterpTo(Pitch, TargetPitch, DeltaTime, Smoothing);
 			const float Y = Yaw * (1.f - Fc), Pt = Pitch * (1.f - Fc);
 			P->SetLook(Y, Pt);
+			if (BotFov > 1.f) { InOutPOV.FOV = BotFov; }
 			InOutPOV.Rotation = (InOutPOV.Rotation.Quaternion() * FRotator(Pt, Y, 0.f).Quaternion()).Rotator();
 			return false;
 		}

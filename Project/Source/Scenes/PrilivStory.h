@@ -75,6 +75,12 @@ private:
 
 	UPROPERTY() TObjectPtr<UMaterialParameterCollection> MPC;
 	TWeakObjectPtr<AActor> Cam, Suit, Celestial;
+	// the tether (SCENE2.md: taut in the pass of the Moon, it breaks at 6:35): B from the reel or the left fist to the ring,
+	// its length from X|tether (cm); at the break its end lets go and whips slowly
+	TWeakObjectPtr<class UCableComponent> TetherB;
+	float TetherLen = 0.f;
+	bool bTetherCut = false;
+	double TetherCutAt = 0.0;
 	TWeakObjectPtr<APostProcessVolume> PPV;
 	TWeakObjectPtr<USkyLightComponent> Sky;
 	TSharedPtr<STextBlock> TitleText;

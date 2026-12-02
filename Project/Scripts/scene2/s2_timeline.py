@@ -218,6 +218,12 @@ def station_pos(t):
 GRIP_R = (56.0, 25.37, -23.5)        # the right fist on the rail in the body's axes (Unreal: forward, right, up), cm
 
 
+RING0 = (61.4, 46.5, -28.9)          # the tether ring of mayak_relay (0.45, -0.148, 6.112 m) in the station's frame, cm
+# sparks of the small debris striking the truss, 6:12-6:34: second, place in the station's frame (cm)
+SPARKS = [(373.0, (120.0, -30.0, -40.0)), (376.5, (150.0, 20.0, -60.0)), (379.0, (110.0, 90.0, -40.0)), (383.0, (140.0, 120.0, -70.0)),
+          (387.5, (100.0, 60.0, -30.0)), (391.0, (130.0, -10.0, -50.0))]
+
+
 def turn_w(t):
     return smooth(129.0, 131.0, t) * (1.0 - smooth(232.0, 238.0, t))
 
@@ -357,8 +363,14 @@ def state(t):
     else:
         s['V|ImpactDir'] = earth_local(HIT) + (-1.0,); s['V|ImpactA'] = (0.0, 0.0, 0.0, 0.0)
     slot = [(1.0, 0.0, 0.0, -1.0)] * 8
-    for i, (ti, az, el) in enumerate(IMPACTS):
-        if t >= ti: slot[i % 8] = earth_local(_hit_dir(az, el)) + (t - ti,)
+    for i, (ti, az, el) in enumerate(IMPACTS):           # from 4 s before: the fire trail of the fragment comes in first
+        if t >= ti - 4.0: slot[i % 8] = earth_local(_hit_dir(az, el)) + (t - ti,)
+    s['P|Tide'] = (keys(t, [(215, 0.0), (228, 1.0), (262, 1.0), (275, 0.0)]),)
+    for i, (ts, p0) in enumerate(SPARKS):
+        a = t - ts
+        s['T|Spark%d' % i] = p0 + (0.0, 0.0, 0.0, 1.0)
+        s['K|Spark%d' % i] = (0.06 * math.exp(-max(a, 0.0) / 0.15) + 0.001,)
+        s['H|Spark%d' % i] = (1.0 if 0.0 <= a < 0.8 else 0.0,)
     for i in range(8): s['V|Imp%d' % i] = slot[i]
     # ---- light on the station, exposure, the screen
     near = 5.0 * ecl * lerp(1.0, 0.55, dusty) * (1.0 - 0.3 * after)
@@ -386,8 +398,20 @@ def state(t):
     on_rail = t < T_SNAP
     bt, ct = body_turn(t)
     s['H|SuitP1'] = (1.0,); s['H|SuitP2'] = (0.0,); s['H|SuitP3'] = (0.0,)      # one suit, its arms part by part (s2_suit.py)
-    P, show = SU.pose(rail_in_body(t), smooth(5.0, 14.0, abs(bt)), smooth(T_SNAP, T_SNAP + 0.5, t))
+    # the tether (SCENE2.md): from the reel on the chest (or the left fist, while the body is turned) to the ring at the rail
+    wl = smooth(5.0, 14.0, abs(bt))
+    qb = quat(ct, bt, 0.0)
+    e = sub((GRIP_R[0], GRIP_R[1] + slide(t), GRIP_R[2]), qrot(qb, GRIP_R))          # the eye in the station's frame
+    rb = qrot((-qb[0], -qb[1], -qb[2], qb[3]), sub(RING0, e))                       # the ring in the body's axes (cm)
+    ring_v = (-rb[1] / 100.0, -rb[0] / 100.0, rb[2] / 100.0)                         # ... in the viewer's axes of the models chat (m)
+    P, show = SU.pose(rail_in_body(t), wl, smooth(T_SNAP, T_SNAP + 0.5, t), SU.v_sub(ring_v, SU.HOLD_L) if wl > 0.0 else None)
     s.update(SU.channels(P, show))
+    gp = SU.v_add(SU.REEL_OUT, SU.v_mul(SU.v_sub(SU.HOLD_L, SU.REEL_OUT), wl))      # where the tether leaves the body
+    s['T|TetherGrip'] = SU.to_unreal(gp) + (0.0, 0.0, 0.0, 1.0)
+    s['H|TetherA'] = (1.0 if on_rail and wl > 0.5 else 0.0,)
+    dist = SU.v_len(SU.v_sub(ring_v, gp)) * 100.0
+    slack = keys(t, [(160, 1.35), (176, 1.02), (214, 1.02), (230, 1.35)])            # taut in the pass of the Moon (3:00)
+    s['X|tether'] = (dist * slack + 15.0 if on_rail else 0.0,)
     # while the hands hold the rail the body stays with the station: its turn against the camera's own turn (degrees)
     s['X|hold'] = (1.0 if on_rail else 0.0,)
     sy = station_ypr(t)

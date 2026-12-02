@@ -75,6 +75,23 @@ def _grip(side, bar_dir):
     return _arm(side, wrist, v_add(E0, (0.0, 0.05, -0.05)), qb)
 
 
+HOLD_L = (0.15, -0.46, -0.16)        # the left fist on the tether in front of the chest, low in the frame on the left
+REEL = (-0.178, -0.218, -0.454)       # the tether reel on the chest block (manifest marker tether_out)
+REEL_OUT = (-0.178, -0.298, -0.414)   # where the tether leaves it: 9 cm off, so the two cables never collapse into a point (NaN)
+
+
+def _hold(side, point, along):
+    """the fist round the tether at `point`, the tether running `along`"""
+    W0 = tuple(P1['sf_hand_grip_' + side]['loc'])
+    G0 = (W0[0], RAIL_Y, RAIL_Z)
+    b = v_norm(along)
+    if b[0] < 0: b = v_mul(b, -1.0)
+    qb = q_between((1.0, 0.0, 0.0), b)
+    wrist = v_add(point, q_rot(qb, v_sub(W0, G0)))
+    E0 = tuple(P1['sf_forearm_' + side]['loc'])
+    return _arm(side, wrist, v_add(E0, (0.08, 0.06, -0.08)), qb)
+
+
 def _low(side):
     """the arm down along the body, the hand relaxed below the frame"""
     sx = 1.0 if side == 'L' else -1.0
@@ -92,15 +109,16 @@ def _blend(a, b, k):
     return {n: (tuple(x + (y - x) * k for x, y in zip(a[n][0], b[n][0])), q_slerp(a[n][1], b[n][1], k)) for n in a}
 
 
-def pose(bar_dir, left_low, free):
+def pose(bar_dir, left_low, free, tether_dir=None):
     """bar_dir: the rail's direction in the viewer's axes (None: as in p1); left_low 0..1 the left arm down;
     free 0..1 the free pose p3 after the tether breaks. Returns {part: (loc, quat)} and {hand: shown}"""
     bar = bar_dir or (1.0, 0.0, 0.0)
     P = {}
     P.update(_grip('R', bar))
-    P.update(_blend(_grip('L', (1.0, 0.0, 0.0)), _low('L'), left_low) if left_low < 1.0 else _low('L'))
+    other = _hold('L', HOLD_L, tether_dir) if tether_dir else _low('L')       # while turned: the left hand on the tether
+    P.update(_blend(_grip('L', (1.0, 0.0, 0.0)), other, left_low) if left_low < 1.0 else other)
     for n in ('sf_thigh_L', 'sf_shin_L', 'sf_thigh_R', 'sf_shin_R'): P[n] = (tuple(P1[n]['loc']), tuple(P1[n]['quat']))
-    show = {'sf_hand_grip_R': True, 'sf_hand_free_R': False, 'sf_hand_grip_L': left_low < 0.5, 'sf_hand_free_L': left_low >= 0.5}
+    show = {'sf_hand_grip_R': True, 'sf_hand_free_R': False, 'sf_hand_grip_L': left_low < 0.5 or bool(tether_dir), 'sf_hand_free_L': left_low >= 0.5 and not tether_dir}
     if free > 0.0:
         F = {n: (tuple(P3[n]['loc']), tuple(P3[n]['quat'])) for n in P3}
         for n in ('sf_hand_grip_L', 'sf_hand_grip_R'): F[n] = F.get(n, P[n])
@@ -109,6 +127,10 @@ def pose(bar_dir, left_low, free):
         P = _blend(P, {n: F.get(n, P[n]) for n in P}, free)
         if free >= 0.5: show = {'sf_hand_grip_R': False, 'sf_hand_free_R': True, 'sf_hand_grip_L': False, 'sf_hand_free_L': True}
     return P, show
+
+
+def to_unreal(p):
+    return (p[0] * 100.0, -p[1] * 100.0, p[2] * 100.0)
 
 
 def channels(P, show):
