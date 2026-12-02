@@ -8,6 +8,9 @@
 # Axes: the viewer looks along +X at the Earth, left is -Y, up is +Z. Celestial things are in km from the viewer
 # (1 km = 100 uu, children of the actor Celestial that the game keeps at the camera). "az, el" = degrees to the right and up.
 import math, os, struct, sys
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+import s2_suit as SU
 
 T0, TEND, DT = -4.0, 560.0, 0.05
 KM = 100.0
@@ -209,25 +212,61 @@ def station_pos(t):
     return (22.0 * tb + 0.4 * tb * tb, -6.0 * tb, -9.0 * tb)
 
 
-# The user's fix of 2026-12-01 (SCENE2.md): until the tether breaks the hands hold the rail and the station holds the body;
-# the body turns only by the story and around the rail: at 2:10 it turns to the Moon around the right glove (the left lets go:
-# pose SuitP2), at 3:56 it is back and both hands hold again. The head (the story camera) leads the body by 45 degrees at most.
-GRIP_R = (39.27, 25.37)          # the right glove on the rail, cm from the eye in the body's axes (suit_fp, pose p1)
+# The user's fix of 2026-12-01 (SCENE2.md) and the director's notes on draft4: until the tether breaks the right glove holds
+# the rail. From 2:10 the body turns with the story camera to face the Moon (the Moon in the middle of the visor, the head
+# about 0), pivoting round the right fist, which slides 60 cm along the rail away from the relay block; at 3:58 it is back.
+GRIP_R = (56.0, 25.37, -23.5)        # the right fist on the rail in the body's axes (Unreal: forward, right, up), cm
+
+
+def turn_w(t):
+    return smooth(129.0, 131.0, t) * (1.0 - smooth(232.0, 238.0, t))
 
 
 def body_turn(t):
-    """the body's turn at the rail, degrees of yaw from facing the Earth"""
-    if not 128.0 < t < 240.0: return 0.0
-    y = cam_ypr(t)[1]
-    bk = keys(t, [(130, 0.0), (138, -100.0), (166, -95.0), (196, -55.0), (214, -40.0), (232, -10.0), (238, 0.0)])
-    return y - clamp(y - bk, -45.0, 45.0)
+    """the body's turn at the rail (yaw, pitch), degrees from facing the Earth"""
+    w = turn_w(t)
+    if w <= 0.0: return 0.0, 0.0
+    p, y, r = cam_ypr(t)
+    return y * w, p * w
+
+
+def slide(t):
+    return keys(t, [(130, 0.0), (133, -60.0), (232, -60.0), (238, 0.0)])      # the fist slides left first: the eye keeps off the block
 
 
 def eye_at_rail(t):
-    """the eye while the hands hold the rail: carried by the station, swung round the right glove when the body turns"""
-    b = math.radians(body_turn(t)); gx, gy = GRIP_R
-    e = (gx - (gx * math.cos(b) - gy * math.sin(b)), gy - (gx * math.sin(b) + gy * math.cos(b)), 0.0)
+    """the eye while the hands hold the rail: carried by the station, swung round the right fist when the body turns"""
+    b, c = body_turn(t)
+    g = (GRIP_R[0], GRIP_R[1] + slide(t), GRIP_R[2])
+    e = sub(g, qrot(quat(c, b, 0.0), GRIP_R))
     return add(station_pos(t), qrot(quat(*station_ypr(t)), e))
+
+
+def rail_in_body(t):
+    """the rail's direction in the viewer's axes of the models chat (None while the body faces the Earth)"""
+    b, c = body_turn(t)
+    if abs(b) < 0.01 and abs(c) < 0.01: return None
+    q = quat(c, b, 0.0)
+    d = qrot((-q[0], -q[1], -q[2], q[3]), (0.0, 1.0, 0.0))
+    return (-d[1], -d[0], d[2])
+
+
+# the boulders: closest at tc (s), miss km, size m, the side they pass on (azimuth, elevation), km/s along the swarm
+BOULDERS = [(330.0, 9.0, 2200.0, -30.0, 12.0, 1.2), (345.0, 6.0, 900.0, 25.0, -8.0, 1.5), (380.0, 1.5, 350.0, -15.0, 4.0, 1.0),
+            (360.0, 3.0, 120.0, 40.0, 10.0, 2.0), (372.0, 0.8, 30.0, -40.0, -6.0, 1.5)]
+
+
+def hero_dist(th):
+    """cm from the viewer, th seconds before the end: 600 m/s from afar; the last second it looms slowly and fills the frame
+    (its centre from 33 m at 0.7 s to 26 m: the rock is 40 m, its near face comes to 6 m and covers all), so its relief and
+    fracture are seen before the white flash (the director, 2026-12-02)"""
+    if th >= 20.0: return 2500.0 + 6.0e4 * th
+    ks = [(0.0, 2600.0), (0.3, 2800.0), (0.7, 3300.0), (1.0, 5000.0), (2.0, 16000.0), (6.0, 300000.0), (20.0, 1202500.0)]
+    for (a0, d0), (a1, d1) in zip(ks, ks[1:]):
+        if th <= a1:
+            k = (max(th, 0.0) - a0) / (a1 - a0)
+            return math.exp(math.log(d0) + (math.log(d1) - math.log(d0)) * k)
+    return 2500.0 + 6.0e4 * th
 
 
 def cam_pos(t):
@@ -345,15 +384,15 @@ def state(t):
     s['T|StationRoot'] = station_pos(t) + quat(*station_ypr(t))
     # the suit: both hands on the rail while the body faces the Earth, free pose when it is turned away or flies free
     on_rail = t < T_SNAP
-    turned = on_rail and abs(body_turn(t)) > 2.0
-    s['H|SuitP1'] = (1.0 if on_rail and not turned else 0.0,)
-    s['H|SuitP2'] = (1.0 if turned else 0.0,)
-    s['H|SuitP3'] = (0.0 if on_rail else 1.0,)
+    bt, ct = body_turn(t)
+    s['H|SuitP1'] = (1.0,); s['H|SuitP2'] = (0.0,); s['H|SuitP3'] = (0.0,)      # one suit, its arms part by part (s2_suit.py)
+    P, show = SU.pose(rail_in_body(t), smooth(5.0, 14.0, abs(bt)), smooth(T_SNAP, T_SNAP + 0.5, t))
+    s.update(SU.channels(P, show))
     # while the hands hold the rail the body stays with the station: its turn against the camera's own turn (degrees)
     s['X|hold'] = (1.0 if on_rail else 0.0,)
     sy = station_ypr(t)
-    s['X|body'] = (-(y - body_turn(t) - sy[1]) if on_rail else 0.0,)      # minus the head's own turn inside the helmet
-    s['X|bodyp'] = (-(p - sy[0]) if on_rail else 0.0,)
+    s['X|body'] = (-(y - bt - sy[1]) if on_rail else 0.0,)      # minus the head's own turn inside the helmet
+    s['X|bodyp'] = (-(p - ct - sy[0]) if on_rail else 0.0,)
     tw = max(0.0, t - 380.0)                         # the solar wing on the right is torn off: its way from where it was mounted
     s['T|WingR'] = (55.0 * tw, 140.0 * tw, 38.0 * tw) + quat(4.0 * tw, 7.0 * tw, 11.0 * tw)
     td = max(0.0, t - 384.0)
@@ -368,11 +407,20 @@ def state(t):
     # ---- the last fragment: 40 m, 600 m/s against us, straight at the viewer
     th = T_DEATH - t
     cp = cam_pos(T_DEATH)
-    hp = mul(HERO_DIR, max(th, -0.2) * 6.0e4 + 2500.0)
+    hp = mul(HERO_DIR, hero_dist(th))
     s['T|Hero'] = add(cp, hp) + quat(40.0 * t, 23.0 * t, 31.0 * t)
     # far away it is drawn not smaller than a glint of 4-8 pixels, so it is a point for the first seconds and grows in the last five
     s['K|Hero'] = (max(1.0, 0.003 * length(hp) / 3200.0),)
     s['H|Hero'] = (1.0 if 0.0 < th < 20.0 else 0.0,)
+    # ---- five boulders of the break-up (moon_frags, mid and small) pass by in 5:20-6:50, one close to the station at 6:20.
+    # They fly in the near layer (cm), so they stay nearer than 11 km: farther the sky layer would cover them wrongly.
+    dv = norm(sub(E, moon_pos(T_BREAK)))
+    for i, (tc, miss, size, az, el, v) in enumerate(BOULDERS):
+        side = norm(sub(dirv(az, el), mul(dv, dot(dirv(az, el), dv))))
+        pos = add(cam_pos(min(tc, T_SNAP)), add(mul(side, miss * 1.0e5), mul(dv, v * 1.0e5 * (t - tc))))
+        s['T|Boulder%d' % i] = pos + quat(9.0 * t / (1 + i), 13.0 * t / (1 + 0.5 * i), 7.0 * t)
+        s['K|Boulder%d' % i] = (size,)                       # the meshes are brought to 1 m (s2_models.boulders)
+        s['H|Boulder%d' % i] = (1.0 if T_BREAK < t < T_HIT and length(sub(pos, cam_pos(t))) < 1.1e6 else 0.0,)
     return s
 
 

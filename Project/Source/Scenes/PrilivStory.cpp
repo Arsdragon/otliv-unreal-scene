@@ -26,7 +26,7 @@
 namespace
 {
 	const TCHAR* GPrilivBuild = TEXT("Priliv draft 1");
-	const float GHeadYaw = 70.f, GHeadDown = 50.f, GHeadUp = 35.f;      // the head inside the helmet, from the body
+	const float GHeadYaw = 55.f, GHeadDown = 50.f, GHeadUp = 35.f;      // the head inside the helmet, from the body (director 2026-12-01: 55, at 70 the quilted wall of the helmet fills half the frame)
 }
 
 void APrilivStory::LookLimits(float& YMin, float& YMax, float& PMin, float& PMax) const

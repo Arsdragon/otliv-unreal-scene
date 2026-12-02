@@ -376,11 +376,14 @@ col += inner * ImpactA.z * hot * (0.55 + 0.9 * n1) * (1.0 - 0.6 * c);
 col += inner * ImpactA.z * float3(1.0, 0.45, 0.12) * 0.9 * pow(ray2, 2.5) * exp(-iang / 0.09) * (0.3 + 0.7 * cooled);      // hot rays out of the crater
 col += burn * (1.0 - water) * (1.0 - c) * pow(saturate(n2 * 1.6 - 0.80), 2.0) * float3(1.0, 0.30, 0.05) * 2.0;             // the land smoulders
 // right behind the front: a bright band - what was thrown up falls back and burns in the air
-float band = ion * smoothstep(0.006, 0.020, back) * (1.0 - smoothstep(0.045, 0.095, back)) * saturate(ImpactA.z * 4.0);
-float sp = pow(ray2, 4.0) * 3.0 + pow(n2, 8.0) * 3.0;
-col += band * (float3(1.0, 0.42, 0.10) * 0.50 + float3(1.0, 0.66, 0.30) * sp) * (0.5 + 0.9 * n1);
+// uneven along the front (wider and narrower, brighter and dimmer), sparks from the surface noise: no regular radial stripes
+float wob = (ray1 - 0.5) * 0.06 + (n3 - 0.5) * 0.035;
+float bw = 0.030 + 0.055 * saturate(0.5 + 2.0 * (ray1 - 0.5) + (n1 - 0.5));
+float band = ion * smoothstep(0.006, 0.020, back) * (1.0 - smoothstep(bw, bw + 0.05, back + wob * 0.5)) * saturate(ImpactA.z * 4.0);
+float sp = pow(n2, 6.0) * 2.5 + pow(n3, 5.0) * 1.5;
+col += band * (float3(1.0, 0.36, 0.08) * 0.42 + float3(1.0, 0.55, 0.22) * sp) * (0.35 + 2.0 * n1 * n3);
 // the bank of rolling smoke behind the band, then the thin glowing line of the front itself
-float wall = ion * smoothstep(0.06, 0.10, back) * (1.0 - smoothstep(0.16, 0.26, back)) * saturate(ImpactA.z * 4.0);
+float wall = ion * smoothstep(0.05, 0.10, back + wob) * (1.0 - smoothstep(0.14, 0.30, back + wob * 1.6)) * saturate(ImpactA.z * 4.0);   // a rolling bank of uneven height
 float bil = saturate(n3 * 1.5 - 0.2) * (0.5 + n2);
 float3 wallc = float3(0.40, 0.31, 0.23) * SunCol.rgb * SunCol.a * (0.25 + 0.75 * saturate(mu + 0.15)) * (0.30 + 0.90 * bil)
              + float3(0.50, 0.12, 0.02) * (1.0 - bil) * 0.25;
@@ -482,8 +485,10 @@ float gap = w > 0.001 ? 1.0 - smoothstep(w * 0.35, w, Ck.r) : 0.0;
 float fine = w > 0.001 ? (1.0 - smoothstep(0.0, w * 0.9, Ck.g)) * (1.0 - smoothstep(w, w * 4.0, Ck.r)) : 0.0;
 col *= 1.0 - 0.93 * saturate(gap + 0.6 * fine);
 float core = w > 0.001 ? 1.0 - smoothstep(0.0, w * 0.5, Ck.r) : 0.0;
-col += float3(0.70, 0.075, 0.010) * CrackGlow * 0.2 * (pow(core, 2.0) * (0.35 + 1.1 * Nz.g) + 0.2 * fine * Nz.b);
-col += float3(0.70, 0.075, 0.010) * CrackGlow * cut * (1.0 - smoothstep(0.0, 0.22, Ck.g)) * 0.25;      // dull, sparse: cooling rock, not lava
+// dark fractures; a dull dark-orange glow deep inside, only in the wide ones that opened first (the director: no neon net)
+float wide = saturate((w - 0.20) / 0.25) * (1.0 - Ck.b);
+col += float3(0.42, 0.11, 0.02) * CrackGlow * 0.10 * pow(core, 3.0) * wide * (0.4 + 0.9 * Nz.g);
+col += float3(0.42, 0.11, 0.02) * CrackGlow * cut * (1.0 - smoothstep(0.0, 0.12, Ck.g)) * 0.06;
 return col;
 '''
 
@@ -532,7 +537,7 @@ float3 n = normalize(N); float3 TE = normalize(EarthRel.xyz - MoonRel.xyz);
 float3 a = float3(0.050, 0.044, 0.040) * (0.6 + 0.8 * Nz.g);
 float3 col = a * (SunCol.rgb * SunCol.a * saturate(dot(n, normalize(L))) + EarthShine.rgb * EarthShine.a * saturate(dot(n, TE)));
 float deep = 1.0 - smoothstep(0.25, 0.88, Rr);         // dull and only deep inside: none near the surface, full towards the core
-return col + float3(0.70, 0.075, 0.010) * CrackGlow * 0.5 * deep * pow(saturate(1.0 - abs(Nz.r - 0.5) * 9.0), 2.0) * (0.3 + Nz.b);
+return col + float3(0.42, 0.11, 0.02) * CrackGlow * 0.35 * deep * pow(saturate(1.0 - abs(Nz.r - 0.5) * 9.0), 2.0) * (0.3 + Nz.b);
 """
 
 

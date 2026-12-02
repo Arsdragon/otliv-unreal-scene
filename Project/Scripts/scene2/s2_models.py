@@ -154,7 +154,8 @@ def suit(keep):
                 rel = unreal.Transform(_bl(v['loc']), qmap(*v['quat']).rotator(), acts[n].get_actor_scale3d())
                 acts[n].set_actor_transform(unreal.MathLibrary.compose_transforms(rel, root.get_actor_transform()), False, False)
         topn = set(t.get_name() for t in top)
-        for n in list(P.get('hidden', [])) + ['sf_visor']:     # the glass in front of the eye is left out for now: no fog or scratches yet
+        hid = ['sf_visor'] if pose == 'p1' else list(P.get('hidden', [])) + ['sf_visor']   # p1 keeps both pairs of hands: the table drives it
+        for n in hid:     # the glass in front of the eye is left out for now: no fog or scratches yet
             if n in acts: EAS.destroy_actor(acts.pop(n))
         pg = G.empty(tagname, 'Suit', su)
         for t in [a for a in acts.values() if a.get_name() in topn]:
@@ -164,6 +165,9 @@ def suit(keep):
         for a in acts.values():
             c = a.get_component_by_class(unreal.StaticMeshComponent)
             if c: c.set_cast_shadow(True)
+        if pose == 'p1':                  # the arms and legs of the table (s2_suit.py): T|S_<part>, H|S_<hand>
+            for n, a in acts.items():
+                if n.startswith('sf_') and n not in ('sf_visor',): G.tag(a, 'S_' + n)
         print('suit pose', pose, sorted(acts.keys()))
 
 
@@ -331,6 +335,50 @@ def moon_break():
         c.set_cast_shadow(False)
         G.tag(a, tg); n += 1
     print('moon pieces:', n, '(3 bodies + 33 expected)')
+
+
+def boulders():
+    """the five mid and small boulders of moon_frags in the swarm of the break-up (near layer; the table moves them):
+    their meshes brought to 1 m (K = the size in metres), the rock textures, tags Boulder0..4 in the order of BOULDERS"""
+    for a in G.in_folder('Boulders'): EAS.destroy_actor(a)
+    acts, top = _imp('moon_frags')
+    fm = EAL.load_asset(B.D + '/Mat/M_FragD')
+    mi = _mi('MI_FragRock', fm, _texset('moon_frags', 'T_MoonFragRock'))
+    names = ['moon_frag_mid_1', 'moon_frag_mid_2', 'moon_frag_mid_3', 'moon_frag_small_1', 'moon_frag_small_2']
+    for i, n in enumerate(names):
+        sm = acts[n].get_component_by_class(unreal.StaticMeshComponent).static_mesh
+        dm = unreal.DynamicMesh()
+        unreal.GeometryScript_AssetUtils.copy_mesh_from_static_mesh(sm, dm, unreal.GeometryScriptCopyMeshFromAssetOptions(), unreal.GeometryScriptMeshReadLOD())
+        bx = sm.get_bounding_box(); ext = max(bx.max.x - bx.min.x, bx.max.y - bx.min.y, bx.max.z - bx.min.z)
+        k = 100.0 / ext
+        unreal.GeometryScript_MeshTransforms.scale_mesh(dm, unreal.Vector(k, k, k), unreal.Vector(0, 0, 0), True)
+        asset = B.D + '/Mesh/SM_Boulder%d' % i
+        if EAL.does_asset_exist(asset):
+            dst = EAL.load_asset(asset)
+            unreal.GeometryScript_AssetUtils.copy_mesh_to_static_mesh(dm, dst, unreal.GeometryScriptCopyMeshToAssetOptions(), unreal.GeometryScriptMeshWriteLOD())
+        else:
+            o = unreal.GeometryScriptCreateNewStaticMeshAssetOptions(); o.enable_collision = False; o.enable_nanite = False
+            dst, res = unreal.GeometryScript_NewAssetUtils.create_new_static_mesh_asset_from_mesh(dm, asset, o)
+        EAL.save_loaded_asset(dst)
+        a = G.empty('Boulder%d' % i, 'Boulders')
+        c = a.static_mesh_component
+        c.set_static_mesh(dst); c.set_material(0, mi); c.set_cast_shadow(False)
+        print('boulder', i, n, 'scale %.4f' % k)
+    for a in G.in_folder('M_moon_frags'): EAS.destroy_actor(a)
+
+
+def fix2():
+    """the director's notes on draft4: the suit driven part by part, the boulders, the Earth and the Moon materials"""
+    import traceback
+    keep = _clear(['M_suit_fp_p1', 'M_suit_fp_p2m', 'M_suit_fp_p3', 'Suit'], ['SuitRoot'])
+    failed = []
+    for name, f in (('suit', lambda: suit(keep)), ('boulders', boulders), ('earth', B.mat_earth), ('moon', B.mat_moon)):
+        try: f()
+        except Exception:
+            failed.append(name); unreal.log_error('s2_models: %s failed: %s' % (name, traceback.format_exc()))
+    unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
+    B.s1u.save()
+    print('fix2;', ('FAILED: ' + ', '.join(failed)) if failed else 'all steps done')
 
 
 def run(near=True, frags=True, moon=True):
