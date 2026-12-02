@@ -75,15 +75,21 @@ private:
 
 	UPROPERTY() TObjectPtr<UMaterialParameterCollection> MPC;
 	TWeakObjectPtr<AActor> Cam, Suit, Celestial;
-	// the tether (SCENE2.md: taut in the pass of the Moon, it breaks at 6:35): B from the reel or the left fist to the ring,
-	// its length from X|tether (cm); at the break its end lets go and whips slowly
-	TWeakObjectPtr<class UCableComponent> TetherB;
-	float TetherLen = 0.f;
-	bool bTetherCut = false;
+	// the tether (SCENE2.md: taut in the pass of the Moon, it breaks at 6:35): eight pieces of a tube laid every frame along a
+	// sagging line from TetherGrip (the reel or the left fist) to TetherHook (the carabiner on the ring); its length from
+	// X|tether (cm). The Cable Component cost two thirds of the frame rate on this laptop: this is next to free.
+	TWeakObjectPtr<AActor> TetherStart, TetherEnd;
+	TArray<TWeakObjectPtr<class UStaticMeshComponent>> TetherSegs;
+	FBox TubeBox = FBox(FVector(-1.f), FVector(1.f));
+	float TetherLen = 0.f, TetherLenLast = 85.f;
+	bool bTetherCut = false, bNoTether = false;
 	double TetherCutAt = 0.0;
+	FVector CutEndRel = FVector::ZeroVector;
+	void TickTether();
 	TWeakObjectPtr<APostProcessVolume> PPV;
 	TWeakObjectPtr<USkyLightComponent> Sky;
 	TSharedPtr<STextBlock> TitleText;
+	TSharedPtr<STextBlock> HudText;      // the helmet's readouts at the lower edge of the view: pressure, oxygen, time
 	TSharedPtr<SWidget> TitleRoot;
 
 	// ---- sound (PrilivSound.cpp): layers by the story clock, table Content/Scene2/Data/priliv_audio.txt

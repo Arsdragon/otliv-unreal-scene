@@ -381,8 +381,8 @@ def fix2():
     print('fix2;', ('FAILED: ' + ', '.join(failed)) if failed else 'all steps done')
 
 
-def _lit(name, color, rough):
-    m = B.mu.new_mat(name, unreal.MaterialShadingModel.MSM_DEFAULT_LIT, unreal.BlendMode.BLEND_OPAQUE, False, B.D + '/Mat')
+def _lit(name, color, rough, two_sided=False):
+    m = B.mu.new_mat(name, unreal.MaterialShadingModel.MSM_DEFAULT_LIT, unreal.BlendMode.BLEND_OPAQUE, two_sided, B.D + '/Mat')
     g = B.mu.G(m)
     g.out(g.node(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(*color, 1.0)), MP.MP_BASE_COLOR)
     g.out(g.const(rough), MP.MP_ROUGHNESS); g.done()
@@ -396,11 +396,15 @@ def _p1(label):
 def helmet():
     """the inside of the helmet: dark, matte, smooth (the director: the light quilted wall looked like a sofa)"""
     m = _lit('M_HelmetInner', (0.018, 0.018, 0.020), 0.85)
+    ind = B.mu.new_mat('M_Indicator', unreal.MaterialShadingModel.MSM_UNLIT, unreal.BlendMode.BLEND_OPAQUE, False, B.D + '/Mat')
+    g = B.mu.G(ind)            # the small lamps at the lower edge of the visor: calm, one colour, not neon
+    g.out(g.node(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(0.20, 0.75, 0.38, 1.0)), MP.MP_EMISSIVE_COLOR); g.done()
     n = 0
     for a in EAS.get_all_level_actors():
         if a.get_actor_label() == 'sf_helmet':
             c = a.get_component_by_class(unreal.StaticMeshComponent)
-            for k in range(c.get_num_materials()): c.set_material(k, m)
+            names = [str(x) for x in c.get_material_slot_names()]
+            for k in range(c.get_num_materials()): c.set_material(k, ind if k < len(names) and 'indicator' in names[k] else m)
             n += 1
     print('helmet inner:', n)
 
@@ -422,34 +426,30 @@ def sparks():
 
 
 def tether():
-    """the tether: B from TetherGrip (on the suit: the reel, or the left fist while the body is turned) to the hook of the
-    carabiner, which stays on the ring of the relay block; A from the reel to TetherGrip while the left hand holds it.
-    Cable components (plugin CableComponent); the game sets B's length (X|tether) and lets it go at 6:35"""
-    m = _lit('M_Tether', (0.30, 0.29, 0.27), 0.8)
+    """the tether: eight pieces of SM_Tube that the game lays every frame along a sagging line from TetherGrip (on the suit:
+    the reel, or the left fist while the body is turned; the table moves it) to TetherHook (the hook of the carabiner, which
+    stays clipped on the ring of the relay block). The Cable Component was too dear for this laptop (draft7: 5-7 fps)"""
+    m = _lit('M_Tether', (0.42, 0.40, 0.36), 0.8, True)          # two-sided: SM_Tube is wound inside out
     for a in G.in_folder('Tether'): EAS.destroy_actor(a)
     root, cara, hook = _p1('suit_fp'), _p1('sf_carabiner'), _p1('tether_hook')
     st = find('StationRoot')
-    if cara: cara.attach_to_actor(st, '', KEEP, KEEP, KEEP, False)          # the carabiner is clipped on the ring: it stays with the station
+    if cara and cara.get_attach_parent_actor() != st: cara.attach_to_actor(st, '', KEEP, KEEP, KEEP, False)
+    if hook: G.tag(hook, 'TetherHook')
     grip = G.empty('TetherGrip', 'Tether', root)
-    grip.root_component.set_relative_location(unreal.Vector(-17.8, 29.8, -41.4), False, False)     # REEL_OUT of s2_suit: never on the reel itself
-    ta = G.empty('TetherA', 'Tether', root)
-    ta.root_component.set_relative_location(unreal.Vector(-17.8, 21.8, -45.4), False, False)
-    for owner, end, ln in ((grip, hook or cara, 85.0), (ta, grip, 25.0)):
-        cc = G.K._component(owner, unreal.CableComponent)
-        cc.set_editor_property('cable_length', ln); cc.set_editor_property('num_segments', 16)
-        cc.set_editor_property('cable_width', 1.2); cc.set_editor_property('solver_iterations', 6)
-        cc.set_editor_property('enable_stiffness', False); cc.set_editor_property('cable_gravity_scale', 0.0)   # stiffness divides by the gap of folded particles
-        cc.set_material(0, m)
-        cc.set_attach_end_to(end, '', '')
-        cc.set_editor_property('end_location', unreal.Vector(0, 0, 0))
-    print('tether: hook', hook.get_actor_label() if hook else None, 'carabiner', cara.get_actor_label() if cara else None)
+    grip.root_component.set_relative_location(unreal.Vector(-17.8, 29.8, -41.4), False, False)     # REEL_OUT of s2_suit
+    for i in range(8):
+        a = G.empty('TetherSeg%d' % i, 'Tether')
+        c = a.static_mesh_component
+        c.set_static_mesh(EAL.load_asset(B.D + '/Mesh/SM_Tube')); c.set_material(0, m); c.set_cast_shadow(False)
+    print('tether: hook', hook.get_actor_label() if hook else None, 'carabiner', cara.get_actor_label() if cara else None, 'tube',
+          EAL.load_asset(B.D + '/Mesh/SM_Tube').get_bounding_box())
 
 
 def fix3():
     """the director's notes on draft5 and package 2 (tether, helmet, tides, trails, sparks)"""
     import traceback
     failed = []
-    for name, f in (('mpc', B.collection), ('earth', B.mat_earth), ('tether', tether)):
+    for name, f in (('tether', tether),):
         try: f()
         except Exception:
             failed.append(name); unreal.log_error('s2_models: %s failed: %s' % (name, traceback.format_exc()))

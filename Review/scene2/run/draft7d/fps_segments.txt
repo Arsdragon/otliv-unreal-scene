@@ -1,0 +1,6 @@
+0:00-0:25: 15.0 fps (min 9.9), worst 1309 ms, hitches 21
+0:25-2:10: 12.1 fps (min 7.7), worst 628 ms, hitches 137
+2:10-4:00: 10.1 fps (min 5.9), worst 824 ms, hitches 142
+4:00-5:20: 17.0 fps (min 6.1), worst 834 ms, hitches 0
+5:20-6:50: 17.6 fps (min 14.8), worst 441 ms, hitches 0
+6:50-9:00: 12.6 fps (min 5.4), worst 1108 ms, hitches 0

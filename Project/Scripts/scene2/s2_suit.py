@@ -57,8 +57,7 @@ def _arm(side, wrist, pole, q_hand_extra):
     ca = max(-1.0, min(1.0, (UA * UA + dl * dl - FA * FA) / (2.0 * UA * dl)))
     E = v_add(S, v_add(v_mul(u, UA * ca), v_mul(pv, UA * math.sqrt(1.0 - ca * ca))))
     qu = q_mul(q_between(v_sub(E0, S), v_sub(E, S)), tuple(P1[up]['quat']))
-    qf_d = q_between(q_rot(q_between(v_sub(E0, S), v_sub(E, S)), v_sub(W0, E0)), v_sub(wrist, E))
-    qf = q_mul(qf_d, q_mul(q_between(v_sub(E0, S), v_sub(E, S)), tuple(P1[fo]['quat'])))
+    qf = q_mul(q_between(v_sub(W0, E0), v_sub(wrist, E)), tuple(P1[fo]['quat']))     # the shortest turn of its own: no twist from the upper arm
     qh = q_mul(q_hand_extra, tuple(P1[hg]['quat']))
     return {up: (S, qu), fo: (E, qf), hg: (wrist, qh), hf: (wrist, qh)}
 
@@ -75,7 +74,7 @@ def _grip(side, bar_dir):
     return _arm(side, wrist, v_add(E0, (0.0, 0.05, -0.05)), qb)
 
 
-HOLD_L = (0.15, -0.46, -0.16)        # the left fist on the tether in front of the chest, low in the frame on the left
+HOLD_L = (0.16, -0.46, -0.18)        # the left fist on the tether in front of the chest, low in the frame on the left: the arm almost straight
 REEL = (-0.178, -0.218, -0.454)       # the tether reel on the chest block (manifest marker tether_out)
 REEL_OUT = (-0.178, -0.298, -0.414)   # where the tether leaves it: 9 cm off, so the two cables never collapse into a point (NaN)
 
@@ -89,7 +88,9 @@ def _hold(side, point, along):
     qb = q_between((1.0, 0.0, 0.0), b)
     wrist = v_add(point, q_rot(qb, v_sub(W0, G0)))
     E0 = tuple(P1['sf_forearm_' + side]['loc'])
-    return _arm(side, wrist, v_add(E0, (0.08, 0.06, -0.08)), qb)
+    S = tuple(P1['sf_uparm_' + side]['loc'])
+    sx = 1.0 if side == 'L' else -1.0
+    return _arm(side, wrist, v_add(S, (0.25 * sx, 0.02, -0.30)), qb)        # the elbow out and down
 
 
 def _low(side):

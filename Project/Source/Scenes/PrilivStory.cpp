@@ -1,5 +1,6 @@
 #include "PrilivStory.h"
-#include "CableComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "OtlivLook.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/LightComponent.h"
@@ -34,6 +35,49 @@ void APrilivStory::LookLimits(float& YMin, float& YMax, float& PMin, float& PMax
 {
 	if (bHold) { YMin = Anchor - GHeadYaw; YMax = Anchor + GHeadYaw; PMin = AnchorP - GHeadDown; PMax = AnchorP + GHeadUp; }
 	else { YMin = -150.f; YMax = 150.f; PMin = -70.f; PMax = 80.f; }
+}
+
+void APrilivStory::TickTether()
+{
+	AActor* A0 = TetherStart.Get(); AActor* B0 = TetherEnd.Get();
+	if (!A0 || !B0 || TetherSegs.Num() == 0) { return; }
+	const FVector A = A0->GetActorLocation();
+	if (TetherLen > 1.f && !bTetherCut) { TetherLenLast = TetherLen; }
+	if (!bTetherCut && TetherLen <= 0.f && S > 300.0)          // the table says 0 from the break on: the end lets go
+	{
+		bTetherCut = true; TetherCutAt = S; CutEndRel = B0->GetActorLocation() - A;
+		Log(TEXT("tether: broken"));
+	}
+	const float L = TetherLenLast;
+	FVector B = B0->GetActorLocation();
+	float Wobble = 0.f;
+	if (bTetherCut)        // the free end whips slowly round the reel and floats away with the suit
+	{
+		const float Wt = float(S - TetherCutAt);
+		const FQuat Q(FVector(0.3f, 0.2f, 1.f).GetSafeNormal(), 0.9f * FMath::Sin(Wt * 1.3f) * FMath::Exp(-Wt / 5.f) + 0.12f * Wt);
+		B = A + Q.RotateVector(CutEndRel.GetSafeNormal() * L * 0.82f);
+		Wobble = 6.f * FMath::Sin(Wt * 2.1f) * FMath::Exp(-Wt / 4.f);
+	}
+	const FVector D = B - A;
+	const float Dl = D.Size();
+	const float Sag = (Dl < L ? FMath::Sqrt(0.375f * Dl * (L - Dl)) : 0.f) + Wobble;
+	FVector Down = -FVector::CrossProduct(FVector::CrossProduct(D, FVector(0.f, 0.f, 1.f)), D).GetSafeNormal();
+	if (Down.IsNearlyZero()) { Down = FVector(1.f, 0.f, 0.f); }
+	const int32 N = TetherSegs.Num();
+	const float TubeLen = FMath::Max(TubeBox.Max.Z - TubeBox.Min.Z, 0.01f), TubeR = FMath::Max(TubeBox.Max.X, 0.001f);
+	for (int32 i = 0; i < N; ++i)
+	{
+		UStaticMeshComponent* M = TetherSegs[i].Get();
+		if (!M) { continue; }
+		const float U0 = float(i) / N, U1 = float(i + 1) / N;
+		const FVector P0 = A + D * U0 + Down * (Sag * 4.f * U0 * (1.f - U0));
+		const FVector P1 = A + D * U1 + Down * (Sag * 4.f * U1 * (1.f - U1));
+		const FVector Dir = P1 - P0;
+		const FQuat R = FRotationMatrix::MakeFromZ(Dir.GetSafeNormal()).ToQuat();
+		const FVector Sc(0.6f / TubeR, 0.6f / TubeR, (Dir.Size() + 0.4f) / TubeLen);
+		M->SetWorldTransform(FTransform(R, P0 - R.RotateVector(FVector(0.f, 0.f, TubeBox.Min.Z * Sc.Z)), Sc));
+		M->SetVisibility(!bNoTether);
+	}
 }
 
 APrilivStory::APrilivStory()
@@ -112,7 +156,21 @@ void APrilivStory::Bind()
 	auto Find = [&ByTag](const TCHAR* Tag) -> AActor* { AActor** A = ByTag.Find(FName(Tag)); return A ? *A : nullptr; };
 	Cam = Find(TEXT("CAM")); Suit = Find(TEXT("SuitRoot")); Celestial = Find(TEXT("Celestial"));
 	if (AActor* A = Find(TEXT("SkyLight"))) { Sky = A->FindComponentByClass<USkyLightComponent>(); }
-	if (AActor* A = Find(TEXT("TetherGrip"))) { TetherB = A->FindComponentByClass<UCableComponent>(); }
+	TetherStart = Find(TEXT("TetherGrip")); TetherEnd = Find(TEXT("TetherHook"));
+	TetherSegs.Reset();
+	for (int32 i = 0; i < 8; ++i)
+	{
+		if (AActor* A = Find(*FString::Printf(TEXT("TetherSeg%d"), i)))
+		{
+			if (UStaticMeshComponent* M = A->FindComponentByClass<UStaticMeshComponent>())
+			{
+				TetherSegs.Add(M);
+				if (M->GetStaticMesh()) { TubeBox = M->GetStaticMesh()->GetBoundingBox(); }
+			}
+		}
+	}
+	bNoTether = FParse::Param(FCommandLine::Get(), TEXT("NoTether"));           // checks of the frame rate: the run without it
+	Log(FString::Printf(TEXT("tether: %d pieces, ends %d%d%s"), TetherSegs.Num(), TetherStart.IsValid() ? 1 : 0, TetherEnd.IsValid() ? 1 : 0, bNoTether ? TEXT(", off for the check") : TEXT("")));
 	for (TActorIterator<APostProcessVolume> It(GetWorld()); It; ++It) { PPV = *It; break; }
 	MPC = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Scene2/MPC_Priliv.MPC_Priliv"));
 	Log(FString::Printf(TEXT("bound: camera %d, suit %d, celestial %d, parameters %d, missing actors %d"), Cam.IsValid() ? 1 : 0, Suit.IsValid() ? 1 : 0,
@@ -158,6 +216,13 @@ void APrilivStory::BeginPlay()
 				.Text(FText::FromString(TEXT("П Р И Л И В")))
 				.Font(FCoreStyle::GetDefaultFontStyle("Light", 54))
 				.ColorAndOpacity(FLinearColor(1.f, 1.f, 1.f, 0.f))
+			]
+			// the helmet's readouts: small, calm, one colour, at the lower edge of the visor - not a screen over the picture
+			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(FMargin(0.f, 0.f, 260.f, 34.f))
+			[
+				SAssignNew(HudText, STextBlock)
+				.Font(FCoreStyle::GetDefaultFontStyle("Regular", 10))
+				.ColorAndOpacity(FLinearColor(0.78f, 0.84f, 0.78f, 0.f))
 			], 10);
 	}
 	InitSound();
@@ -167,7 +232,7 @@ void APrilivStory::EndPlay(const EEndPlayReason::Type Reason)
 {
 	Log(TEXT("end"));
 	if (TitleRoot.IsValid() && GEngine && GEngine->GameViewport) { GEngine->GameViewport->RemoveViewportWidgetContent(TitleRoot.ToSharedRef()); }
-	TitleRoot.Reset(); TitleText.Reset();
+	TitleRoot.Reset(); TitleText.Reset(); HudText.Reset();
 	Super::EndPlay(Reason);
 }
 
@@ -268,25 +333,13 @@ void APrilivStory::Tick(float DeltaSeconds)
 		// against the story camera (the head's own turn inside the helmet), the mouse turns only the head (LookLimits), so the
 		// rim of the helmet moves in the frame. In free flight (after the tether breaks) the body turns with the look.
 		BodyOff = bHold ? Anchor : LookYaw;
-		if (UCableComponent* Tb = TetherB.Get())
-		{
-			if (TetherLen > 1.f && !bTetherCut) { Tb->CableLength = TetherLen; }
-			if (!bTetherCut && TetherLen <= 0.f && S > 300.0)          // the table says 0 from the break on: the end lets go
-			{
-				bTetherCut = true; TetherCutAt = S;
-				Tb->bAttachEnd = false;
-				Log(TEXT("tether: broken"));
-			}
-			// the whip: a short push sideways right after the break, then it floats with the suit
-			const float Wt = bTetherCut ? float(S - TetherCutAt) : -1.f;
-			Tb->CableForce = (Wt >= 0.f && Wt < 1.2f) ? FVector(0.f, 160.f, 90.f) * FMath::Sin(Wt * 5.f) * (1.2f - Wt) : FVector::ZeroVector;
-		}
 		if (AActor* Su = Suit.Get())
 		{
 			const FQuat Cq = C->GetActorQuat();
 			const FQuat Bq = bHold ? Cq * FRotator(-AnchorP, -Anchor, 0.f).Quaternion().Inverse() : Cq * FRotator(LookPitch, LookYaw, 0.f).Quaternion();
 			Su->SetActorLocationAndRotation(C->GetActorLocation(), Bq);
 		}
+		TickTether();
 	}
 	if (PC && PC->PlayerCameraManager)
 	{
@@ -294,6 +347,18 @@ void APrilivStory::Tick(float DeltaSeconds)
 		PC->PlayerCameraManager->SetManualCameraFade(bWhite ? FMath::Max(White, Fade) : Fade, bWhite ? FLinearColor::White : FLinearColor::Black, false);
 	}
 	if (TitleText.IsValid()) { TitleText->SetColorAndOpacity(FLinearColor(1.f, 1.f, 1.f, Title)); }
+	if (HudText.IsValid())
+	{
+		// pressure, oxygen (it goes down slowly), the mission clock; from 8:37 a quiet sign: an object on our course
+		const float Sf = float(S);
+		const int32 Clock = 3 * 3600 + 41 * 60 + 12 + FMath::Max(0, int32(Sf));
+		const int32 O2 = FMath::RoundToInt(92.f - 8.f * FMath::Clamp(Sf / 540.f, 0.f, 1.f) - (Sf > 395.f ? 3.f : 0.f));
+		FString Txt = FString::Printf(TEXT("29,6 кПа     O₂ %d %%     %02d:%02d:%02d"), O2, Clock / 3600, (Clock / 60) % 60, Clock % 60);
+		if (Sf >= 517.f) { Txt += TEXT("     ▲"); }
+		const float Vis = (1.f - Fade) * (1.f - FMath::Clamp(White * 2.f, 0.f, 1.f)) * (Sf < 536.9f ? 1.f : 0.f);
+		HudText->SetText(FText::FromString(Txt));
+		HudText->SetColorAndOpacity(FLinearColor(0.78f, 0.84f, 0.78f, 0.42f * Vis));
+	}
 
 	for (FChapter& C : Chapters)
 	{
@@ -305,7 +370,7 @@ void APrilivStory::Tick(float DeltaSeconds)
 		if (S >= Shots[i])
 		{
 			const FString F = FPaths::Combine(FPaths::GetPath(LogFile), TEXT("priliv_shots"), FString::Printf(TEXT("s_%04d.png"), FMath::RoundToInt(Shots[i])));
-			FScreenshotRequest::RequestScreenshot(F, Title > 0.01f, false);      // with the title when it is on the screen
+			FScreenshotRequest::RequestScreenshot(F, true, false);      // with the screen layer: the title and the helmet's readouts
 			Shots.RemoveAt(i);
 			break;
 		}

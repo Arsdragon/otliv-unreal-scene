@@ -220,8 +220,16 @@ GRIP_R = (56.0, 25.37, -23.5)        # the right fist on the rail in the body's 
 
 RING0 = (61.4, 46.5, -28.9)          # the tether ring of mayak_relay (0.45, -0.148, 6.112 m) in the station's frame, cm
 # sparks of the small debris striking the truss, 6:12-6:34: second, place in the station's frame (cm)
-SPARKS = [(373.0, (120.0, -30.0, -40.0)), (376.5, (150.0, 20.0, -60.0)), (379.0, (110.0, 90.0, -40.0)), (383.0, (140.0, 120.0, -70.0)),
-          (387.5, (100.0, 60.0, -30.0)), (391.0, (130.0, -10.0, -50.0))]
+SPARKS = [(372.5, (70.0, -30.0, -22.0)), (374.3, (95.0, -10.0, -30.0)), (376.8, (60.0, -45.0, -24.0)), (378.2, (80.0, 55.0, -25.0)),
+          (380.5, (110.0, 80.0, -40.0)), (382.1, (65.0, 40.0, -15.0)), (384.6, (90.0, 65.0, -30.0)), (387.0, (75.0, 30.0, -24.0)),
+          (389.4, (75.0, -5.0, -24.0)), (392.2, (100.0, 10.0, -35.0))]     # along the rail and the relay block, where the camera looks
+def _meteors(seed=11):
+    import random
+    rnd = random.Random(seed); out = []; t = 322.0
+    while t < 408.0:
+        out.append((t, rnd.uniform(-55.0, 40.0), rnd.uniform(-32.0, 32.0))); t += rnd.uniform(0.35, 0.75)
+    return out
+METEORS = _meteors()                 # (the end second, degrees left/right and up/down from the middle of the disc)
 
 
 def turn_w(t):
@@ -362,15 +370,25 @@ def state(t):
         s['V|ImpactA'] = (front(age), math.exp(-age / 2.2), min(1.0, age / 3.0), min(1.0, age / 6.0))
     else:
         s['V|ImpactDir'] = earth_local(HIT) + (-1.0,); s['V|ImpactA'] = (0.0, 0.0, 0.0, 0.0)
-    slot = [(1.0, 0.0, 0.0, -1.0)] * 8
+    slot = [(1.0, 0.0, 0.0, -100.0)] * 8                 # far below -4: the shader skips an empty slot at once
     for i, (ti, az, el) in enumerate(IMPACTS):           # from 4 s before: the fire trail of the fragment comes in first
         if t >= ti - 4.0: slot[i % 8] = earth_local(_hit_dir(az, el)) + (t - ti,)
     s['P|Tide'] = (keys(t, [(215, 0.0), (228, 1.0), (262, 1.0), (275, 0.0)]),)
-    for i, (ts, p0) in enumerate(SPARKS):
-        a = t - ts
+    sp = [None] * 6                                   # ten strikes on six flashes
+    for j, (ts, p0) in enumerate(SPARKS):
+        if 0.0 <= t - ts < 0.8: sp[j % 6] = (t - ts, p0)
+    for i in range(6):
+        a, p0 = sp[i] if sp[i] else (1.0, (0.0, 0.0, -500.0))
         s['T|Spark%d' % i] = p0 + (0.0, 0.0, 0.0, 1.0)
-        s['K|Spark%d' % i] = (0.06 * math.exp(-max(a, 0.0) / 0.15) + 0.001,)
-        s['H|Spark%d' % i] = (1.0 if 0.0 <= a < 0.8 else 0.0,)
+        s['K|Spark%d' % i] = (0.10 * math.exp(-a / 0.15) + 0.001,)
+        s['H|Spark%d' % i] = (1.0 if sp[i] else 0.0,)
+    met = [(1.0, 0.0, 0.0, -100.0)] * 8               # the fire trails: 5-8 at once on the disc, 5:20-6:50
+    for j, (tj, az, el) in enumerate(METEORS):
+        if -3.0 <= t - tj <= 0.6: met[j % 8] = earth_local(_hit_dir(az, el)) + (t - tj,)
+    for i in range(8): s['V|Met%d' % i] = met[i]
+    # the sun filter of the helmet: down (0) at the start, it rises to -75 in 0:14-0:25 (manifest: rotation round X at (0, 0.06, 0))
+    fa = math.radians(keys(t, [(0, 0.0), (14.0, 0.0), (25.0, -75.0)]))
+    s['T|S_sf_filter'] = (0.0, -6.0, 0.0, -math.sin(fa / 2.0), 0.0, 0.0, math.cos(fa / 2.0))
     for i in range(8): s['V|Imp%d' % i] = slot[i]
     # ---- light on the station, exposure, the screen
     near = 5.0 * ecl * lerp(1.0, 0.55, dusty) * (1.0 - 0.3 * after)
@@ -378,9 +396,9 @@ def state(t):
     s['L|EarthLight'] = (lerp(0.45, 0.9, smooth(T_HIT, T_HIT + 30, t)),) + lerpv((0.45, 0.62, 1.0), (1.0, 0.42, 0.20), smooth(T_HIT, T_HIT + 40, t))
     look_back = keys(t, [(130, 0.0), (137, 0.5), (150, 0.5), (180, 0.5), (190, 0.0)])     # away from the Earth the eye opens up
     bias = look_back + 1.5 * (1.0 - ecl) + 0.1 * dusty
-    bias += -2.2 * math.exp(-max(0.0, age) / 5.0) * (1.0 if age >= -0.2 else 0.0) - 0.15 * (1.0 if age > 0 else 0.0)    # the visor darkens
+    bias += -2.2 * math.exp(-max(0.0, age) / 1.8) * (1.0 if age >= -0.2 else 0.0) - 0.15 * (1.0 if age > 0 else 0.0)    # the visor darkens
     s['X|bias'] = (bias,)
-    fade = keys(t, [(0, 1.0), (12, 1.0), (25, 0.0)]) if t < 60 else (1.0 if t >= T_DEATH + 0.35 else 0.0)
+    fade = keys(t, [(0, 1.0), (11.5, 1.0), (14.5, 0.0)]) if t < 60 else (1.0 if t >= T_DEATH + 0.35 else 0.0)
     s['X|fade'] = (fade,)
     white = math.exp(-max(0.0, age) / 0.7) * 0.9 if 0 <= age < 6 else 0.0
     if T_DEATH - 0.05 <= t < T_DEATH + 0.35: white = 1.0
@@ -408,9 +426,8 @@ def state(t):
     s.update(SU.channels(P, show))
     gp = SU.v_add(SU.REEL_OUT, SU.v_mul(SU.v_sub(SU.HOLD_L, SU.REEL_OUT), wl))      # where the tether leaves the body
     s['T|TetherGrip'] = SU.to_unreal(gp) + (0.0, 0.0, 0.0, 1.0)
-    s['H|TetherA'] = (1.0 if on_rail and wl > 0.5 else 0.0,)
     dist = SU.v_len(SU.v_sub(ring_v, gp)) * 100.0
-    slack = keys(t, [(160, 1.35), (176, 1.02), (214, 1.02), (230, 1.35)])            # taut in the pass of the Moon (3:00)
+    slack = keys(t, [(160, 1.35), (176, 1.07), (214, 1.07), (230, 1.35)])            # taut in the pass of the Moon (3:00): almost straight; fully taut the cable solver cost two thirds of the frame rate
     s['X|tether'] = (dist * slack + 15.0 if on_rail else 0.0,)
     # while the hands hold the rail the body stays with the station: its turn against the camera's own turn (degrees)
     s['X|hold'] = (1.0 if on_rail else 0.0,)

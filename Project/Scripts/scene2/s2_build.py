@@ -196,6 +196,7 @@ VECT = [('SunDir', (-0.6556, -0.6556, 0.3746, 0)), ('SunColor', (1.0, 0.97, 0.92
         ('ImpactDir', (-1.0, 0.0, 0.0, -1.0)),          # xyz: the point of the main impact in the Earth's own axes; w: age, s
         ('ImpactA', (0.0, 0.0, 0.0, 0.0))]             # front radius (rad), flash, scorch, glow of the crust
 VECT += [('Imp%d' % i, (1.0, 0.0, 0.0, -1.0)) for i in range(8)]   # small impacts: xyz point (Earth's axes), w age, s
+VECT += [('Met%d' % i, (1.0, 0.0, 0.0, -100.0)) for i in range(8)]  # fire trails of the fragments: xyz the end point, w age (from -3)
 
 
 def collection():
@@ -320,28 +321,46 @@ for (int i = 0; i < 8; i++)
     addE += float3(1.0, 0.24, 0.04) * (1.4 * exp(-age / 12.0) + 0.30 + 0.30 * inside) * (0.6 + 0.8 * n2) * exp(-pow(a / (0.0055 * sz), 2.0));
 }
 
+// ---- fire trails of the fragments coming in (5:20-6:50): thin bright strokes, a short flash at the end
+float4 mets[8] = { J0, J1, J2, J3, J4, J5, J6, J7 };
+for (int j = 0; j < 8; j++)
+{
+    float ma = mets[j].w;
+    if (ma < -3.0) continue;
+    float3 Mi = normalize(mets[j].xyz);
+    if (dot(N, Mi) < 0.95) continue;
+    float3 mt = normalize(normalize(Ml.xyz) - Mi * dot(normalize(Ml.xyz), Mi) + 1e-5);
+    float ms_ = atan2(dot(N, mt), dot(N, Mi)) - max(-ma, 0.0) * 0.022;
+    float mw = dot(N, normalize(cross(Mi, mt)));
+    float st = exp(-pow(mw / 0.0035, 2.0)) * step(-0.003, ms_) * (1.0 - smoothstep(0.03, 0.075, ms_)) * step(ma, 0.0);
+    addE += float3(1.0, 0.60, 0.28) * 4.5 * st * exp(-max(ms_, 0.0) / 0.022);
+    float fl = acos(clamp(dot(N, Mi), -1.0, 1.0));
+    addE += float3(1.0, 0.85, 0.60) * 9.0 * exp(-max(ma, 0.0) * 6.0) * step(0.0, ma) * exp(-pow(fl / 0.007, 2.0));
+}
+
 // ---- clouds and their shadow
 float3 Lt = L - N * mu;
 float2 duv = float2(dot(Lt, E) / cl / 6.2832, -dot(Lt, Nn) / 3.1416) * (0.0035 / max(mu, 0.15));
 // the tides (3:40-4:30): two cloud spirals turn at the edges of the bulge under the Moon
 float2 cuv = UV;
 float3 Md = normalize(Ml.xyz);
-float tideN = Tide * pow(abs(dot(N, Md)), 6.0);                    // the bulge under the Moon and on the far side
+float tideN = Tide * pow(abs(dot(N, Md)), 3.0);                    // the bulge under the Moon and on the far side
 if (Tide > 0.001)
 {
     float3 Ns = N;
     float3 side = normalize(cross(Md, float3(0.0, 0.0, 1.0)) + 1e-5);
-    for (int k = 0; k < 2; k++)
+    for (int k = 0; k < 3; k++)
     {
-        float sg = k == 0 ? 1.0 : -1.0;
-        float3 Cc = normalize(Md + sg * 0.42 * side + float3(0.0, 0.0, 0.22 * sg));
-        float rot = sg * Tide * 3.0 * exp(-acos(clamp(dot(Ns, Cc), -1.0, 1.0)) / 0.11);
+        float sg = k == 1 ? -1.0 : 1.0;
+        float3 Cc = normalize(Md + (k == 2 ? float3(0.0, 0.0, -0.55) : sg * 0.45 * side + float3(0.0, 0.0, 0.25 * sg)));
+        float rot = sg * Tide * 4.5 * exp(-acos(clamp(dot(Ns, Cc), -1.0, 1.0)) / 0.20);
         Ns = Ns * cos(rot) + cross(Cc, Ns) * sin(rot) + Cc * dot(Cc, Ns) * (1.0 - cos(rot));
     }
     cuv = float2(atan2(-Ns.y, Ns.x) / 6.2832 + 0.5, 0.5 - asin(clamp(Ns.z, -1.0, 1.0)) / 3.1416);
 }
-float c0 = Texture2DSampleLevel(Cloud, CloudSampler, cuv, Tide > 0.001 ? 1.0 : 0.0).r;
-float cs = Texture2DSampleLevel(Cloud, CloudSampler, cuv + duv, Tide > 0.001 ? 1.0 : 0.0).r;
+float2 gx = ddx(UV), gy = ddy(UV);                                      // the mips of the plain map also for the turned one
+float c0 = Texture2DSampleGrad(Cloud, CloudSampler, cuv, gx, gy).r;
+float cs = Texture2DSampleGrad(Cloud, CloudSampler, cuv + duv, gx, gy).r;
 c0 = smoothstep(0.05, 0.62, c0); cs = smoothstep(0.05, 0.62, cs);
 float c = saturate(c0 + (n2 - 0.5) * 0.35 * c0 * (1.0 - c0) * 2.0 + tideN * 0.30 * n1);      // the clouds thicken over the bulge
 float keep = 1.0 - clear;
@@ -354,7 +373,7 @@ c = lerp(c, csm * (0.65 + 0.35 * burn), torn) * keep; cs = cs * (1.0 - torn) * k
 
 // ---- surface
 float3 ocean = float3(0.006, 0.026, 0.070) + (1.0 - mk.b) * float3(0.004, 0.030, 0.034);
-ocean = lerp(ocean, ocean * 1.8 + float3(0.010, 0.030, 0.034), saturate(tideN * 1.4));                  // the raised water: lighter, shallower
+ocean = lerp(ocean, ocean * 3.0 + float3(0.020, 0.060, 0.070), saturate(tideN * 1.6));                  // the raised water: lighter, shallower
 float3 alb = lerp(dayc * 1.15, max(ocean, dayc), water);
 float3 scorch = float3(0.020, 0.017, 0.015) * (0.6 + 0.8 * n1);          // charcoal, not rust
 float3 sea = alb * float3(0.30, 0.26, 0.22) + float3(0.010, 0.006, 0.004);                 // the ocean under the smoke: dark, dull, still an ocean
@@ -372,7 +391,7 @@ float3 ext = exp(-float3(0.04, 0.10, 0.24) * (1.0 / max(mu, 0.03) - 1.0) * 0.30)
 float3 sun = SunCol.rgb * SunCol.a * ext * saturate(mu) * ms;
 float3 col = alb * sun * (1.0 - 0.55 * cs * (1.0 - c));
 float3 H = normalize(L + V); float nh = saturate(dot(N, H));
-col += sun * water * (1.0 - c) * (1.0 - burn) * (pow(nh, 1600.0) * 3.2 + pow(nh, 140.0) * 0.16);
+col += sun * water * (1.0 - c) * (1.0 - burn) * ((pow(nh, 1600.0) * 3.2 + pow(nh, 140.0) * 0.16) * (1.0 + 4.0 * tideN) + tideN * pow(nh, 30.0) * 0.30);   // the bulge catches the glint
 float3 cloudc = lerp(float3(0.82, 0.84, 0.86), float3(0.30, 0.20, 0.15), GlobalDust * 0.7);
 float tone = saturate(0.25 + 0.8 * vort * (0.6 + 0.8 * rB) - 0.9 * soot);                                     // the old clouds stay lighter, the soot is dark
 float3 smokec = lerp(float3(0.035, 0.032, 0.030), float3(0.26, 0.24, 0.22), tone) * lerp(1.0, 0.6, burn) * (0.70 + 0.6 * rB);   // brown smoke, darker deeper in
@@ -403,7 +422,9 @@ if (Tide > 0.001)
         float ca = acos(clamp(dot(N, Pm), -1.0, 1.0));
         float cur = Texture2DSampleLevel(Noise, NoiseSampler, float2(pa * 14.0 + T * 0.004, T * 0.01), 0.0).g;
         float ring = exp(-pow((ca - 0.32 - 0.03 * (cur - 0.5)) / 0.035, 2.0)) * (0.35 + 0.9 * cur);
-        col += float3(0.16, 0.62, 0.34) * 0.22 * Tide * ring * saturate(night + 0.15);
+        col += float3(0.16, 0.62, 0.34) * 0.40 * Tide * ring * saturate(night + 0.15);
+        // and along the night limb at high latitudes, where it is seen from the side
+        col += float3(0.16, 0.62, 0.34) * 0.30 * Tide * pow(1.0 - nv, 2.5) * saturate(night) * smoothstep(0.30, 0.65, abs(N.z)) * (0.4 + 0.8 * cur);
     }
 }
 col += float3(1.0, 0.70, 0.40) * pow(mk.r, 2.0) * CityLights * saturate(night) * (1.0 - 0.85 * c) * (1.0 - torn) * (1.0 - GlobalDust * 0.6);
@@ -463,7 +484,7 @@ def mat_earth():
            ('Crack', _texobj(g, 'T_CrackEarth', ST.SAMPLERTYPE_MASKS)),
            ('ImpactDir', g.mpc(c, 'ImpactDir')), ('ImpactA', g.mpc(c, 'ImpactA')),
            ('CityLights', g.mpc(c, 'CityLights')), ('GlobalDust', g.mpc(c, 'GlobalDust')), ('Tide', g.mpc(c, 'Tide')), ('T', g.mpc(c, 'StoryTime'))]
-    ins += [('I%d' % i, g.mpc(c, 'Imp%d' % i)) for i in range(8)]
+    ins += [('I%d' % i, g.mpc(c, 'Imp%d' % i)) for i in range(8)] + [('J%d' % i, g.mpc(c, 'Met%d' % i)) for i in range(8)]
     out = g.custom(EARTH, ins)
     g.out(out, MP.MP_EMISSIVE_COLOR)
     g.done()
