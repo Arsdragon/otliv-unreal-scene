@@ -218,6 +218,7 @@ def station_pos(t):
 GRIP_R = (56.0, 25.37, -23.5)        # the right fist on the rail in the body's axes (Unreal: forward, right, up), cm
 
 
+HOOK0 = (56.0, 46.5, -31.0)          # the hook of the carabiner on the ring at rest, station's frame (cm, from the game's log)
 RING0 = (61.4, 46.5, -28.9)          # the tether ring of mayak_relay (0.45, -0.148, 6.112 m) in the station's frame, cm
 # sparks of the small debris striking the truss, 6:12-6:34: second, place in the station's frame (cm)
 SPARKS = [(372.5, (70.0, -30.0, -22.0)), (374.3, (95.0, -10.0, -30.0)), (376.8, (60.0, -45.0, -24.0)), (378.2, (80.0, 55.0, -25.0)),
@@ -296,7 +297,7 @@ def cam_ypr(t):
     base = keys(t, [(0, (0.0, 0.0, 0.0)), (50, (0.0, 0.0, 0.0)), (58, (-3.0, 5.0, 0.0)), (100, (-3.0, -3.0, 0.0)), (108, (0.0, 14.0, 0.0)),
                     (119, (0.0, 16.0, 0.0)), (128, (0.0, 0.0, 0.0)), (130, (0.0, 0.0, 0.0)), (137, (0.0, -100.0, 0.0)), (215, (0.0, -60.0, 0.0)),
                     (236, (0.0, -26.0, 0.0)), (300, (0.0, -22.0, 0.0)), (372, (0.0, -17.0, 0.0)), (377, (-5.0, 38.0, 0.0)), (385, (-5.0, 40.0, 0.0)),
-                    (391, (-3.0, -12.0, 0.0)), (T_SNAP, (-3.0, -12.0, 0.0)), (408, (-1.0, -388.0, 0.0)), (505, (-1.0, -384.0, 0.0)),
+                    (391, (-10.0, 22.0, 0.0)), (T_SNAP, (-13.0, 27.0, 0.0)), (408, (-1.0, -388.0, 0.0)), (505, (-1.0, -384.0, 0.0)),
                     (517, (hel, haz - 360.0, 0.0)), (TEND, (hel, haz - 360.0, 0.0))])
     track = keys(t, [(130, 0.0), (137, 1.0), (212, 1.0), (236, 0.0)])     # 1 = the body follows the Moon
     pitch = lerp(base[0], mel * 0.85 - 1.0, track)
@@ -426,8 +427,12 @@ def state(t):
     s.update(SU.channels(P, show))
     gp = SU.v_add(SU.REEL_OUT, SU.v_mul(SU.v_sub(SU.HOLD_L, SU.REEL_OUT), wl))      # where the tether leaves the body
     s['T|TetherGrip'] = SU.to_unreal(gp) + (0.0, 0.0, 0.0, 1.0)
+    # the carabiner is clipped again on the rail in front of the turned body (as one moves along a rail in a real EVA), so the
+    # tether runs from the chest through the left fist down to the rail in the frame; at 3:58 it goes back to the ring
+    ck = smooth(130.5, 133.0, t) * (1.0 - smooth(232.0, 236.0, t))
+    s['T|CaraPivot'] = lerpv(HOOK0, (56.0, GRIP_R[1] + slide(t) + 30.0, -27.0), ck) + (0.0, 0.0, 0.0, 1.0)
     dist = SU.v_len(SU.v_sub(ring_v, gp)) * 100.0
-    slack = keys(t, [(160, 1.35), (176, 1.07), (214, 1.07), (230, 1.35)])            # taut in the pass of the Moon (3:00): almost straight; fully taut the cable solver cost two thirds of the frame rate
+    slack = keys(t, [(160, 1.35), (176, 1.03), (214, 1.03), (230, 1.35), (385, 1.35), (393, 1.01)])            # taut in the pass of the Moon (3:00): almost straight; fully taut the cable solver cost two thirds of the frame rate
     s['X|tether'] = (dist * slack + 15.0 if on_rail else 0.0,)
     # while the hands hold the rail the body stays with the station: its turn against the camera's own turn (degrees)
     s['X|hold'] = (1.0 if on_rail else 0.0,)

@@ -90,7 +90,7 @@ def _hold(side, point, along):
     E0 = tuple(P1['sf_forearm_' + side]['loc'])
     S = tuple(P1['sf_uparm_' + side]['loc'])
     sx = 1.0 if side == 'L' else -1.0
-    return _arm(side, wrist, v_add(S, (0.25 * sx, 0.02, -0.30)), qb)        # the elbow out and down
+    return _arm(side, wrist, v_add(S, (0.25 * sx, 0.02, -0.30)), (1.0, 0.0, 0.0, 0.0))   # the elbow out and down; the fist as on the rail (a turn along the tether curled the arm)
 
 
 def _low(side):

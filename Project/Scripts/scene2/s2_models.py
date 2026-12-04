@@ -381,10 +381,11 @@ def fix2():
     print('fix2;', ('FAILED: ' + ', '.join(failed)) if failed else 'all steps done')
 
 
-def _lit(name, color, rough, two_sided=False):
+def _lit(name, color, rough, two_sided=False, glow=None):
     m = B.mu.new_mat(name, unreal.MaterialShadingModel.MSM_DEFAULT_LIT, unreal.BlendMode.BLEND_OPAQUE, two_sided, B.D + '/Mat')
     g = B.mu.G(m)
     g.out(g.node(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(*color, 1.0)), MP.MP_BASE_COLOR)
+    if glow: g.out(g.node(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(*glow, 1.0)), MP.MP_EMISSIVE_COLOR)
     g.out(g.const(rough), MP.MP_ROUGHNESS); g.done()
     return m
 
@@ -429,16 +430,24 @@ def tether():
     """the tether: eight pieces of SM_Tube that the game lays every frame along a sagging line from TetherGrip (on the suit:
     the reel, or the left fist while the body is turned; the table moves it) to TetherHook (the hook of the carabiner, which
     stays clipped on the ring of the relay block). The Cable Component was too dear for this laptop (draft7: 5-7 fps)"""
-    m = _lit('M_Tether', (0.42, 0.40, 0.36), 0.8, True)          # two-sided: SM_Tube is wound inside out
+    m = _lit('M_Tether', (0.80, 0.78, 0.72), 0.7, True, (0.05, 0.05, 0.045))   # light, a faint glow: against the Sun it must still read on the black sky
     for a in G.in_folder('Tether'): EAS.destroy_actor(a)
     root, cara, hook = _p1('suit_fp'), _p1('sf_carabiner'), _p1('tether_hook')
     st = find('StationRoot')
-    if cara and cara.get_attach_parent_actor() != st: cara.attach_to_actor(st, '', KEEP, KEEP, KEEP, False)
+    piv = G.empty('CaraPivot', 'Tether', st)               # the carabiner rides on it: the table clips it on the rail while turned
+    piv.root_component.set_relative_location(unreal.Vector(56.0, 46.5, -31.0), False, False)
+    if cara: cara.attach_to_actor(piv, '', KEEP, KEEP, KEEP, False)
     if hook: G.tag(hook, 'TetherHook')
     grip = G.empty('TetherGrip', 'Tether', root)
     grip.root_component.set_relative_location(unreal.Vector(-17.8, 29.8, -41.4), False, False)     # REEL_OUT of s2_suit
     for i in range(8):
         a = G.empty('TetherSeg%d' % i, 'Tether')
+        c = a.static_mesh_component
+        c.set_static_mesh(EAL.load_asset(B.D + '/Mesh/SM_Tube')); c.set_material(0, m); c.set_cast_shadow(False)
+    reel = G.empty('TetherReel', 'Tether', root)           # the reel on the chest block (marker tether_out)
+    reel.root_component.set_relative_location(unreal.Vector(-17.8, 21.8, -45.4), False, False)
+    for i in range(4):                                     # the piece reel - left fist, seen while the hand holds the tether
+        a = G.empty('TetherSegA%d' % i, 'Tether')
         c = a.static_mesh_component
         c.set_static_mesh(EAL.load_asset(B.D + '/Mesh/SM_Tube')); c.set_material(0, m); c.set_cast_shadow(False)
     print('tether: hook', hook.get_actor_label() if hook else None, 'carabiner', cara.get_actor_label() if cara else None, 'tube',

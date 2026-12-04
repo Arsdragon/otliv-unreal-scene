@@ -79,12 +79,15 @@ private:
 	// sagging line from TetherGrip (the reel or the left fist) to TetherHook (the carabiner on the ring); its length from
 	// X|tether (cm). The Cable Component cost two thirds of the frame rate on this laptop: this is next to free.
 	TWeakObjectPtr<AActor> TetherStart, TetherEnd;
-	TArray<TWeakObjectPtr<class UStaticMeshComponent>> TetherSegs;
+	TArray<TWeakObjectPtr<class UStaticMeshComponent>> TetherSegs, TetherSegsA;     // B: grip - hook; A: reel - left fist
+	TWeakObjectPtr<AActor> TetherReel;
+	void LayTube(const TArray<TWeakObjectPtr<class UStaticMeshComponent>>& Segs, const FVector& A, const FVector& B, float Sag, bool bShow);
 	FBox TubeBox = FBox(FVector(-1.f), FVector(1.f));
 	float TetherLen = 0.f, TetherLenLast = 85.f;
 	bool bTetherCut = false, bNoTether = false;
 	double TetherCutAt = 0.0;
 	FVector CutEndRel = FVector::ZeroVector;
+	double TetherNextLog = 0.0;
 	void TickTether();
 	TWeakObjectPtr<APostProcessVolume> PPV;
 	TWeakObjectPtr<USkyLightComponent> Sky;

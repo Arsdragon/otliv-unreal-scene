@@ -37,6 +37,28 @@ void APrilivStory::LookLimits(float& YMin, float& YMax, float& PMin, float& PMax
 	else { YMin = -150.f; YMax = 150.f; PMin = -70.f; PMax = 80.f; }
 }
 
+void APrilivStory::LayTube(const TArray<TWeakObjectPtr<UStaticMeshComponent>>& Segs, const FVector& A, const FVector& B, float Sag, bool bShow)
+{
+	const FVector D = B - A;
+	FVector Down = -FVector::CrossProduct(FVector::CrossProduct(D, FVector(0.f, 0.f, 1.f)), D).GetSafeNormal();
+	if (Down.IsNearlyZero()) { Down = FVector(1.f, 0.f, 0.f); }
+	const int32 N = Segs.Num();
+	const float TubeLen = FMath::Max(TubeBox.Max.Z - TubeBox.Min.Z, 0.01f), TubeR = FMath::Max(TubeBox.Max.X, 0.001f);
+	for (int32 i = 0; i < N; ++i)
+	{
+		UStaticMeshComponent* M = Segs[i].Get();
+		if (!M) { continue; }
+		const float U0 = float(i) / N, U1 = float(i + 1) / N;
+		const FVector P0 = A + D * U0 + Down * (Sag * 4.f * U0 * (1.f - U0));
+		const FVector P1 = A + D * U1 + Down * (Sag * 4.f * U1 * (1.f - U1));
+		const FVector Dir = P1 - P0;
+		const FQuat R = FRotationMatrix::MakeFromZ(Dir.GetSafeNormal()).ToQuat();
+		const FVector Sc(1.0f / TubeR, 1.0f / TubeR, (Dir.Size() + 0.4f) / TubeLen);
+		M->SetWorldTransform(FTransform(R, P0 - R.RotateVector(FVector(0.f, 0.f, TubeBox.Min.Z * Sc.Z)), Sc));
+		M->SetVisibility(bShow);
+	}
+}
+
 void APrilivStory::TickTether()
 {
 	AActor* A0 = TetherStart.Get(); AActor* B0 = TetherEnd.Get();
@@ -61,22 +83,22 @@ void APrilivStory::TickTether()
 	const FVector D = B - A;
 	const float Dl = D.Size();
 	const float Sag = (Dl < L ? FMath::Sqrt(0.375f * Dl * (L - Dl)) : 0.f) + Wobble;
-	FVector Down = -FVector::CrossProduct(FVector::CrossProduct(D, FVector(0.f, 0.f, 1.f)), D).GetSafeNormal();
-	if (Down.IsNearlyZero()) { Down = FVector(1.f, 0.f, 0.f); }
-	const int32 N = TetherSegs.Num();
-	const float TubeLen = FMath::Max(TubeBox.Max.Z - TubeBox.Min.Z, 0.01f), TubeR = FMath::Max(TubeBox.Max.X, 0.001f);
-	for (int32 i = 0; i < N; ++i)
+	LayTube(TetherSegs, A, B, Sag, !bNoTether);
+	// A: from the reel on the chest up to the left fist while it holds the tether (B then runs back along the arm, unseen)
+	if (AActor* Rl = TetherReel.Get())
 	{
-		UStaticMeshComponent* M = TetherSegs[i].Get();
-		if (!M) { continue; }
-		const float U0 = float(i) / N, U1 = float(i + 1) / N;
-		const FVector P0 = A + D * U0 + Down * (Sag * 4.f * U0 * (1.f - U0));
-		const FVector P1 = A + D * U1 + Down * (Sag * 4.f * U1 * (1.f - U1));
-		const FVector Dir = P1 - P0;
-		const FQuat R = FRotationMatrix::MakeFromZ(Dir.GetSafeNormal()).ToQuat();
-		const FVector Sc(0.6f / TubeR, 0.6f / TubeR, (Dir.Size() + 0.4f) / TubeLen);
-		M->SetWorldTransform(FTransform(R, P0 - R.RotateVector(FVector(0.f, 0.f, TubeBox.Min.Z * Sc.Z)), Sc));
-		M->SetVisibility(!bNoTether);
+		const FVector R0 = Rl->GetActorLocation();
+		const float Da = FVector::Dist(R0, A);
+		LayTube(TetherSegsA, R0, A, 0.25f * FMath::Sqrt(Da), !bNoTether && Da > 12.f && !bTetherCut);
+	}
+	if (S >= TetherNextLog && S > 120.0 && S < 420.0 && TetherSegs.Num() > 0)      // where the pieces are: a check of the tether, every 5 s
+	{
+		TetherNextLog = S + 5.0;
+		UStaticMeshComponent* M0 = TetherSegs[0].Get();
+		const FVector Cl = Cam.IsValid() ? Cam->GetActorLocation() : FVector::ZeroVector;
+		Log(FString::Printf(TEXT("tether: A %s B %s len %.0f sag %.0f | piece0 %s scale %s vis %d hidden %d mesh %d | cam %s"), *A.ToCompactString(), *B.ToCompactString(),
+			L, Sag, M0 ? *M0->GetComponentLocation().ToCompactString() : TEXT("-"), M0 ? *M0->GetComponentScale().ToCompactString() : TEXT("-"),
+			M0 && M0->IsVisible() ? 1 : 0, M0 && M0->GetOwner() && M0->GetOwner()->IsHidden() ? 1 : 0, M0 && M0->GetStaticMesh() ? 1 : 0, *Cl.ToCompactString()));
 	}
 }
 
@@ -157,15 +179,19 @@ void APrilivStory::Bind()
 	Cam = Find(TEXT("CAM")); Suit = Find(TEXT("SuitRoot")); Celestial = Find(TEXT("Celestial"));
 	if (AActor* A = Find(TEXT("SkyLight"))) { Sky = A->FindComponentByClass<USkyLightComponent>(); }
 	TetherStart = Find(TEXT("TetherGrip")); TetherEnd = Find(TEXT("TetherHook"));
-	TetherSegs.Reset();
+	TetherReel = Find(TEXT("TetherReel"));
+	TetherSegs.Reset(); TetherSegsA.Reset();
 	for (int32 i = 0; i < 8; ++i)
 	{
-		if (AActor* A = Find(*FString::Printf(TEXT("TetherSeg%d"), i)))
+		for (int32 k = 0; k < 2; ++k)
 		{
-			if (UStaticMeshComponent* M = A->FindComponentByClass<UStaticMeshComponent>())
+			if (AActor* A = Find(*(k == 0 ? FString::Printf(TEXT("TetherSeg%d"), i) : FString::Printf(TEXT("TetherSegA%d"), i))))
 			{
-				TetherSegs.Add(M);
-				if (M->GetStaticMesh()) { TubeBox = M->GetStaticMesh()->GetBoundingBox(); }
+				if (UStaticMeshComponent* M = A->FindComponentByClass<UStaticMeshComponent>())
+				{
+					(k == 0 ? TetherSegs : TetherSegsA).Add(M);
+					if (M->GetStaticMesh()) { TubeBox = M->GetStaticMesh()->GetBoundingBox(); }
+				}
 			}
 		}
 	}
