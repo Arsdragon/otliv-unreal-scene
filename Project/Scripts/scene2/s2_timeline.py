@@ -297,7 +297,8 @@ def cam_ypr(t):
     base = keys(t, [(0, (0.0, 0.0, 0.0)), (50, (0.0, 0.0, 0.0)), (58, (-3.0, 5.0, 0.0)), (100, (-3.0, -3.0, 0.0)), (108, (0.0, 14.0, 0.0)),
                     (119, (0.0, 16.0, 0.0)), (128, (0.0, 0.0, 0.0)), (130, (0.0, 0.0, 0.0)), (137, (0.0, -100.0, 0.0)), (215, (0.0, -60.0, 0.0)),
                     (236, (0.0, -26.0, 0.0)), (300, (0.0, -22.0, 0.0)), (372, (0.0, -17.0, 0.0)), (377, (-5.0, 38.0, 0.0)), (385, (-5.0, 40.0, 0.0)),
-                    (391, (-10.0, 22.0, 0.0)), (T_SNAP, (-13.0, 27.0, 0.0)), (408, (-1.0, -388.0, 0.0)), (505, (-1.0, -384.0, 0.0)),
+                    (391, (-10.0, 22.0, 0.0)), (393, (-38.0, 10.0, 0.0)), (T_SNAP, (-40.0, 8.0, 0.0)),     # from 6:33 down to the chest and the tether
+                    (408, (-1.0, -388.0, 0.0)), (505, (-1.0, -384.0, 0.0)),
                     (517, (hel, haz - 360.0, 0.0)), (TEND, (hel, haz - 360.0, 0.0))])
     track = keys(t, [(130, 0.0), (137, 1.0), (212, 1.0), (236, 0.0)])     # 1 = the body follows the Moon
     pitch = lerp(base[0], mel * 0.85 - 1.0, track)
@@ -419,6 +420,7 @@ def state(t):
     s['H|SuitP1'] = (1.0,); s['H|SuitP2'] = (0.0,); s['H|SuitP3'] = (0.0,)      # one suit, its arms part by part (s2_suit.py)
     # the tether (SCENE2.md): from the reel on the chest (or the left fist, while the body is turned) to the ring at the rail
     wl = smooth(5.0, 14.0, abs(bt))
+    if t < T_SNAP: wl = max(wl, smooth(391.0, 392.5, t))         # 6:31-6:35: the left fist takes the tether, high in the frame, till it breaks
     qb = quat(ct, bt, 0.0)
     e = sub((GRIP_R[0], GRIP_R[1] + slide(t), GRIP_R[2]), qrot(qb, GRIP_R))          # the eye in the station's frame
     rb = qrot((-qb[0], -qb[1], -qb[2], qb[3]), sub(RING0, e))                       # the ring in the body's axes (cm)

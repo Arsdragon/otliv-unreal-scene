@@ -1,0 +1,268 @@
+{
+ "id": "mayak_relay",
+ "title": "Блок ретранслятора БР-2 станции «Маяк» с рабочим местом",
+ "units": "метры",
+ "axes": "оси станции (Blender): X вдоль фермы, Z вдоль мачты, метры. В glb оси пересчитаны экспортёром в Y вверх",
+ "origin": "оси и начало координат станции «Маяк»: X вдоль фермы, Z вдоль мачты; блок на оголовке мачты, сервисная панель z = 6,0 м",
+ "export_pose": "крышка сервисной панели откинута на 110°, модуль А3 выдвинут на 55 мм (идёт замена)",
+ "bbox": {
+  "min": [
+   -0.615,
+   -0.331,
+   4.706
+  ],
+  "max": [
+   1.768,
+   0.375,
+   6.646
+  ]
+ },
+ "triangles": 18316,
+ "files": {
+  "glb": "mayak_relay.glb",
+  "fbx": "mayak_relay.fbx",
+  "textures": [
+   "T_RelayBody_BaseColor.png",
+   "T_RelayBody_Normal.png",
+   "T_RelayBody_ORM.png",
+   "T_RelayDoor_BaseColor.png",
+   "T_RelayDoor_Normal.png",
+   "T_RelayDoor_ORM.png",
+   "T_RelayBay_BaseColor.png",
+   "T_RelayBay_Normal.png",
+   "T_RelayBay_ORM.png",
+   "T_RelayModules_BaseColor.png",
+   "T_RelayModules_Normal.png",
+   "T_RelayModules_ORM.png",
+   "T_RelayRails_BaseColor.png",
+   "T_RelayRails_Normal.png",
+   "T_RelayRails_ORM.png"
+  ]
+ },
+ "texture_notes": "2048×2048. BaseColor — sRGB. Normal — OpenGL (+Y): при ручном импорте PNG в Unreal включить Flip Green Channel. ORM — линейная: R — затенение (запечено), G — шероховатость, B — металл.",
+ "material_slots": [
+  {
+   "name": "relay_body",
+   "textures": "T_RelayBody_*",
+   "note": "корпус, ЭВТИ, антенные решётки, рупор, оголовок мачты, подкос"
+  },
+  {
+   "name": "relay_door",
+   "textures": "T_RelayDoor_*",
+   "note": "крышка сервисной панели с обеих сторон"
+  },
+  {
+   "name": "relay_bay",
+   "textures": "T_RelayBay_*",
+   "note": "ниша сервисной панели: разъёмы, жгуты, таблички и верхняя кромка корпуса вокруг проёма (крупный план с 30 см)"
+  },
+  {
+   "name": "relay_modules",
+   "textures": "T_RelayModules_*",
+   "note": "три сменных модуля с лицевыми плитами (крупный план с 30 см)"
+  },
+  {
+   "name": "relay_rails",
+   "textures": "T_RelayRails_*",
+   "note": "выносной поручень (в руках зрителя в первом кадре), стойка, кольцо фала, поручень блока"
+  },
+  {
+   "name": "emissive_indicator",
+   "textures": null,
+   "note": "{\"base\": [0.2, 0.8, 0.3], \"emis\": [0.25, 1.0, 0.35], \"strength\": 4.0}"
+  }
+ ],
+ "notes": [
+  "В сцене станция накренена на 45° вокруг X: метка eye_rail — глаз зрителя у поручня (ось +Y метки — взгляд на Землю), eye_work — глаз над панелью.",
+  "Выносной поручень Ø 34 мм: ось вдоль X от x = 0.36 до 1.74, (y; z) = (-0.148; 6.187). Кольцо под карабин фала — метка tether_ring.",
+  "Оголовок мачты входит в эту модель до z = 4,72 м; ниже мачту продолжает mayak_station.",
+  "Индикаторы модулей — слот emissive_indicator (зелёные; у выдвинутого А3 сцена может погасить)."
+ ],
+ "parts": [
+  {
+   "name": "rb_housing",
+   "parent": "mayak_relay",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 4666,
+   "materials": [
+    "relay_body",
+    "relay_bay"
+   ]
+  },
+  {
+   "name": "rb_rails",
+   "parent": "mayak_relay",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 1828,
+   "materials": [
+    "relay_rails"
+   ]
+  },
+  {
+   "name": "rb_bay",
+   "parent": "mayak_relay",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 7006,
+   "materials": [
+    "relay_bay"
+   ]
+  },
+  {
+   "name": "rb_module_A1",
+   "parent": "mayak_relay",
+   "pivot": [
+    0.2,
+    -0.085,
+    5.985
+   ],
+   "triangles": 920,
+   "materials": [
+    "relay_modules",
+    "emissive_indicator"
+   ],
+   "moving": {
+    "axis": "сдвиг вдоль +Z",
+    "range_m": [
+     0,
+     0.16
+    ],
+    "note": "сменный модуль (на месте)"
+   }
+  },
+  {
+   "name": "rb_module_A2",
+   "parent": "mayak_relay",
+   "pivot": [
+    0.0,
+    -0.085,
+    5.985
+   ],
+   "triangles": 920,
+   "materials": [
+    "relay_modules",
+    "emissive_indicator"
+   ],
+   "moving": {
+    "axis": "сдвиг вдоль +Z",
+    "range_m": [
+     0,
+     0.16
+    ],
+    "note": "сменный модуль (на месте)"
+   }
+  },
+  {
+   "name": "rb_module_A3",
+   "parent": "mayak_relay",
+   "pivot": [
+    -0.2,
+    -0.085,
+    6.04
+   ],
+   "triangles": 920,
+   "materials": [
+    "relay_modules",
+    "emissive_indicator"
+   ],
+   "moving": {
+    "axis": "сдвиг вдоль +Z",
+    "range_m": [
+     0,
+     0.16
+    ],
+    "note": "сменный модуль: 0 — на месте, в экспорте выдвинут на 0.055 м; дальше 0,13 м выходит из ниши"
+   }
+  },
+  {
+   "name": "rb_door",
+   "parent": "mayak_relay",
+   "pivot": [
+    -0.324,
+    0.0,
+    6.014
+   ],
+   "triangles": 2056,
+   "materials": [
+    "relay_door"
+   ],
+   "moving": {
+    "axis": "Y (петли на краю −X)",
+    "range_deg": [
+     -110.0,
+     0
+    ],
+    "note": "крышка сервисной панели: 0 — закрыта, −110° — откинута"
+   }
+  }
+ ],
+ "markers": [
+  {
+   "name": "eye_rail",
+   "parent": "mayak_relay",
+   "pivot": [
+    0.915,
+    0.0818,
+    6.7495
+   ],
+   "direction_+Y": [
+    -0.0,
+    -0.707,
+    -0.707
+   ]
+  },
+  {
+   "name": "eye_work",
+   "parent": "mayak_relay",
+   "pivot": [
+    0.0,
+    0.0,
+    6.38
+   ],
+   "direction_+Y": [
+    0.0,
+    -0.0,
+    -1.0
+   ]
+  },
+  {
+   "name": "tether_ring",
+   "parent": "mayak_relay",
+   "pivot": [
+    0.45,
+    -0.148,
+    6.1124
+   ],
+   "direction_+Y": [
+    0.0,
+    -0.0,
+    -1.0
+   ]
+  },
+  {
+   "name": "panel_center",
+   "parent": "mayak_relay",
+   "pivot": [
+    0.0,
+    0.0,
+    6.0
+   ],
+   "direction_+Y": [
+    0.0,
+    -0.0,
+    1.0
+   ]
+  }
+ ]
+}

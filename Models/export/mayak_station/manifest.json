@@ -1,0 +1,191 @@
+{
+ "id": "mayak_station",
+ "title": "Станция «Маяк»: базовый модуль со шлюзом, ферма, мачта, два солнечных крыла, антенна, радиаторы",
+ "units": "метры",
+ "axes": "оси станции (Blender): X вдоль фермы, Z вдоль мачты, метры. В glb оси пересчитаны экспортёром в Y вверх",
+ "origin": "центр базового модуля; X вдоль фермы, Z вдоль мачты (оси станции)",
+ "export_pose": "крылья повёрнуты к Солнцу (-24.4° вокруг X), ось антенны направлена на Землю",
+ "bbox": {
+  "min": [
+   -12.5,
+   -2.597,
+   -3.385
+  ],
+  "max": [
+   12.5,
+   1.901,
+   4.734
+  ]
+ },
+ "triangles": 30464,
+ "files": {
+  "glb": "mayak_station.glb",
+  "fbx": "mayak_station.fbx",
+  "textures": [
+   "T_MayakModule_BaseColor.png",
+   "T_MayakModule_Normal.png",
+   "T_MayakModule_ORM.png",
+   "T_MayakTruss_BaseColor.png",
+   "T_MayakTruss_Normal.png",
+   "T_MayakTruss_ORM.png",
+   "T_MayakDish_BaseColor.png",
+   "T_MayakDish_Normal.png",
+   "T_MayakDish_ORM.png",
+   "T_MayakWing_BaseColor.png",
+   "T_MayakWing_Normal.png",
+   "T_MayakWing_ORM.png"
+  ]
+ },
+ "texture_notes": "2048×2048. BaseColor — sRGB. Normal — OpenGL (+Y): при ручном импорте PNG в Unreal включить Flip Green Channel. ORM — линейная: R — затенение (запечено), G — шероховатость, B — металл.",
+ "material_slots": [
+  {
+   "name": "station_module",
+   "textures": "T_MayakModule_*",
+   "note": "базовый модуль, шлюз, оборудование на корпусе"
+  },
+  {
+   "name": "station_truss",
+   "textures": "T_MayakTruss_*",
+   "note": "ферменные консоли, мачта, блоки оборудования, поручни"
+  },
+  {
+   "name": "station_dish",
+   "textures": "T_MayakDish_*",
+   "note": "антенна и радиаторы"
+  },
+  {
+   "name": "station_wing",
+   "textures": "T_MayakWing_*",
+   "note": "солнечные крылья (левое и правое делят один участок атласа)"
+  },
+  {
+   "name": "st_glass",
+   "textures": null,
+   "note": "{\"base\": [0.02, 0.03, 0.04], \"rough\": 0.06}"
+  },
+  {
+   "name": "emissive_lamp",
+   "textures": null,
+   "note": "{\"base\": [0.9, 0.9, 0.85], \"emis\": [1.0, 0.95, 0.85], \"strength\": 6.0}"
+  }
+ ],
+ "notes": [
+  "В сцене станция накренена на 45° вокруг X (мачта — назад-вверх, к Солнцу): вектор из осей зрителя (x, y, z) в оси станции = (x, y·cos45° − z·sin45°, y·sin45° + z·cos45°).",
+  "Блок ретранслятора с оголовком мачты выше z = 4,72 м — отдельная модель mayak_relay в тех же осях (метка relay_mount).",
+  "Слоты: st_glass — стекло иллюминаторов (без текстуры), emissive_lamp — фары у шлюза."
+ ],
+ "parts": [
+  {
+   "name": "wing_L",
+   "parent": "mayak_station",
+   "pivot": [
+    6.35,
+    0.0,
+    0.0
+   ],
+   "triangles": 2340,
+   "materials": [
+    "station_wing"
+   ],
+   "moving": {
+    "axis": "X (опорная точка на оси привода)",
+    "note": "в файле повёрнуто к Солнцу на -24.4°; 0° — плоскость крыла в плоскости XY станции"
+   }
+  },
+  {
+   "name": "wing_R",
+   "parent": "mayak_station",
+   "pivot": [
+    -6.35,
+    0.0,
+    0.0
+   ],
+   "triangles": 2340,
+   "materials": [
+    "station_wing"
+   ],
+   "moving": {
+    "axis": "X (опорная точка на оси привода)",
+    "note": "то же"
+   }
+  },
+  {
+   "name": "mayak_body",
+   "parent": "mayak_station",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 22776,
+   "materials": [
+    "station_module",
+    "st_glass",
+    "emissive_lamp",
+    "station_truss",
+    "station_dish"
+   ]
+  },
+  {
+   "name": "dish",
+   "parent": "mayak_station",
+   "pivot": [
+    4.0,
+    -1.25,
+    0.0
+   ],
+   "triangles": 3008,
+   "materials": [
+    "station_dish"
+   ],
+   "moving": {
+    "axis": "привод в опорной точке",
+    "note": "антенна Ø 2,4 м; в файле ось зеркала направлена на Землю"
+   }
+  }
+ ],
+ "markers": [
+  {
+   "name": "eye_rail",
+   "parent": "mayak_station",
+   "pivot": [
+    0.915,
+    0.0818,
+    6.7495
+   ],
+   "direction_+Y": [
+    -0.0,
+    -0.707,
+    -0.707
+   ]
+  },
+  {
+   "name": "eye_work",
+   "parent": "mayak_station",
+   "pivot": [
+    0.0,
+    0.0,
+    6.38
+   ],
+   "direction_+Y": [
+    0.0,
+    -0.0,
+    -1.0
+   ]
+  },
+  {
+   "name": "relay_mount",
+   "parent": "mayak_station",
+   "pivot": [
+    0.0,
+    0.0,
+    4.72
+   ],
+   "direction_+Y": [
+    0.0,
+    -0.0,
+    1.0
+   ]
+  }
+ ]
+}

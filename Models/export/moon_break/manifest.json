@@ -1,0 +1,609 @@
+{
+ "id": "moon_break",
+ "title": "Расколотая Луна: 3 главных тела и 33 кусков на своих местах",
+ "units": "метры",
+ "files": {
+  "glb": "moon_break.glb",
+  "fbx": "moon_break.fbx",
+  "mask": "T_MoonBreak_CrackMask.png",
+  "blend": "src/moon_break.blend"
+ },
+ "size_mb": {
+  "glb": 5.03,
+  "fbx": 6.18
+ },
+ "radius_in_file_m": 50.0,
+ "real_radius_km": 1737.4,
+ "scale_note": "радиус в файле 50 м; настоящий — 1737,4 км (множитель 34748)",
+ "origin": "центр Луны; опорные точки всех тел — в центре Луны",
+ "axes": "оси Blender (Z вверх); в glb пересчитаны экспортёром в Y вверх. Векторы ниже — в осях Blender",
+ "uv": "внешняя поверхность (слот moon_surf): u = долгота/360 + 0,5 (+X модели — долгота 0, центр стороны, обращённой к Земле), v = широта/180 + 0,5; изломы (слот moon_frac): проекция по главной оси грани, плитка R/2",
+ "focus": {
+  "lon_lat_deg": [
+   12.0,
+   8.0
+  ],
+  "dir": [
+   0.9686,
+   0.2059,
+   0.1392
+  ],
+  "note": "главный очаг: сторона, обращённая к Земле; отсюда трещины расходятся первыми"
+ },
+ "focus2": {
+  "lon_lat_deg": [
+   166.7,
+   4.2
+  ],
+  "dir": [
+   -0.9707,
+   0.2287,
+   0.0736
+  ],
+  "note": "второй, слабый очаг на обратной стороне (её видит зритель после прохода): три главных разлома сходятся и здесь, клинья меньше; трещины от него идут с задержкой"
+ },
+ "mask": {
+  "file": "T_MoonBreak_CrackMask.png",
+  "size": [
+   4096,
+   2048
+  ],
+  "cover_pct": 2.75,
+  "note": "та же развёртка, что у внешней поверхности. Серый тон — порядок появления: 1,0 — первые (у главного очага), 0,1 — последние, 0 — трещины нет. Линии между телами идут точно по рёбрам сетки; волосяные трещины есть только в маске. Порог в материале: трещина видна, где маска > 1 − 0,9·t, t = 0…1"
+ },
+ "material_slots": [
+  {
+   "name": "moon_surf",
+   "note": "старая поверхность: карта Луны + маска трещин (трещина тёмная, отсвет тусклый)"
+  },
+  {
+   "name": "moon_frac",
+   "note": "свежий тёмный излом; жар тусклый и только в глубине: в приёмочных кадрах он растёт от 0 на расстоянии 0,88 R от центра Луны до полного на 0,25 R"
+  }
+ ],
+ "spread_note": "cen — центр масс тела в долях радиуса: направление, куда его разносить при распаде; volume_pct — доля объёма Луны; size_km — наибольший габарит",
+ "triangles": 165072,
+ "seed": 2911,
+ "bodies": [
+  {
+   "name": "moon_main_01",
+   "code": 0,
+   "kind": "главное тело",
+   "volume_pct": 44.149,
+   "size_km": 3474,
+   "eq_diam_km": 2646,
+   "cen": [
+    0.0019,
+    -0.375,
+    -0.0722
+   ],
+   "triangles": 41726,
+   "outer_triangles": 16546
+  },
+  {
+   "name": "moon_main_02",
+   "code": 1,
+   "kind": "главное тело",
+   "volume_pct": 30.656,
+   "size_km": 3235,
+   "eq_diam_km": 2343,
+   "cen": [
+    -0.0021,
+    0.292,
+    0.4319
+   ],
+   "triangles": 38948,
+   "outer_triangles": 15700
+  },
+  {
+   "name": "moon_main_03",
+   "code": 2,
+   "kind": "главное тело",
+   "volume_pct": 22.836,
+   "size_km": 3297,
+   "eq_diam_km": 2124,
+   "cen": [
+    -0.0452,
+    0.3226,
+    -0.4355
+   ],
+   "triangles": 36042,
+   "outer_triangles": 13380
+  },
+  {
+   "name": "moon_chunk_01",
+   "code": 30,
+   "kind": "плита зоны дробления",
+   "volume_pct": 0.492,
+   "size_km": 1060,
+   "eq_diam_km": 591,
+   "cen": [
+    0.8658,
+    0.2029,
+    -0.1588
+   ],
+   "triangles": 5824,
+   "outer_triangles": 1731
+  },
+  {
+   "name": "moon_chunk_02",
+   "code": 100,
+   "kind": "отщеп вдоль разлома",
+   "volume_pct": 0.44,
+   "size_km": 1222,
+   "eq_diam_km": 569,
+   "cen": [
+    0.4872,
+    -0.1275,
+    -0.7529
+   ],
+   "triangles": 5996,
+   "outer_triangles": 2159
+  },
+  {
+   "name": "moon_chunk_03",
+   "code": 36,
+   "kind": "плита зоны дробления",
+   "volume_pct": 0.334,
+   "size_km": 817,
+   "eq_diam_km": 520,
+   "cen": [
+    0.7844,
+    0.4399,
+    0.1963
+   ],
+   "triangles": 4948,
+   "outer_triangles": 1645
+  },
+  {
+   "name": "moon_chunk_04",
+   "code": 101,
+   "kind": "отщеп вдоль разлома",
+   "volume_pct": 0.162,
+   "size_km": 1238,
+   "eq_diam_km": 408,
+   "cen": [
+    0.0729,
+    -0.5807,
+    0.7372
+   ],
+   "triangles": 3804,
+   "outer_triangles": 1746
+  },
+  {
+   "name": "moon_chunk_05",
+   "code": 62,
+   "kind": "плита второго очага",
+   "volume_pct": 0.15,
+   "size_km": 910,
+   "eq_diam_km": 398,
+   "cen": [
+    -0.8665,
+    0.2585,
+    0.272
+   ],
+   "triangles": 3210,
+   "outer_triangles": 1299
+  },
+  {
+   "name": "moon_chunk_06",
+   "code": 37,
+   "kind": "плита зоны дробления",
+   "volume_pct": 0.114,
+   "size_km": 632,
+   "eq_diam_km": 363,
+   "cen": [
+    0.8673,
+    0.3415,
+    0.0166
+   ],
+   "triangles": 2414,
+   "outer_triangles": 794
+  },
+  {
+   "name": "moon_chunk_07",
+   "code": 60,
+   "kind": "плита второго очага",
+   "volume_pct": 0.096,
+   "size_km": 568,
+   "eq_diam_km": 343,
+   "cen": [
+    -0.9245,
+    0.182,
+    -0.0695
+   ],
+   "triangles": 2288,
+   "outer_triangles": 894
+  },
+  {
+   "name": "moon_chunk_08",
+   "code": 11,
+   "kind": "скол у очага",
+   "volume_pct": 0.092,
+   "size_km": 525,
+   "eq_diam_km": 337,
+   "cen": [
+    0.9398,
+    0.0542,
+    0.0522
+   ],
+   "triangles": 2164,
+   "outer_triangles": 795
+  },
+  {
+   "name": "moon_chunk_09",
+   "code": 105,
+   "kind": "отщеп вдоль разлома",
+   "volume_pct": 0.077,
+   "size_km": 641,
+   "eq_diam_km": 318,
+   "cen": [
+    0.509,
+    -0.5039,
+    0.6372
+   ],
+   "triangles": 2162,
+   "outer_triangles": 1019
+  },
+  {
+   "name": "moon_chunk_10",
+   "code": 32,
+   "kind": "плита зоны дробления",
+   "volume_pct": 0.038,
+   "size_km": 514,
+   "eq_diam_km": 252,
+   "cen": [
+    0.9275,
+    -0.04,
+    0.2039
+   ],
+   "triangles": 1384,
+   "outer_triangles": 501
+  },
+  {
+   "name": "moon_chunk_11",
+   "code": 63,
+   "kind": "плита второго очага",
+   "volume_pct": 0.037,
+   "size_km": 529,
+   "eq_diam_km": 250,
+   "cen": [
+    -0.8827,
+    0.3728,
+    0.0655
+   ],
+   "triangles": 1342,
+   "outer_triangles": 533
+  },
+  {
+   "name": "moon_chunk_12",
+   "code": 34,
+   "kind": "плита зоны дробления",
+   "volume_pct": 0.037,
+   "size_km": 460,
+   "eq_diam_km": 249,
+   "cen": [
+    0.8855,
+    0.1859,
+    0.2983
+   ],
+   "triangles": 1206,
+   "outer_triangles": 477
+  },
+  {
+   "name": "moon_chunk_13",
+   "code": 35,
+   "kind": "плита зоны дробления",
+   "volume_pct": 0.034,
+   "size_km": 395,
+   "eq_diam_km": 243,
+   "cen": [
+    0.8742,
+    0.2666,
+    0.2711
+   ],
+   "triangles": 1202,
+   "outer_triangles": 443
+  },
+  {
+   "name": "moon_chunk_14",
+   "code": 33,
+   "kind": "плита зоны дробления",
+   "volume_pct": 0.033,
+   "size_km": 391,
+   "eq_diam_km": 239,
+   "cen": [
+    0.9163,
+    0.0769,
+    0.2574
+   ],
+   "triangles": 1076,
+   "outer_triangles": 377
+  },
+  {
+   "name": "moon_chunk_15",
+   "code": 102,
+   "kind": "отщеп вдоль разлома",
+   "volume_pct": 0.03,
+   "size_km": 708,
+   "eq_diam_km": 232,
+   "cen": [
+    0.1178,
+    0.9338,
+    -0.2205
+   ],
+   "triangles": 1386,
+   "outer_triangles": 688
+  },
+  {
+   "name": "moon_chunk_16",
+   "code": 111,
+   "kind": "остров на ветви",
+   "volume_pct": 0.026,
+   "size_km": 466,
+   "eq_diam_km": 222,
+   "cen": [
+    -0.5414,
+    -0.2417,
+    -0.7708
+   ],
+   "triangles": 1176,
+   "outer_triangles": 658
+  },
+  {
+   "name": "moon_chunk_17",
+   "code": 51,
+   "kind": "скол у второго очага",
+   "volume_pct": 0.02,
+   "size_km": 430,
+   "eq_diam_km": 204,
+   "cen": [
+    -0.9453,
+    0.1881,
+    0.0954
+   ],
+   "triangles": 960,
+   "outer_triangles": 449
+  },
+  {
+   "name": "moon_chunk_18",
+   "code": 107,
+   "kind": "отщеп вдоль разлома",
+   "volume_pct": 0.019,
+   "size_km": 365,
+   "eq_diam_km": 201,
+   "cen": [
+    0.2437,
+    0.9303,
+    -0.1144
+   ],
+   "triangles": 804,
+   "outer_triangles": 408
+  },
+  {
+   "name": "moon_chunk_19",
+   "code": 12,
+   "kind": "скол у очага",
+   "volume_pct": 0.019,
+   "size_km": 319,
+   "eq_diam_km": 199,
+   "cen": [
+    0.9377,
+    0.0642,
+    0.1853
+   ],
+   "triangles": 848,
+   "outer_triangles": 297
+  },
+  {
+   "name": "moon_chunk_20",
+   "code": 61,
+   "kind": "плита второго очага",
+   "volume_pct": 0.015,
+   "size_km": 491,
+   "eq_diam_km": 183,
+   "cen": [
+    -0.9331,
+    0.1666,
+    0.1904
+   ],
+   "triangles": 912,
+   "outer_triangles": 324
+  },
+  {
+   "name": "moon_chunk_21",
+   "code": 15,
+   "kind": "скол у очага",
+   "volume_pct": 0.012,
+   "size_km": 286,
+   "eq_diam_km": 173,
+   "cen": [
+    0.9262,
+    0.2212,
+    0.1511
+   ],
+   "triangles": 564,
+   "outer_triangles": 189
+  },
+  {
+   "name": "moon_chunk_22",
+   "code": 110,
+   "kind": "остров на ветви",
+   "volume_pct": 0.007,
+   "size_km": 252,
+   "eq_diam_km": 144,
+   "cen": [
+    0.6183,
+    -0.565,
+    0.5194
+   ],
+   "triangles": 588,
+   "outer_triangles": 355
+  },
+  {
+   "name": "moon_chunk_23",
+   "code": 53,
+   "kind": "скол у второго очага",
+   "volume_pct": 0.006,
+   "size_km": 190,
+   "eq_diam_km": 132,
+   "cen": [
+    -0.9159,
+    0.3144,
+    0.0985
+   ],
+   "triangles": 354,
+   "outer_triangles": 131
+  },
+  {
+   "name": "moon_chunk_24",
+   "code": 14,
+   "kind": "скол у очага",
+   "volume_pct": 0.004,
+   "size_km": 195,
+   "eq_diam_km": 119,
+   "cen": [
+    0.9254,
+    0.197,
+    0.1995
+   ],
+   "triangles": 246,
+   "outer_triangles": 69
+  },
+  {
+   "name": "moon_chunk_25",
+   "code": 54,
+   "kind": "скол у второго очага",
+   "volume_pct": 0.002,
+   "size_km": 163,
+   "eq_diam_km": 101,
+   "cen": [
+    -0.929,
+    0.2797,
+    0.064
+   ],
+   "triangles": 216,
+   "outer_triangles": 55
+  },
+  {
+   "name": "moon_chunk_26",
+   "code": 31,
+   "kind": "плита зоны дробления",
+   "volume_pct": 0.002,
+   "size_km": 190,
+   "eq_diam_km": 98,
+   "cen": [
+    0.9616,
+    0.0523,
+    -0.1213
+   ],
+   "triangles": 188,
+   "outer_triangles": 53
+  },
+  {
+   "name": "moon_chunk_27",
+   "code": 52,
+   "kind": "скол у второго очага",
+   "volume_pct": 0.002,
+   "size_km": 134,
+   "eq_diam_km": 96,
+   "cen": [
+    -0.9309,
+    0.2805,
+    0.1389
+   ],
+   "triangles": 164,
+   "outer_triangles": 63
+  },
+  {
+   "name": "moon_chunk_28",
+   "code": 112,
+   "kind": "остров на ветви",
+   "volume_pct": 0.002,
+   "size_km": 133,
+   "eq_diam_km": 95,
+   "cen": [
+    0.7131,
+    0.0299,
+    -0.6844
+   ],
+   "triangles": 226,
+   "outer_triangles": 135
+  },
+  {
+   "name": "moon_chunk_29",
+   "code": 109,
+   "kind": "отщеп вдоль разлома",
+   "volume_pct": 0.002,
+   "size_km": 183,
+   "eq_diam_km": 95,
+   "cen": [
+    0.7424,
+    -0.4013,
+    0.5118
+   ],
+   "triangles": 264,
+   "outer_triangles": 122
+  },
+  {
+   "name": "moon_chunk_30",
+   "code": 10,
+   "kind": "пробка очага",
+   "volume_pct": 0.002,
+   "size_km": 123,
+   "eq_diam_km": 93,
+   "cen": [
+    0.9609,
+    0.158,
+    0.1507
+   ],
+   "triangles": 172,
+   "outer_triangles": 95
+  },
+  {
+   "name": "moon_chunk_31",
+   "code": 13,
+   "kind": "скол у очага",
+   "volume_pct": 0.001,
+   "size_km": 111,
+   "eq_diam_km": 84,
+   "cen": [
+    0.9424,
+    0.1596,
+    0.1942
+   ],
+   "triangles": 104,
+   "outer_triangles": 30
+  },
+  {
+   "name": "moon_chunk_32",
+   "code": 106,
+   "kind": "отщеп вдоль разлома",
+   "volume_pct": 0.001,
+   "size_km": 155,
+   "eq_diam_km": 66,
+   "cen": [
+    0.3638,
+    -0.656,
+    0.6444
+   ],
+   "triangles": 98,
+   "outer_triangles": 44
+  },
+  {
+   "name": "moon_chunk_33",
+   "code": 50,
+   "kind": "скол у второго очага",
+   "volume_pct": 0.001,
+   "size_km": 78,
+   "eq_diam_km": 64,
+   "cen": [
+    -0.9449,
+    0.2552,
+    0.0915
+   ],
+   "triangles": 66,
+   "outer_triangles": 18
+  }
+ ]
+}

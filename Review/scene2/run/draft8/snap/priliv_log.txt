@@ -1,0 +1,18 @@
+Priliv draft 1
+video: Intel(R) UHD Graphics, 960 x 540
+columns: seconds since start, story clock, event
+     0.0     -4.0  table: 11281 rows, 706 columns, 193 channels
+     0.0     -4.0  tether: 8 pieces, ends 11
+     0.0     -4.0  bound: camera 1, suit 1, celestial 1, parameters 1, missing actors 0
+     0.0    388.0  test: start=388.0
+     0.1    388.0  sound: 12 loops, 55 events, 16 lines, 0 sounds missing
+     0.2    388.1  tether: A V(X=79.10, Y=8.49, Z=-58.87) B V(X=102.62, Y=37.33, Z=-48.91) len 70 sag 21 | piece0 V(X=79.10, Y=8.49, Z=-58.87) scale V(X=0.01, Y=0.01, Z=0.11) vis 1 hidden 0 mesh 1 | cam V(X=49.12, Y=-12.89, Z=-19.34)
+     5.2    393.2  tether: A V(X=207.75, Y=-14.62, Z=-99.65) B V(X=224.91, Y=15.41, Z=-90.20) len 60 sag 18 | piece0 V(X=207.75, Y=-14.62, Z=-99.65) scale V(X=0.01, Y=0.01, Z=0.09) vis 1 hidden 0 mesh 1 | cam V(X=178.13, Y=-42.98, Z=-64.48)
+     7.1    395.0  tether: broken
+     7.1    395.0  phase: tether broken
+     7.3    395.3  hitch: frame 260 ms
+     7.9    395.8  voice: line_11
+    10.0    397.9  22.1 fps, worst frame 308 ms
+    10.3    398.2  tether: A V(X=-323.67, Y=142.38, Z=134.80) B V(X=-306.87, Y=157.85, Z=144.37) len 30 sag 8 | piece0 V(X=-323.67, Y=142.38, Z=134.80) scale V(X=0.01, Y=0.01, Z=0.05) vis 1 hidden 0 mesh 1 | cam V(X=-351.53, Y=129.77, Z=179.34)
+    12.3    400.2  hitch: frame 223 ms
+    15.3    403.2  tether: A V(X=-1167.02, Y=405.28, Z=493.26) B V(X=-1163.68, Y=426.40, Z=505.73) len 30 sag 6 | piece0 V(X=-1167.02, Y=405.28, Z=493.26) scale V(X=0.01, Y=0.01, Z=0.05) vis 1 hidden 0 mesh 1 | cam V(X=-1167.15, Y=387.33, Z=544.22)

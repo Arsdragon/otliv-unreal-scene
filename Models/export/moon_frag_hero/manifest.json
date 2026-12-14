@@ -1,0 +1,66 @@
+{
+ "id": "moon_frag_hero",
+ "title": "Осколок-убийца: глыба 40 м (настоящий размер)",
+ "units": "метры",
+ "axes": "оси Blender (Z вверх). В glb оси пересчитаны экспортёром в Y вверх",
+ "origin": "центр глыбы",
+ "export_pose": "наибольший габарит 40 м — настоящий размер",
+ "bbox": {
+  "min": [
+   -19.878,
+   -19.441,
+   -19.55
+  ],
+  "max": [
+   20.0,
+   19.465,
+   19.51
+  ]
+ },
+ "triangles": 81920,
+ "files": {
+  "glb": "moon_frag_hero.glb",
+  "fbx": "moon_frag_hero.fbx",
+  "textures": [
+   "T_MoonFragHeroA_BaseColor.png",
+   "T_MoonFragHeroA_Normal.png",
+   "T_MoonFragHeroA_ORM.png",
+   "T_MoonFragHeroB_BaseColor.png",
+   "T_MoonFragHeroB_Normal.png",
+   "T_MoonFragHeroB_ORM.png"
+  ]
+ },
+ "texture_notes": "2048×2048. BaseColor — sRGB. Normal — OpenGL (+Y): при ручном импорте PNG в Unreal включить Flip Green Channel. ORM — линейная: R — затенение (запечено), G — шероховатость, B — металл.",
+ "material_slots": [
+  {
+   "name": "frag_hero_a",
+   "textures": "T_MoonFragHeroA_*",
+   "note": "половина глыбы со стороны +X, +Y, +Z"
+  },
+  {
+   "name": "frag_hero_b",
+   "textures": "T_MoonFragHeroB_*",
+   "note": "половина со стороны −X, −Y, −Z"
+  }
+ ],
+ "notes": [
+  "Свежий тёмный излом со всех сторон; два набора текстур 2048 (≈ 30 пикс/м)."
+ ],
+ "parts": [
+  {
+   "name": "frag_hero",
+   "parent": "moon_frag_hero",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 81920,
+   "materials": [
+    "frag_hero_a",
+    "frag_hero_b"
+   ]
+  }
+ ],
+ "markers": []
+}

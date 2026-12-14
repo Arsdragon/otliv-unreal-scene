@@ -1,0 +1,141 @@
+Priliv draft 1
+video: Intel(R) UHD Graphics, 960 x 540
+columns: seconds since start, story clock, event
+     0.0     -4.0  table: 11281 rows, 700 columns, 193 channels
+     0.0     -4.0  bound: camera 1, suit 1, celestial 1, parameters 1, missing actors 0
+     0.1     -4.0  sound: 12 loops, 55 events, 16 lines, 0 sounds missing
+     4.2      0.1  phase: dark
+    10.0      5.9  19.8 fps, worst frame 381 ms
+    15.5     11.3  hitch: frame 246 ms
+    16.2     12.0  phase: the filter goes up
+    20.1     15.9  18.7 fps, worst frame 246 ms
+    29.2     25.0  phase: the Earth
+    29.2     25.0  voice: line_01
+    30.1     25.9  19.1 fps, worst frame 76 ms
+    40.1     36.0  21.2 fps, worst frame 71 ms
+    50.1     46.0  21.3 fps, worst frame 68 ms
+    54.2     50.0  phase: station
+    59.2     55.0  voice: line_02
+    60.2     56.0  21.3 fps, worst frame 66 ms
+    70.2     66.1  20.7 fps, worst frame 71 ms
+    80.2     76.1  21.0 fps, worst frame 69 ms
+    90.3     86.1  21.1 fps, worst frame 59 ms
+   100.3     96.2  21.0 fps, worst frame 70 ms
+   109.2    105.0  voice: line_03
+   110.4    106.2  21.0 fps, worst frame 72 ms
+   120.4    116.3  20.8 fps, worst frame 57 ms
+   130.4    126.3  20.7 fps, worst frame 58 ms
+   132.5    128.4  hitch: frame 208 ms
+   133.6    129.4  hitch: frame 229 ms
+   134.2    130.0  phase: the Moon behind
+   134.7    130.6  hitch: frame 192 ms
+   135.8    131.6  hitch: frame 203 ms
+   136.9    132.7  hitch: frame 200 ms
+   137.7    133.6  hitch: frame 196 ms
+   138.9    134.7  hitch: frame 225 ms
+   139.2    135.0  voice: line_04
+   139.6    135.4  hitch: frame 151 ms
+   140.0    135.8  hitch: frame 250 ms
+   140.5    136.3  10.5 fps, worst frame 250 ms
+   140.8    136.7  hitch: frame 209 ms
+   141.1    136.9  hitch: frame 156 ms
+   141.6    137.5  hitch: frame 177 ms
+   141.8    137.7  hitch: frame 206 ms
+   142.0    137.9  hitch: frame 166 ms
+   142.3    138.1  hitch: frame 155 ms
+   142.7    138.5  hitch: frame 173 ms
+   142.9    138.8  hitch: frame 227 ms
+   143.2    139.1  hitch: frame 171 ms
+   143.4    139.2  hitch: frame 159 ms
+   143.6    139.4  hitch: frame 176 ms
+   144.0    139.8  hitch: frame 275 ms
+   144.1    140.0  hitch: frame 183 ms
+   144.9    140.5  hitch: frame 499 ms
+   145.2    140.8  hitch: frame 157 ms
+   145.9    141.4  hitch: frame 227 ms
+   147.0    142.5  hitch: frame 247 ms
+   147.4    142.9  hitch: frame 156 ms
+   147.5    143.1  hitch: frame 174 ms
+   148.1    143.7  hitch: frame 250 ms
+   149.1    144.6  hitch: frame 230 ms
+   149.6    145.2  hitch: frame 151 ms
+   149.8    145.4  hitch: frame 156 ms
+   150.2    145.7  hitch: frame 240 ms
+   150.5    146.1  6.7 fps, worst frame 499 ms
+   151.2    146.8  hitch: frame 203 ms
+   152.3    147.8  hitch: frame 242 ms
+   152.8    148.3  hitch: frame 161 ms
+   153.4    149.0  hitch: frame 261 ms
+   153.7    149.3  hitch: frame 158 ms
+   153.8    149.4  hitch: frame 154 ms
+   154.0    149.6  hitch: frame 177 ms
+   154.2    149.8  hitch: frame 184 ms
+   154.5    150.1  phase: eclipse
+   154.5    150.1  hitch: frame 233 ms
+   155.6    151.2  hitch: frame 247 ms
+   155.9    151.4  hitch: frame 155 ms
+   156.5    152.1  voice: line_05
+   156.7    152.3  hitch: frame 251 ms
+   157.8    153.4  hitch: frame 249 ms
+   158.0    153.5  hitch: frame 164 ms
+   159.1    154.4  hitch: frame 575 ms
+   159.6    154.8  hitch: frame 156 ms
+   159.8    155.0  hitch: frame 250 ms
+   160.5    155.8  6.9 fps, worst frame 575 ms
+   160.8    156.0  hitch: frame 218 ms
+   161.1    156.3  hitch: frame 170 ms
+   161.2    156.4  hitch: frame 154 ms
+   161.6    156.8  hitch: frame 150 ms
+   161.8    157.0  hitch: frame 216 ms
+   162.8    158.1  hitch: frame 229 ms
+   163.3    158.6  hitch: frame 156 ms
+   163.6    158.9  hitch: frame 171 ms
+   164.0    159.2  hitch: frame 331 ms
+   165.0    160.2  hitch: frame 243 ms
+   165.2    160.4  hitch: frame 171 ms
+   165.6    160.8  hitch: frame 151 ms
+   166.1    161.3  hitch: frame 254 ms
+   167.1    162.2  hitch: frame 217 ms
+   167.4    162.5  hitch: frame 157 ms
+   167.5    162.7  hitch: frame 154 ms
+   168.0    163.2  hitch: frame 244 ms
+   169.0    164.1  hitch: frame 232 ms
+   170.1    165.2  hitch: frame 240 ms
+   170.6    165.8  hitch: frame 167 ms
+   170.6    165.8  6.9 fps, worst frame 331 ms
+   171.1    166.3  hitch: frame 283 ms
+   171.5    166.6  hitch: frame 156 ms
+   172.1    167.2  hitch: frame 239 ms
+   172.3    167.5  hitch: frame 171 ms
+   173.1    168.3  hitch: frame 207 ms
+   173.8    168.9  hitch: frame 158 ms
+   174.4    169.5  hitch: frame 198 ms
+   174.8    169.9  hitch: frame 167 ms
+   175.5    170.6  hitch: frame 233 ms
+   175.8    170.9  hitch: frame 151 ms
+   176.5    171.6  hitch: frame 263 ms
+   177.6    172.7  hitch: frame 219 ms
+   178.6    173.7  hitch: frame 217 ms
+   179.1    174.3  hitch: frame 153 ms
+   179.7    174.8  hitch: frame 235 ms
+   180.0    175.1  hitch: frame 154 ms
+   180.8    175.9  hitch: frame 262 ms
+   180.8    175.9  7.5 fps, worst frame 283 ms
+   181.5    176.6  hitch: frame 151 ms
+   181.7    176.8  hitch: frame 154 ms
+   181.8    177.0  hitch: frame 177 ms
+   182.0    177.0  voice: line_06
+   182.7    177.8  hitch: frame 151 ms
+   183.5    178.6  hitch: frame 157 ms
+   184.9    180.0  phase: the pass
+   187.3    182.3  hitch: frame 257 ms
+   190.8    185.9  12.7 fps, worst frame 257 ms
+   200.8    195.9  13.4 fps, worst frame 112 ms
+   205.3    200.4  hitch: frame 282 ms
+   210.8    205.9  11.4 fps, worst frame 282 ms
+   220.8    215.9  12.0 fps, worst frame 112 ms
+   225.0    220.1  phase: tides
+   230.9    225.9  12.3 fps, worst frame 99 ms
+   235.4    230.3  hitch: frame 513 ms
+   240.9    235.7  13.2 fps, worst frame 513 ms
+   251.0    245.8  12.8 fps, worst frame 107 ms

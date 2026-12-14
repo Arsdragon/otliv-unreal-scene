@@ -1,0 +1,11 @@
+Priliv draft 1
+video: Intel(R) UHD Graphics, 960 x 540
+columns: seconds since start, story clock, event
+     0.0     -4.0  table: 11281 rows, 661 columns, 184 channels
+     0.0     -4.0  bound: camera 1, suit 1, celestial 1, parameters 1, missing actors 0
+     0.0    350.0  test: start=350.0
+     0.1    350.0  sound: 12 loops, 55 events, 16 lines, 0 sounds missing
+     0.2    350.1  voice: line_09
+     4.8    354.7  hitch: frame 268 ms
+     7.4    357.3  hitch: frame 270 ms
+    10.0    359.9  23.6 fps, worst frame 307 ms

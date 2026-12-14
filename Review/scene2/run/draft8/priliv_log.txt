@@ -1,0 +1,36 @@
+Priliv draft 1
+video: Intel(R) UHD Graphics, 960 x 540
+columns: seconds since start, story clock, event
+     0.0     -4.0  table: 11281 rows, 706 columns, 193 channels
+     0.0     -4.0  tether: 8 pieces, ends 11
+     0.0     -4.0  bound: camera 1, suit 1, celestial 1, parameters 1, missing actors 0
+     0.0    130.0  test: start=130.0
+     0.0    130.0  sound: 12 loops, 55 events, 16 lines, 0 sounds missing
+     0.2    130.2  tether: A V(X=29.57, Y=17.27, Z=-41.21) B V(X=56.00, Y=46.50, Z=-31.00) len 76 sag 23 | piece0 V(X=29.57, Y=17.27, Z=-41.21) scale V(X=0.01, Y=0.01, Z=0.12) vis 1 hidden 0 mesh 1 | cam V(X=-0.15, Y=-0.15, Z=0.41)
+     0.6    130.2  phase: the Moon behind
+     3.1    131.5  hitch: frame 274 ms
+     6.7    135.0  voice: line_04
+     6.9    135.2  tether: A V(X=42.86, Y=6.05, Z=-19.75) B V(X=56.00, Y=-4.63, Z=-27.00) len 76 sag 20 | piece0 V(X=42.86, Y=6.05, Z=-19.75) scale V(X=0.01, Y=0.01, Z=0.09) vis 1 hidden 0 mesh 1 | cam V(X=92.24, Y=18.55, Z=-9.72)
+    10.0    138.3  17.0 fps, worst frame 1870 ms
+    11.9    140.2  tether: A V(X=48.93, Y=7.58, Z=-20.37) B V(X=56.00, Y=-4.63, Z=-27.00) len 71 sag 18 | piece0 V(X=48.93, Y=7.58, Z=-20.37) scale V(X=0.01, Y=0.01, Z=0.09) vis 1 hidden 0 mesh 1 | cam V(X=100.04, Y=13.16, Z=-13.10)
+    11.9    140.2  hitch: frame 205 ms
+    17.0    145.3  tether: A V(X=44.95, Y=6.73, Z=-20.46) B V(X=56.00, Y=-4.63, Z=-27.00) len 74 sag 19 | piece0 V(X=44.95, Y=6.73, Z=-20.46) scale V(X=0.01, Y=0.01, Z=0.09) vis 1 hidden 0 mesh 1 | cam V(X=95.33, Y=17.20, Z=-13.59)
+    17.0    145.3  hitch: frame 334 ms
+    20.0    148.3  15.7 fps, worst frame 334 ms
+    21.7    150.0  phase: eclipse
+    22.1    150.3  tether: A V(X=40.44, Y=5.28, Z=-20.85) B V(X=56.00, Y=-4.63, Z=-27.00) len 78 sag 21 | piece0 V(X=40.44, Y=5.28, Z=-20.85) scale V(X=0.01, Y=0.01, Z=0.10) vis 1 hidden 0 mesh 1 | cam V(X=89.50, Y=21.48, Z=-15.70)
+    23.8    152.0  voice: line_05
+    26.0    154.3  hitch: frame 205 ms
+    27.1    155.4  tether: A V(X=36.17, Y=3.37, Z=-21.36) B V(X=56.00, Y=-4.63, Z=-27.00) len 83 sag 23 | piece0 V(X=36.17, Y=3.37, Z=-21.36) scale V(X=0.01, Y=0.01, Z=0.11) vis 1 hidden 0 mesh 1 | cam V(X=83.25, Y=25.06, Z=-18.43)
+    30.1    158.3  16.3 fps, worst frame 205 ms
+    32.1    160.4  tether: A V(X=31.06, Y=0.23, Z=-21.50) B V(X=56.00, Y=-4.63, Z=-27.00) len 90 sag 25 | piece0 V(X=31.06, Y=0.23, Z=-21.50) scale V(X=0.01, Y=0.01, Z=0.12) vis 1 hidden 0 mesh 1 | cam V(X=74.65, Y=28.34, Z=-19.21)
+    37.1    165.4  tether: A V(X=25.60, Y=-4.40, Z=-21.58) B V(X=56.00, Y=-4.63, Z=-27.00) len 94 sag 27 | piece0 V(X=25.60, Y=-4.40, Z=-21.58) scale V(X=0.01, Y=0.01, Z=0.13) vis 1 hidden 0 mesh 1 | cam V(X=63.91, Y=30.60, Z=-19.65)
+    40.1    168.4  18.2 fps, worst frame 80 ms
+    42.2    170.4  tether: A V(X=20.73, Y=-10.23, Z=-21.95) B V(X=56.00, Y=-4.63, Z=-27.00) len 94 sag 28 | piece0 V(X=20.73, Y=-10.23, Z=-21.95) scale V(X=0.01, Y=0.01, Z=0.13) vis 1 hidden 0 mesh 1 | cam V(X=52.23, Y=31.05, Z=-21.61)
+    47.2    175.4  tether: A V(X=17.15, Y=-16.47, Z=-22.04) B V(X=56.00, Y=-4.63, Z=-27.00) len 95 sag 29 | piece0 V(X=17.15, Y=-16.47, Z=-22.04) scale V(X=0.01, Y=0.01, Z=0.14) vis 1 hidden 0 mesh 1 | cam V(X=41.28, Y=29.51, Z=-22.13)
+    48.7    177.0  voice: line_06
+    50.2    178.4  17.2 fps, worst frame 82 ms
+    51.8    180.0  phase: the pass
+    52.1    180.3  hitch: frame 324 ms
+    52.3    180.5  tether: A V(X=14.88, Y=-22.47, Z=-21.73) B V(X=56.00, Y=-4.63, Z=-27.00) len 101 sag 31 | piece0 V(X=14.88, Y=-22.47, Z=-21.73) scale V(X=0.01, Y=0.01, Z=0.15) vis 1 hidden 0 mesh 1 | cam V(X=31.93, Y=26.55, Z=-20.47)
+    54.1    182.3  hitch: frame 202 ms

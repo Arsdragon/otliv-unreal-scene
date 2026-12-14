@@ -1,0 +1,223 @@
+{
+ "id": "mayak_wreck",
+ "title": "Станция «Маяк»: набор разрушений — оторванное крыло, две секции фермы, 10 мелких обломков",
+ "units": "метры",
+ "axes": "оси Blender (Z вверх), метры. В glb оси пересчитаны экспортёром в Y вверх",
+ "origin": "куски разложены у начала координат в ряд вдоль X; у каждого своя опорная точка",
+ "export_pose": "куски лежат раздельно; расставляет и вращает сцена",
+ "bbox": {
+  "min": [
+   -10.258,
+   -1.497,
+   -0.981
+  ],
+  "max": [
+   9.476,
+   1.579,
+   1.675
+  ]
+ },
+ "triangles": 3008,
+ "files": {
+  "glb": "mayak_wreck.glb",
+  "fbx": "mayak_wreck.fbx",
+  "textures": [
+   "T_MayakWreck_BaseColor.png",
+   "T_MayakWreck_Normal.png",
+   "T_MayakWreck_ORM.png"
+  ]
+ },
+ "texture_notes": "2048×2048. BaseColor — sRGB. Normal — OpenGL (+Y): при ручном импорте PNG в Unreal включить Flip Green Channel. ORM — линейная: R — затенение (запечено), G — шероховатость, B — металл.",
+ "material_slots": [
+  {
+   "name": "wreck",
+   "textures": "T_MayakWreck_*",
+   "note": "вся модель"
+  },
+  {
+   "name": "st_glass",
+   "textures": null,
+   "note": "{\"base\": [0.02, 0.03, 0.04], \"rough\": 0.06}"
+  },
+  {
+   "name": "emissive_lamp",
+   "textures": null,
+   "note": "{\"base\": [0.9, 0.9, 0.85], \"emis\": [1.0, 0.95, 0.85], \"strength\": 6.0}"
+  }
+ ],
+ "notes": [
+  "wreck_wing — оторванное крыло (опорная точка — корень лонжерона), wreck_truss_a / _b — секции фермы, wreck_bit_00…09 — мелкие обломки."
+ ],
+ "parts": [
+  {
+   "name": "wreck_wing",
+   "parent": "mayak_wreck",
+   "pivot": [
+    -9.5,
+    0.0,
+    0.0
+   ],
+   "triangles": 628,
+   "materials": [
+    "wreck"
+   ]
+  },
+  {
+   "name": "wreck_truss_a",
+   "parent": "mayak_wreck",
+   "pivot": [
+    -2.6,
+    0.0,
+    0.0
+   ],
+   "triangles": 904,
+   "materials": [
+    "wreck"
+   ]
+  },
+  {
+   "name": "wreck_truss_b",
+   "parent": "mayak_wreck",
+   "pivot": [
+    1.2,
+    0.0,
+    0.0
+   ],
+   "triangles": 652,
+   "materials": [
+    "wreck"
+   ]
+  },
+  {
+   "name": "wreck_bit_00",
+   "parent": "mayak_wreck",
+   "pivot": [
+    4.2,
+    -0.9,
+    0.0
+   ],
+   "triangles": 12,
+   "materials": [
+    "wreck"
+   ]
+  },
+  {
+   "name": "wreck_bit_01",
+   "parent": "mayak_wreck",
+   "pivot": [
+    5.45,
+    -0.9,
+    0.0
+   ],
+   "triangles": 64,
+   "materials": [
+    "wreck"
+   ]
+  },
+  {
+   "name": "wreck_bit_02",
+   "parent": "mayak_wreck",
+   "pivot": [
+    6.7,
+    -0.9,
+    0.0
+   ],
+   "triangles": 188,
+   "materials": [
+    "wreck"
+   ]
+  },
+  {
+   "name": "wreck_bit_03",
+   "parent": "mayak_wreck",
+   "pivot": [
+    7.95,
+    -0.9,
+    0.0
+   ],
+   "triangles": 44,
+   "materials": [
+    "wreck"
+   ]
+  },
+  {
+   "name": "wreck_bit_04",
+   "parent": "mayak_wreck",
+   "pivot": [
+    9.2,
+    -0.9,
+    0.0
+   ],
+   "triangles": 104,
+   "materials": [
+    "wreck"
+   ]
+  },
+  {
+   "name": "wreck_bit_05",
+   "parent": "mayak_wreck",
+   "pivot": [
+    4.2,
+    0.9,
+    0.0
+   ],
+   "triangles": 12,
+   "materials": [
+    "wreck"
+   ]
+  },
+  {
+   "name": "wreck_bit_06",
+   "parent": "mayak_wreck",
+   "pivot": [
+    5.45,
+    0.9,
+    0.0
+   ],
+   "triangles": 64,
+   "materials": [
+    "wreck"
+   ]
+  },
+  {
+   "name": "wreck_bit_07",
+   "parent": "mayak_wreck",
+   "pivot": [
+    6.7,
+    0.9,
+    0.0
+   ],
+   "triangles": 188,
+   "materials": [
+    "wreck"
+   ]
+  },
+  {
+   "name": "wreck_bit_08",
+   "parent": "mayak_wreck",
+   "pivot": [
+    7.95,
+    0.9,
+    0.0
+   ],
+   "triangles": 44,
+   "materials": [
+    "wreck"
+   ]
+  },
+  {
+   "name": "wreck_bit_09",
+   "parent": "mayak_wreck",
+   "pivot": [
+    9.2,
+    0.9,
+    0.0
+   ],
+   "triangles": 104,
+   "materials": [
+    "wreck"
+   ]
+  }
+ ],
+ "markers": []
+}

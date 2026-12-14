@@ -1,0 +1,23 @@
+Priliv draft 1
+video: Intel(R) UHD Graphics, 960 x 540
+columns: seconds since start, story clock, event
+     0.0     -4.0  table: 11281 rows, 699 columns, 192 channels
+     0.0     -4.0  tether: 8 pieces, ends 11, off for the check
+     0.0     -4.0  bound: camera 1, suit 1, celestial 1, parameters 1, missing actors 0
+     0.0    140.0  test: start=140.0
+     0.1    140.0  sound: 12 loops, 55 events, 16 lines, 0 sounds missing
+    10.0    149.8  17.6 fps, worst frame 443 ms
+    10.2    150.0  phase: eclipse
+    12.2    152.0  voice: line_05
+    14.4    154.2  hitch: frame 164 ms
+    20.1    159.8  17.7 fps, worst frame 164 ms
+    30.1    169.8  18.7 fps, worst frame 77 ms
+    37.2    177.0  voice: line_06
+    40.1    179.9  19.1 fps, worst frame 80 ms
+    40.2    180.0  phase: the pass
+    41.6    181.3  hitch: frame 379 ms
+    42.6    182.3  hitch: frame 223 ms
+    48.7    188.4  hitch: frame 203 ms
+    50.1    189.7  17.8 fps, worst frame 379 ms
+    60.1    199.8  19.5 fps, worst frame 74 ms
+    60.6    200.3  hitch: frame 197 ms

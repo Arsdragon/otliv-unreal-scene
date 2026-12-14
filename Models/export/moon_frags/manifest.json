@@ -1,0 +1,167 @@
+{
+ "id": "moon_frags",
+ "title": "Осколки Луны: 3 огромных (грань +Z — старая поверхность с кратерами) и 5 глыб",
+ "units": "метры",
+ "axes": "оси Blender (Z вверх). В glb оси пересчитаны экспортёром в Y вверх",
+ "origin": "осколки стоят в ряд вдоль X; опорная точка каждого — его центр",
+ "export_pose": "размеры в файле условные (0,6–5 м), масштаб задаёт сцена; настоящие размеры — в real_size",
+ "bbox": {
+  "min": [
+   -15.467,
+   -1.651,
+   -0.616
+  ],
+  "max": [
+   12.894,
+   1.661,
+   0.625
+  ]
+ },
+ "triangles": 163840,
+ "files": {
+  "glb": "moon_frags.glb",
+  "fbx": "moon_frags.fbx",
+  "textures": [
+   "T_MoonFragHuge_BaseColor.png",
+   "T_MoonFragHuge_Normal.png",
+   "T_MoonFragHuge_ORM.png",
+   "T_MoonFragRock_BaseColor.png",
+   "T_MoonFragRock_Normal.png",
+   "T_MoonFragRock_ORM.png"
+  ]
+ },
+ "texture_notes": "2048×2048. BaseColor — sRGB. Normal — OpenGL (+Y): при ручном импорте PNG в Unreal включить Flip Green Channel. ORM — линейная: R — затенение (запечено), G — шероховатость, B — металл.",
+ "material_slots": [
+  {
+   "name": "frag_huge",
+   "textures": "T_MoonFragHuge_*",
+   "note": "три огромных осколка: старая поверхность и свежие изломы"
+  },
+  {
+   "name": "frag_rock",
+   "textures": "T_MoonFragRock_*",
+   "note": "пять глыб: свежий излом со всех сторон"
+  }
+ ],
+ "notes": [
+  "Огромные осколки: грань +Z — старая поверхность Луны (кратеры), остальное — свежий тёмный излом.",
+  "Сетки плотные (по 20 тыс. треугольников на осколок): для роя в сцене нужны уровни детализации (LOD) при импорте."
+ ],
+ "parts": [
+  {
+   "name": "moon_frag_huge_1",
+   "parent": "moon_frags",
+   "pivot": [
+    -13.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 20480,
+   "materials": [
+    "frag_huge"
+   ]
+  },
+  {
+   "name": "moon_frag_huge_2",
+   "parent": "moon_frags",
+   "pivot": [
+    -6.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 20480,
+   "materials": [
+    "frag_huge"
+   ]
+  },
+  {
+   "name": "moon_frag_huge_3",
+   "parent": "moon_frags",
+   "pivot": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 20480,
+   "materials": [
+    "frag_huge"
+   ]
+  },
+  {
+   "name": "moon_frag_mid_1",
+   "parent": "moon_frags",
+   "pivot": [
+    3.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 20480,
+   "materials": [
+    "frag_rock"
+   ]
+  },
+  {
+   "name": "moon_frag_mid_2",
+   "parent": "moon_frags",
+   "pivot": [
+    6.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 20480,
+   "materials": [
+    "frag_rock"
+   ]
+  },
+  {
+   "name": "moon_frag_mid_3",
+   "parent": "moon_frags",
+   "pivot": [
+    8.6,
+    0.0,
+    0.0
+   ],
+   "triangles": 20480,
+   "materials": [
+    "frag_rock"
+   ]
+  },
+  {
+   "name": "moon_frag_small_1",
+   "parent": "moon_frags",
+   "pivot": [
+    10.8,
+    0.0,
+    0.0
+   ],
+   "triangles": 20480,
+   "materials": [
+    "frag_rock"
+   ]
+  },
+  {
+   "name": "moon_frag_small_2",
+   "parent": "moon_frags",
+   "pivot": [
+    12.6,
+    0.0,
+    0.0
+   ],
+   "triangles": 20480,
+   "materials": [
+    "frag_rock"
+   ]
+  }
+ ],
+ "markers": [],
+ "real_size": {
+  "moon_frag_huge_1": "140 км",
+  "moon_frag_huge_2": "95 км",
+  "moon_frag_huge_3": "60 км",
+  "moon_frag_mid_1": "2,2 км",
+  "moon_frag_mid_2": "900 м",
+  "moon_frag_mid_3": "350 м",
+  "moon_frag_small_1": "120 м",
+  "moon_frag_small_2": "30 м"
+ }
+}
