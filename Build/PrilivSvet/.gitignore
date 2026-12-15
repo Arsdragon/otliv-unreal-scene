@@ -1,0 +1,6 @@
+/Project/Content/Scene2/Data/
+/Launcher/obj/
+/Launcher/*.o
+/Launcher/*.exe
+/SvetPaks/
+*.pyc

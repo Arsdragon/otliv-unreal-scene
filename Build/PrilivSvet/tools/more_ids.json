@@ -1,0 +1,118 @@
+{
+ "M_FragD.uasset": [
+  "f09943aa916a4a8f00000001",
+  "f05975edc69a128ddbb3e0882fb3aded97c2fdb3"
+ ],
+ "M_Moon.uasset": [
+  "e028fcc4cc6ac3a400000001",
+  "2f42922465c145896705b4fd5eba2d56bd182ef1"
+ ],
+ "M_MoonOuter.uasset": [
+  "860075f9bdd22e5700000001",
+  "ad12d7a9f6652894bcbe9dcb288787bb70e4c735"
+ ],
+ "SM_Boulder0.uasset": [
+  "fc4461daca70a4b200000001",
+  "96081432820a54fb847f3f1f9ae54434e329fa50"
+ ],
+ "SM_Boulder1.uasset": [
+  "63fd4076da53da2a00000001",
+  "0118e5fc347ef9ad121548c54cb16b0dada37c1d"
+ ],
+ "SM_Boulder2.uasset": [
+  "e7a3fd1fdeece4fa00000001",
+  "7882f54e4937b58923f8cb7e107e0ce55a29b782"
+ ],
+ "SM_Boulder3.uasset": [
+  "39ff3eb32946796d00000001",
+  "ec40f1020f29a85c3e3ebbf9282c2af3c3398041"
+ ],
+ "SM_Boulder4.uasset": [
+  "fdf4ff3aa0a133e800000001",
+  "3368bcabcedaa19b3e69e28af63baf5558a93a0c"
+ ],
+ "T_CrackEarth.uasset": [
+  "bd6d4527c2160cac00000001",
+  "08ad0b2b747e7d92a797c25632c285742e337a78"
+ ],
+ "T_MoonFragHeroA_ORM.ubulk": [
+  "44479ca2853ad97500000002",
+  "24cf53d54d1e7f9c390cd0b71fe7b11fc1f74682"
+ ],
+ "T_MoonFragHeroB_ORM.ubulk": [
+  "897c57e5df65772900000002",
+  "c06b4e3c43c32f6065ecf360a76e8337fcc35bd4"
+ ],
+ "T_MoonFragRock_ORM.ubulk": [
+  "7161c4dd716b213600000002",
+  "cf2df00134625dbdf926410f5a6b61a6a0b1bc18"
+ ],
+ "T_Noise.uasset": [
+  "df2a8d72efe171e900000001",
+  "ffa289deeae0cb8d499be1c03f4ec9e32be71b2c"
+ ],
+ "T_SuitForearmL_ORM.ubulk": [
+  "e6408323b0c2f5df00000002",
+  "a2845f9441e4f343df4f527524882fc503b20852"
+ ],
+ "T_SuitForearmR_ORM.ubulk": [
+  "bda6f302fc81c6b100000002",
+  "48141ed2360099a4b63bfbb71da72958dab22574"
+ ],
+ "T_SuitGloveFreeL_ORM.ubulk": [
+  "6bd70ffdb9191cb800000002",
+  "e623f9fe97c5cfec7c10a640f0739cc8fbbdd77d"
+ ],
+ "T_SuitGloveFreeR_ORM.ubulk": [
+  "8ed6c882c17aa8ce00000002",
+  "0405993d1f9a5aca7f48e0236a26f00f637e29ab"
+ ],
+ "T_SuitGloveL_ORM.ubulk": [
+  "6075428dce489ac200000002",
+  "e446bcc12865a4d6cb106b01c50956abf835d60e"
+ ],
+ "T_SuitGloveR_ORM.ubulk": [
+  "f0a06ee0d084574800000002",
+  "6f0df915e4057cd7495468d01e95b02bf69ea544"
+ ],
+ "rb_door.uasset": [
+  "bfd63588b5ae202e00000001",
+  "0893ad1096245160c6ccbace0ee8e2a652bd41dc"
+ ],
+ "rb_module_A1.uasset": [
+  "e73a698cad451bbf00000001",
+  "17b84640e13c0293f6c52b5fba54320be5103540"
+ ],
+ "rb_module_A2.uasset": [
+  "a5e998e6084cf01800000001",
+  "6402a562b39fb0d2127f26144d293006cc60a244"
+ ],
+ "rb_module_A3.uasset": [
+  "6e17fa6fb70faf1200000001",
+  "a1a3a703a4d5d1398a06250438230336a6dd715b"
+ ],
+ "sf_forearm_L.uasset": [
+  "62b2768bddde658800000001",
+  "10b83f0c12300df804b0ba9a84b26a555051c2af"
+ ],
+ "sf_forearm_R.uasset": [
+  "48733787281079b000000001",
+  "2885748cb0440f1a0efa63946f687e51866d27b3"
+ ],
+ "sf_hand_free_L.uasset": [
+  "301c10b2e06f937200000001",
+  "5b56774a3c34e95192f7cf9023e7ddb63771d184"
+ ],
+ "sf_hand_free_R.uasset": [
+  "76e10dbe724de59600000001",
+  "8745ece59be523bb0210be573acee160408a7bd3"
+ ],
+ "sf_hand_grip_L.uasset": [
+  "2ff152f9dea5548800000001",
+  "1b77824d6db149dbe4477ea1473bd207286543da"
+ ],
+ "sf_hand_grip_R.uasset": [
+  "59f8ff38f9740b9d00000001",
+  "00fdaf301c6f65332bea18a6ac7d6bc64fb99d59"
+ ]
+}

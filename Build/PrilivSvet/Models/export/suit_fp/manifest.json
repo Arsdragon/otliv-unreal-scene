@@ -1,0 +1,1109 @@
+{
+ "id": "suit_fp",
+ "title": "Скафандр «Янтарь-4» от первого лица",
+ "units": "метры",
+ "axes": "оси зрителя (Blender): начало — глаз, вперёд −Y, вверх +Z, влево +X. В glb оси пересчитаны экспортёром в Y вверх",
+ "origin": "глаз зрителя (камера); шлем и торс закреплены на теле, голова внутри шлема поворачивается на ±40°",
+ "export_pose": "p1: обе руки в хвате на поручне, светофильтр поднят; свободные кисти стоят на месте кистей в хвате — скрыть",
+ "bbox": {
+  "min": [
+   -0.492,
+   -0.659,
+   -1.636
+  ],
+  "max": [
+   0.487,
+   0.285,
+   0.23
+  ]
+ },
+ "triangles": 101746,
+ "files": {
+  "glb": "suit_fp.glb",
+  "fbx": "suit_fp.fbx",
+  "textures": [
+   "T_SuitBody_BaseColor.png",
+   "T_SuitBody_Normal.png",
+   "T_SuitBody_ORM.png",
+   "T_SuitLegs_BaseColor.png",
+   "T_SuitLegs_Normal.png",
+   "T_SuitLegs_ORM.png",
+   "T_SuitChest_BaseColor.png",
+   "T_SuitChest_Normal.png",
+   "T_SuitChest_ORM.png",
+   "T_SuitForearmL_BaseColor.png",
+   "T_SuitForearmL_Normal.png",
+   "T_SuitForearmL_ORM.png",
+   "T_SuitForearmR_BaseColor.png",
+   "T_SuitForearmR_Normal.png",
+   "T_SuitForearmR_ORM.png",
+   "T_SuitGloveL_BaseColor.png",
+   "T_SuitGloveL_Normal.png",
+   "T_SuitGloveL_ORM.png",
+   "T_SuitGloveR_BaseColor.png",
+   "T_SuitGloveR_Normal.png",
+   "T_SuitGloveR_ORM.png",
+   "T_SuitHelmet_BaseColor.png",
+   "T_SuitHelmet_Normal.png",
+   "T_SuitHelmet_ORM.png",
+   "T_SuitGloveFreeL_BaseColor.png",
+   "T_SuitGloveFreeL_Normal.png",
+   "T_SuitGloveFreeL_ORM.png",
+   "T_SuitGloveFreeR_BaseColor.png",
+   "T_SuitGloveFreeR_Normal.png",
+   "T_SuitGloveFreeR_ORM.png"
+  ]
+ },
+ "texture_notes": "2048×2048. BaseColor — sRGB. Normal — OpenGL (+Y): при ручном импорте PNG в Unreal включить Flip Green Channel. ORM — линейная: R — затенение (запечено), G — шероховатость, B — металл.",
+ "material_slots": [
+  {
+   "name": "suit_body",
+   "textures": "T_SuitBody_*",
+   "note": "торс и плечи"
+  },
+  {
+   "name": "suit_legs",
+   "textures": "T_SuitLegs_*",
+   "note": "бёдра и голени с ботинками"
+  },
+  {
+   "name": "suit_chest",
+   "textures": "T_SuitChest_*",
+   "note": "грудной блок с пультом, катушка фала, карабин"
+  },
+  {
+   "name": "suit_forearm_L",
+   "textures": "T_SuitForearmL_*",
+   "note": "левое предплечье с планшетом (крупный план первого кадра)"
+  },
+  {
+   "name": "suit_forearm_R",
+   "textures": "T_SuitForearmR_*",
+   "note": "правое предплечье"
+  },
+  {
+   "name": "suit_glove_L",
+   "textures": "T_SuitGloveL_*",
+   "note": "левая кисть в хвате (крупный план первого кадра)"
+  },
+  {
+   "name": "suit_glove_R",
+   "textures": "T_SuitGloveR_*",
+   "note": "правая кисть в хвате"
+  },
+  {
+   "name": "suit_helmet",
+   "textures": "T_SuitHelmet_*",
+   "note": "шлем изнутри и рамка светофильтра"
+  },
+  {
+   "name": "suit_glove_free_L",
+   "textures": "T_SuitGloveFreeL_*",
+   "note": "левая свободная кисть"
+  },
+  {
+   "name": "suit_glove_free_R",
+   "textures": "T_SuitGloveFreeR_*",
+   "note": "правая свободная кисть"
+  },
+  {
+   "name": "visor_glass",
+   "textures": null,
+   "note": "{\"base\": [0.85, 0.92, 1.0], \"alpha\": 0.05, \"rough\": 0.02}"
+  },
+  {
+   "name": "visor_filter",
+   "textures": null,
+   "note": "{\"base\": [0.55, 0.36, 0.08], \"alpha\": 0.55, \"rough\": 0.05}"
+  },
+  {
+   "name": "emissive_indicator",
+   "textures": null,
+   "note": "{\"base\": [0.9, 0.6, 0.2], \"emis\": [1.0, 0.62, 0.18], \"strength\": 3.0}"
+  },
+  {
+   "name": "glove_light",
+   "textures": null,
+   "note": "{\"base\": [0.9, 0.9, 0.85], \"emis\": [1.0, 0.96, 0.88], \"strength\": 8.0}"
+  }
+ ],
+ "notes": [
+  "Ближняя плоскость отсечения камеры — не больше 3 см: стекло шлема в 14 см от глаза, кромка проёма в 15–20 см.",
+  "Проём стекла от глаза: ±68° в стороны, +38° вверх, −72° вниз. Стекло — слот visor_glass (развёртка 0…1 по проёму: можно положить царапины и запотевание).",
+  "Кисти: sf_hand_grip_* — хват поручня Ø 34 мм, sf_hand_free_* — расслабленная; в каждой позе показывать ту, что указана в poses, вторую скрыть.",
+  "Поручень в позе p1: ось вдоль X, (y; z) = (-0.560; -0.235) от глаза. Поза p2 — у сервисной панели (корень повёрнут ещё на 45° вокруг X, см. eye_work станции).",
+  "p1b — как p1, но колени подтянуты: только так ботинки видны через стекло при взгляде вниз.",
+  "Карабин sf_carabiner — отдельная деталь; трос фала тянет сцена от метки tether_out (катушка) к метке tether_hook.",
+  "Фонари перчаток — слот glove_light, метки glove_light_*; индикаторы на нижней кромке стекла и на пульте — слот emissive_indicator."
+ ],
+ "parts": [
+  {
+   "name": "sf_uparm_L",
+   "parent": "suit_fp",
+   "pivot": [
+    0.27,
+    0.12,
+    -0.3
+   ],
+   "triangles": 5424,
+   "materials": [
+    "suit_body"
+   ],
+   "moving": {
+    "axis": "свободно (шарнир в опорной точке)",
+    "note": "положение в каждой позе — manifest.poses"
+   }
+  },
+  {
+   "name": "sf_forearm_L",
+   "parent": "suit_fp",
+   "pivot": [
+    0.3655,
+    -0.1646,
+    -0.437
+   ],
+   "triangles": 3912,
+   "materials": [
+    "suit_forearm_L"
+   ],
+   "moving": {
+    "axis": "свободно (шарнир в опорной точке)",
+    "note": "положение в каждой позе — manifest.poses"
+   }
+  },
+  {
+   "name": "sf_thigh_L",
+   "parent": "suit_fp",
+   "pivot": [
+    0.115,
+    0.12,
+    -0.95
+   ],
+   "triangles": 6188,
+   "materials": [
+    "suit_legs"
+   ],
+   "moving": {
+    "axis": "свободно (шарнир в опорной точке)",
+    "note": "положение в каждой позе — manifest.poses"
+   }
+  },
+  {
+   "name": "sf_shin_L",
+   "parent": "suit_fp",
+   "pivot": [
+    0.2335,
+    -0.2731,
+    -1.0777
+   ],
+   "triangles": 6380,
+   "materials": [
+    "suit_legs"
+   ],
+   "moving": {
+    "axis": "свободно (шарнир в опорной точке)",
+    "note": "положение в каждой позе — manifest.poses"
+   }
+  },
+  {
+   "name": "sf_hand_grip_L",
+   "parent": "suit_fp",
+   "pivot": [
+    0.2537,
+    -0.3927,
+    -0.2776
+   ],
+   "triangles": 7228,
+   "materials": [
+    "suit_glove_L",
+    "glove_light"
+   ],
+   "moving": {
+    "axis": "свободно (шарнир в опорной точке)",
+    "note": "положение в каждой позе — manifest.poses"
+   }
+  },
+  {
+   "name": "sf_hand_free_L",
+   "parent": "suit_fp",
+   "pivot": [
+    0.2537,
+    -0.3927,
+    -0.2776
+   ],
+   "triangles": 7340,
+   "materials": [
+    "suit_glove_free_L",
+    "glove_light"
+   ],
+   "moving": {
+    "axis": "свободно (шарнир в опорной точке)",
+    "note": "положение в каждой позе — manifest.poses"
+   }
+  },
+  {
+   "name": "sf_uparm_R",
+   "parent": "suit_fp",
+   "pivot": [
+    -0.27,
+    0.12,
+    -0.3
+   ],
+   "triangles": 5424,
+   "materials": [
+    "suit_body"
+   ],
+   "moving": {
+    "axis": "свободно (шарнир в опорной точке)",
+    "note": "положение в каждой позе — manifest.poses"
+   }
+  },
+  {
+   "name": "sf_forearm_R",
+   "parent": "suit_fp",
+   "pivot": [
+    -0.3655,
+    -0.1646,
+    -0.437
+   ],
+   "triangles": 4016,
+   "materials": [
+    "suit_forearm_R"
+   ],
+   "moving": {
+    "axis": "свободно (шарнир в опорной точке)",
+    "note": "положение в каждой позе — manifest.poses"
+   }
+  },
+  {
+   "name": "sf_thigh_R",
+   "parent": "suit_fp",
+   "pivot": [
+    -0.115,
+    0.12,
+    -0.95
+   ],
+   "triangles": 6188,
+   "materials": [
+    "suit_legs"
+   ],
+   "moving": {
+    "axis": "свободно (шарнир в опорной точке)",
+    "note": "положение в каждой позе — manifest.poses"
+   }
+  },
+  {
+   "name": "sf_shin_R",
+   "parent": "suit_fp",
+   "pivot": [
+    -0.2335,
+    -0.2731,
+    -1.0777
+   ],
+   "triangles": 6380,
+   "materials": [
+    "suit_legs"
+   ],
+   "moving": {
+    "axis": "свободно (шарнир в опорной точке)",
+    "note": "положение в каждой позе — manifest.poses"
+   }
+  },
+  {
+   "name": "sf_hand_grip_R",
+   "parent": "suit_fp",
+   "pivot": [
+    -0.2537,
+    -0.3927,
+    -0.2776
+   ],
+   "triangles": 7228,
+   "materials": [
+    "suit_glove_R",
+    "glove_light"
+   ],
+   "moving": {
+    "axis": "свободно (шарнир в опорной точке)",
+    "note": "положение в каждой позе — manifest.poses"
+   }
+  },
+  {
+   "name": "sf_hand_free_R",
+   "parent": "suit_fp",
+   "pivot": [
+    -0.2537,
+    -0.3927,
+    -0.2776
+   ],
+   "triangles": 7340,
+   "materials": [
+    "suit_glove_free_R",
+    "glove_light"
+   ],
+   "moving": {
+    "axis": "свободно (шарнир в опорной точке)",
+    "note": "положение в каждой позе — manifest.poses"
+   }
+  },
+  {
+   "name": "sf_torso",
+   "parent": "suit_fp",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 12292,
+   "materials": [
+    "suit_body"
+   ]
+  },
+  {
+   "name": "sf_chest",
+   "parent": "suit_fp",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 2996,
+   "materials": [
+    "suit_chest",
+    "emissive_indicator"
+   ]
+  },
+  {
+   "name": "sf_helmet",
+   "parent": "suit_fp",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 9396,
+   "materials": [
+    "suit_helmet",
+    "emissive_indicator"
+   ]
+  },
+  {
+   "name": "sf_filter",
+   "parent": "suit_fp",
+   "pivot": [
+    0.0,
+    0.06,
+    0.0
+   ],
+   "triangles": 2292,
+   "materials": [
+    "suit_helmet",
+    "visor_filter"
+   ],
+   "moving": {
+    "axis": "X через центр шлема (опорная точка детали)",
+    "range_deg": [
+     -75.0,
+     0
+    ],
+    "note": "светофильтр: 0° — опущен (закрывает всё стекло), -75° — поднят; в экспорте поднят"
+   }
+  },
+  {
+   "name": "sf_visor",
+   "parent": "suit_fp",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 790,
+   "materials": [
+    "visor_glass"
+   ]
+  },
+  {
+   "name": "sf_carabiner",
+   "parent": "suit_fp",
+   "pivot": [
+    -0.465,
+    -0.56,
+    -0.31
+   ],
+   "triangles": 932,
+   "materials": [
+    "suit_chest"
+   ]
+  }
+ ],
+ "markers": [
+  {
+   "name": "glove_light_grip_L",
+   "parent": "sf_hand_grip_L",
+   "pivot": [
+    0.2273,
+    -0.4814,
+    -0.1935
+   ],
+   "direction_+Y": [
+    -0.0,
+    0.927,
+    -0.375
+   ]
+  },
+  {
+   "name": "glove_light_free_L",
+   "parent": "sf_hand_free_L",
+   "pivot": [
+    0.2543,
+    -0.4855,
+    -0.1901
+   ],
+   "direction_+Y": [
+    -0.0,
+    0.927,
+    -0.375
+   ]
+  },
+  {
+   "name": "glove_light_grip_R",
+   "parent": "sf_hand_grip_R",
+   "pivot": [
+    -0.2273,
+    -0.4814,
+    -0.1935
+   ],
+   "direction_+Y": [
+    -0.0,
+    0.927,
+    -0.375
+   ]
+  },
+  {
+   "name": "glove_light_free_R",
+   "parent": "sf_hand_free_R",
+   "pivot": [
+    -0.2543,
+    -0.4855,
+    -0.1901
+   ],
+   "direction_+Y": [
+    -0.0,
+    0.927,
+    -0.375
+   ]
+  },
+  {
+   "name": "helmet_center",
+   "parent": "suit_fp",
+   "pivot": [
+    0.0,
+    0.06,
+    0.0
+   ],
+   "direction_+Y": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  },
+  {
+   "name": "tether_out",
+   "parent": "suit_fp",
+   "pivot": [
+    -0.178,
+    -0.218,
+    -0.454
+   ],
+   "direction_+Y": [
+    0.0,
+    -1.0,
+    0.0
+   ]
+  },
+  {
+   "name": "tether_hook",
+   "parent": "sf_carabiner",
+   "pivot": [
+    -0.465,
+    -0.56,
+    -0.31
+   ],
+   "direction_+Y": [
+    0.0,
+    -0.0,
+    -1.0
+   ]
+  }
+ ],
+ "poses": {
+  "p1": {
+   "parts": {
+    "sf_uparm_L": {
+     "loc": [
+      0.27,
+      0.12,
+      -0.3
+     ],
+     "quat": [
+      0.82777,
+      -0.47377,
+      -0.26059,
+      -0.14973
+     ]
+    },
+    "sf_forearm_L": {
+     "loc": [
+      0.3655,
+      -0.1646,
+      -0.437
+     ],
+     "quat": [
+      0.14884,
+      0.1249,
+      0.86614,
+      0.46049
+     ]
+    },
+    "sf_hand_grip_L": {
+     "loc": [
+      0.2537,
+      -0.3927,
+      -0.2776
+     ],
+     "quat": [
+      0.69412,
+      -0.13492,
+      0.69412,
+      -0.13492
+     ]
+    },
+    "sf_thigh_L": {
+     "loc": [
+      0.115,
+      0.12,
+      -0.95
+     ],
+     "quat": [
+      0.80114,
+      -0.58206,
+      -0.11259,
+      0.0818
+     ]
+    },
+    "sf_shin_L": {
+     "loc": [
+      0.2335,
+      -0.2731,
+      -1.0777
+     ],
+     "quat": [
+      0.99469,
+      -0.08702,
+      -0.05467,
+      0.00478
+     ]
+    },
+    "sf_uparm_R": {
+     "loc": [
+      -0.27,
+      0.12,
+      -0.3
+     ],
+     "quat": [
+      0.82777,
+      -0.47377,
+      0.26059,
+      0.14973
+     ]
+    },
+    "sf_forearm_R": {
+     "loc": [
+      -0.3655,
+      -0.1646,
+      -0.437
+     ],
+     "quat": [
+      0.14884,
+      0.1249,
+      -0.86614,
+      -0.46049
+     ]
+    },
+    "sf_hand_grip_R": {
+     "loc": [
+      -0.2537,
+      -0.3927,
+      -0.2776
+     ],
+     "quat": [
+      0.69412,
+      -0.13492,
+      0.69412,
+      -0.13492
+     ]
+    },
+    "sf_thigh_R": {
+     "loc": [
+      -0.115,
+      0.12,
+      -0.95
+     ],
+     "quat": [
+      0.80114,
+      -0.58206,
+      0.11259,
+      -0.0818
+     ]
+    },
+    "sf_shin_R": {
+     "loc": [
+      -0.2335,
+      -0.2731,
+      -1.0777
+     ],
+     "quat": [
+      0.99469,
+      -0.08702,
+      0.05467,
+      -0.00478
+     ]
+    }
+   },
+   "hidden": [
+    "sf_hand_free_L",
+    "sf_hand_free_R"
+   ]
+  },
+  "p1b": {
+   "parts": {
+    "sf_uparm_L": {
+     "loc": [
+      0.27,
+      0.12,
+      -0.3
+     ],
+     "quat": [
+      0.82777,
+      -0.47377,
+      -0.26059,
+      -0.14973
+     ]
+    },
+    "sf_forearm_L": {
+     "loc": [
+      0.3655,
+      -0.1646,
+      -0.437
+     ],
+     "quat": [
+      0.14884,
+      0.1249,
+      0.86614,
+      0.46049
+     ]
+    },
+    "sf_hand_grip_L": {
+     "loc": [
+      0.2537,
+      -0.3927,
+      -0.2776
+     ],
+     "quat": [
+      0.69412,
+      -0.13492,
+      0.69412,
+      -0.13492
+     ]
+    },
+    "sf_thigh_L": {
+     "loc": [
+      0.115,
+      0.12,
+      -0.95
+     ],
+     "quat": [
+      0.56799,
+      -0.81118,
+      -0.07983,
+      0.114
+     ]
+    },
+    "sf_shin_L": {
+     "loc": [
+      0.2335,
+      -0.2684,
+      -0.8086
+     ],
+     "quat": [
+      0.84212,
+      -0.53649,
+      -0.04628,
+      0.02949
+     ]
+    },
+    "sf_uparm_R": {
+     "loc": [
+      -0.27,
+      0.12,
+      -0.3
+     ],
+     "quat": [
+      0.82777,
+      -0.47377,
+      0.26059,
+      0.14973
+     ]
+    },
+    "sf_forearm_R": {
+     "loc": [
+      -0.3655,
+      -0.1646,
+      -0.437
+     ],
+     "quat": [
+      0.14884,
+      0.1249,
+      -0.86614,
+      -0.46049
+     ]
+    },
+    "sf_hand_grip_R": {
+     "loc": [
+      -0.2537,
+      -0.3927,
+      -0.2776
+     ],
+     "quat": [
+      0.69412,
+      -0.13492,
+      0.69412,
+      -0.13492
+     ]
+    },
+    "sf_thigh_R": {
+     "loc": [
+      -0.115,
+      0.12,
+      -0.95
+     ],
+     "quat": [
+      0.56799,
+      -0.81118,
+      0.07983,
+      -0.114
+     ]
+    },
+    "sf_shin_R": {
+     "loc": [
+      -0.2335,
+      -0.2684,
+      -0.8086
+     ],
+     "quat": [
+      0.84212,
+      -0.53649,
+      0.04628,
+      -0.02949
+     ]
+    }
+   },
+   "hidden": [
+    "sf_hand_free_L",
+    "sf_hand_free_R"
+   ]
+  },
+  "p2": {
+   "parts": {
+    "sf_uparm_L": {
+     "loc": [
+      0.27,
+      0.12,
+      -0.3
+     ],
+     "quat": [
+      0.58679,
+      -0.50078,
+      -0.56222,
+      0.29799
+     ]
+    },
+    "sf_forearm_L": {
+     "loc": [
+      0.5862,
+      0.0366,
+      -0.2559
+     ],
+     "quat": [
+      0.00395,
+      0.00186,
+      0.98243,
+      0.18655
+     ]
+    },
+    "sf_hand_grip_L": {
+     "loc": [
+      0.5837,
+      -0.0733,
+      0.0232
+     ],
+     "quat": [
+      0.63004,
+      -0.32102,
+      0.63004,
+      -0.32102
+     ]
+    },
+    "sf_thigh_L": {
+     "loc": [
+      0.115,
+      0.12,
+      -0.95
+     ],
+     "quat": [
+      0.98241,
+      -0.17323,
+      -0.0687,
+      0.01211
+     ]
+    },
+    "sf_shin_L": {
+     "loc": [
+      0.1748,
+      -0.0256,
+      -1.3501
+     ],
+     "quat": [
+      0.99866,
+      0.0436,
+      -0.02778,
+      -0.00121
+     ]
+    },
+    "sf_uparm_R": {
+     "loc": [
+      -0.27,
+      0.12,
+      -0.3
+     ],
+     "quat": [
+      0.7547,
+      -0.58034,
+      0.25692,
+      0.16623
+     ]
+    },
+    "sf_forearm_R": {
+     "loc": [
+      -0.3343,
+      -0.1973,
+      -0.3642
+     ],
+     "quat": [
+      0.23698,
+      0.58803,
+      -0.7491,
+      -0.19214
+     ]
+    },
+    "sf_hand_free_R": {
+     "loc": [
+      -0.16,
+      -0.2,
+      -0.12
+     ],
+     "quat": [
+      0.68896,
+      -0.12957,
+      0.71196,
+      0.04084
+     ]
+    },
+    "sf_thigh_R": {
+     "loc": [
+      -0.115,
+      0.12,
+      -0.95
+     ],
+     "quat": [
+      0.98241,
+      -0.17323,
+      0.0687,
+      -0.01211
+     ]
+    },
+    "sf_shin_R": {
+     "loc": [
+      -0.1748,
+      -0.0256,
+      -1.3501
+     ],
+     "quat": [
+      0.99866,
+      0.0436,
+      0.02778,
+      0.00121
+     ]
+    }
+   },
+   "hidden": [
+    "sf_hand_free_L",
+    "sf_hand_grip_R"
+   ]
+  },
+  "p3": {
+   "parts": {
+    "sf_uparm_L": {
+     "loc": [
+      0.27,
+      0.12,
+      -0.3
+     ],
+     "quat": [
+      0.86309,
+      -0.40706,
+      -0.26613,
+      -0.13619
+     ]
+    },
+    "sf_forearm_L": {
+     "loc": [
+      0.385,
+      -0.1358,
+      -0.4739
+     ],
+     "quat": [
+      0.08815,
+      0.12606,
+      0.82093,
+      0.54992
+     ]
+    },
+    "sf_hand_free_L": {
+     "loc": [
+      0.3,
+      -0.4,
+      -0.36
+     ],
+     "quat": [
+      0.69081,
+      0.03948,
+      0.706,
+      -0.15092
+     ]
+    },
+    "sf_thigh_L": {
+     "loc": [
+      0.115,
+      0.12,
+      -0.95
+     ],
+     "quat": [
+      0.90674,
+      -0.4037,
+      -0.11133,
+      0.04957
+     ]
+    },
+    "sf_shin_L": {
+     "loc": [
+      0.219,
+      -0.1901,
+      -1.2292
+     ],
+     "quat": [
+      0.99697,
+      0.06098,
+      -0.04813,
+      -0.00294
+     ]
+    },
+    "sf_uparm_R": {
+     "loc": [
+      -0.27,
+      0.12,
+      -0.3
+     ],
+     "quat": [
+      0.86309,
+      -0.40706,
+      0.26613,
+      0.13619
+     ]
+    },
+    "sf_forearm_R": {
+     "loc": [
+      -0.385,
+      -0.1358,
+      -0.4739
+     ],
+     "quat": [
+      0.08815,
+      0.12606,
+      -0.82093,
+      -0.54992
+     ]
+    },
+    "sf_hand_free_R": {
+     "loc": [
+      -0.3,
+      -0.4,
+      -0.36
+     ],
+     "quat": [
+      0.706,
+      -0.15092,
+      0.69081,
+      0.03948
+     ]
+    },
+    "sf_thigh_R": {
+     "loc": [
+      -0.115,
+      0.12,
+      -0.95
+     ],
+     "quat": [
+      0.90674,
+      -0.4037,
+      0.11133,
+      -0.04957
+     ]
+    },
+    "sf_shin_R": {
+     "loc": [
+      -0.219,
+      -0.1901,
+      -1.2292
+     ],
+     "quat": [
+      0.99697,
+      0.06098,
+      0.04813,
+      0.00294
+     ]
+    }
+   },
+   "hidden": [
+    "sf_hand_grip_L",
+    "sf_hand_grip_R"
+   ]
+  }
+ },
+ "pose_notes": "loc — метры, quat — (w, x, y, z); оси зрителя (Blender), относительно корня suit_fp",
+ "joints_m": {
+  "shoulder": [
+   0.27,
+   0.12,
+   -0.3
+  ],
+  "hip": [
+   0.115,
+   0.12,
+   -0.95
+  ],
+  "upper_arm": 0.33,
+  "forearm": 0.3,
+  "thigh": 0.43,
+  "shin": 0.42
+ }
+}
