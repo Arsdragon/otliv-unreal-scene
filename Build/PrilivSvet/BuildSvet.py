@@ -79,7 +79,10 @@ def main():
         from TestArrival import check
         check(data)
         arc=packed/'Scenes-Windows.pak'
-        check_call([repak,'pack','--version','V11','--path-hash-seed','334348686',pakroot,arc])
+        # A parallel repak writer can emit files in a different physical order.
+        # A single worker keeps the V11 archive identical between builds.
+        check_call([repak,'pack','--version','V11','--path-hash-seed','334348686',pakroot,arc],
+                   env=dict(os.environ, RAYON_NUM_THREADS='1'))
         assert len(check_output([repak,'list',arc]).splitlines())==1733
         for name in ('priliv.bin','priliv.txt','priliv_audio.txt','DefaultEngine.ini'):
             path=pakroot/'Scenes/Config'/name if name.endswith('.ini') else data/name

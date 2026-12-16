@@ -1,0 +1,9 @@
+*.ini -text whitespace=cr-at-eol
+*.txt -text whitespace=cr-at-eol
+*.srt -text whitespace=cr-at-eol,-blank-at-eof
+*.cmd -text whitespace=cr-at-eol
+*.sh text eol=lf
+*.py text eol=lf
+*.npz binary
+*.png binary
+*.ico binary

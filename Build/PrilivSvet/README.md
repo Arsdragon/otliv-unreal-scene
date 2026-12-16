@@ -31,6 +31,16 @@ python BuildSvet.py /path/to/Windows/Scenes/Content/Paks ./SvetPaks --retoc /pat
 
 Загрузчики для Windows собираются из `Launcher`. В MSYS2 MinGW64 запустите `build.cmd` через cmd.exe. В Linux x86-64 с GCC и binutils MinGW-w64 выполните `bash Launcher/make.sh`. Скопируйте `Priliv.exe`, `Chapters.exe` и `ПРИЛИВ.txt` в каталог рядом с `Scenes.exe`.
 
+## Архивы для Windows
+
+Чтобы упаковать готовые загрузчики и данные сцены, запустите из этого каталога
+
+```sh
+python PackSvet.py /path/to/Windows ./SvetPaks ./Dist
+```
+
+Первый параметр указывает на папку оригинала с `Scenes.exe`. На этапе упаковки сборщик сверяет SHA-256 исходных файлов, проверяет секции IoStore и включает в игру только 30 файлов из списка `ConfigPack/v1.0-scene2.json` и шесть файлов новой версии. После записи он считывает каждый элемент ZIP и сверяет его с источником. Для повторного запуска укажите пустую папку. Параметры `--only Update` и `--only Win64` позволяют собрать архивы отдельно.
+
 ## Работа над сценой
 
 | Путь | Содержимое |
