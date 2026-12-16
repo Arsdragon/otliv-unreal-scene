@@ -1,6 +1,10 @@
 # Отлив — кинематографичная сцена на Unreal Engine 5.8
 
-**Сцена 2, «Прилив» · 11 минут 30 секунд.** [Исходники и сборка версии «Свет» для Windows x64](Build/PrilivSvet/README.md). Можно поворачивать голову мышью или оставить автоматическую камеру. Финал без заставки.
+**[Скачать «Падение Луны» для Windows x64](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.1-scene2-svet/Priliv-Svet-Win64.zip)** · [Скриншоты и обновление](https://github.com/Arsdragon/otliv-unreal-scene/releases/tag/v1.1-scene2-svet) · [Главы и субтитры для YouTube](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.1-scene2-svet/Priliv-Svet-YouTube.zip)
+
+Сцена 2 длится 11 минут 30 секунд. Распакуйте архив и запустите **Priliv.exe**. Поворачивайте камеру мышью или оставьте автоматический обзор. Для быстрого перехода к расколу Луны откройте **Chapters.exe** и выберите главу **06:17**. [Исходники версии «Свет» и инструкция по сборке](Build/PrilivSvet/README.md).
+
+## Сцена 1
 
 **Unreal Scenes**, сцена 1 «Отлив» («Low Tide»). Вид от первого лица, около 9 минут, зритель — наблюдатель.
 
@@ -10,7 +14,7 @@
 
 ## Как посмотреть
 
-Готовая сборка для Windows — в разделе **Releases**: архив `Otliv-Windows-v1.3.zip` из последнего релиза. Распаковать
+[Скачать «Отлив» для Windows](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.3-scene1/Otliv-Windows-v1.3.zip). Распаковать
 и запустить `Windows/Scenes.exe`. Сцена начинается сама через пару секунд и идёт около 9 минут со звуком.
 
 - В кабине камеру ведёт сюжет, а мышью можно всё время крутить головой.

@@ -1,6 +1,12 @@
 # Сцена 2 — «Прилив»
 
-**Сцена 2, «Прилив» · 11 минут 30 секунд.** [Исходники и сборка версии «Свет» для Windows x64](Build/PrilivSvet/README.md). Можно поворачивать голову мышью или оставить автоматическую камеру. Финал без заставки.
+**[Скачать «Падение Луны» для Windows x64](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.1-scene2-svet/Priliv-Svet-Win64.zip)** · [Скриншоты и обновление](https://github.com/Arsdragon/otliv-unreal-scene/releases/tag/v1.1-scene2-svet) · [Главы и субтитры для YouTube](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.1-scene2-svet/Priliv-Svet-YouTube.zip)
+
+Сцена 2 длится 11 минут 30 секунд. Распакуйте архив и запустите **Priliv.exe**. Поворачивайте камеру мышью или оставьте автоматический обзор. Для быстрого перехода к расколу Луны откройте **Chapters.exe** и выберите главу **06:17**. [Исходники версии «Свет» и инструкция по сборке](Build/PrilivSvet/README.md).
+
+![Луна в момент распада, кадр из игры](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.1-scene2-svet/Priliv-Svet-06m54.png)
+
+## Первоначальная постановка
 
 Заказ пользователя 2026-11-29: «мы космонавт чисто в скафандре, наблюдаем за Землёй, на которую падает Луна, и нас
 убивает один из осколков Луны, время сцены ± то же». Рабочее название у пользователя — «Падение луны»; «Прилив» —

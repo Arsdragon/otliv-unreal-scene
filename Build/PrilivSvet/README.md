@@ -2,6 +2,10 @@
 
 «Падение Луны» — интерактивная вторая сцена для Windows x64. Полный проход занимает 11 минут 30 секунд. Камеру можно поворачивать мышью или оставить автоматический обзор. В эпилоге видна Земля без надписи и интерфейса.
 
+**[Скачать «Падение Луны» для Windows x64](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.1-scene2-svet/Priliv-Svet-Win64.zip)** · [Скриншоты и обновление](https://github.com/Arsdragon/otliv-unreal-scene/releases/tag/v1.1-scene2-svet) · [Главы и субтитры для YouTube](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.1-scene2-svet/Priliv-Svet-YouTube.zip)
+
+![Распад Луны на фоне Земли](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.1-scene2-svet/Priliv-Svet-06m54.png)
+
 ## Как играть
 
 В полной сборке распакуйте каталог `Priliv` целиком и откройте **Priliv.exe**. Для выбора одного из 18 стартов и угла обзора в 74°, 93° или 106° запустите **Chapters.exe**. [Подробности управления](ПРИЛИВ.txt).
