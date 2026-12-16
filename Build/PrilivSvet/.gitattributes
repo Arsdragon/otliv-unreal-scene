@@ -3,7 +3,8 @@
 *.srt -text whitespace=cr-at-eol,-blank-at-eof
 *.cmd -text whitespace=cr-at-eol
 *.sh text eol=lf
-*.py text eol=lf
+*.py text eol=lf whitespace=cr-at-eol
+*.json -text whitespace=cr-at-eol
 *.npz binary
 *.png binary
 *.ico binary

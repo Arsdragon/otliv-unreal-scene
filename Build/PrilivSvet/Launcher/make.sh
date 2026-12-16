@@ -23,7 +23,7 @@ gcc $* -Os -Wall -mabi=ms -mno-red-zone -fshort-wchar -ffreestanding -fno-stack-
 sed -E '/^[[:space:]]*\.(type|size|local|file|section[[:space:]]+\.note)/d;s/^\s*\.section\s+\.rodata.*/ .section .rdata,"dr"/;s/,([0-9]+),[0-9]+$/,\1/;s/\.align[[:space:]]+([0-9]+)/.balign \1/' obj/Priliv.s >obj/win.s
 $M-as obj/win.s -o obj/win.o
 $M-windres --preprocessor=cat --preprocessor-arg= --input-format=rc -O coff -i $rc -o obj/icon.o
-$M-ld -s --image-base 0x400000 --subsystem windows --dynamicbase --nxcompat -e start -o "$app.exe" obj/win.o obj/icon.o obj/*.a
+$M-ld -s --no-insert-timestamp --image-base 0x400000 --subsystem windows --dynamicbase --nxcompat -e start -o "$app.exe" obj/win.o obj/icon.o obj/*.a
  }
 build Priliv icon.rc
 build Chapters frames.rc -DCHAPTERS
