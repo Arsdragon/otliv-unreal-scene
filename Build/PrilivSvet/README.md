@@ -23,7 +23,7 @@
 ## Сборка
 
 1. Распакуйте оригинальный [архив Windows v1.0](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.0-scene2/Otliv-Priliv-Windows-v1.0.zip). Сохраните отдельную чистую копию.
-2. Используйте 64-разрядный Python 3.12, [retoc 0.1.5](https://github.com/trumank/retoc) и [repak 0.2.3](https://github.com/trumank/repak) с поддержкой Oodle. Бинарные файлы этих инструментов в исходники не входят.
+2. Используйте 64-разрядный Python 3.12, [retoc 0.1.5](https://github.com/trumank/retoc) и [repak 0.2.3](https://github.com/trumank/repak) с поддержкой Oodle. Бинарные файлы этих инструментов в исходники не входят. Для распаковки групп материалов укажите путь к установленной библиотеке Oodle в переменной `PRILIV_OODLE`, если она находится вне каталога retoc и системного пути поиска библиотек.
 3. В каталоге с этим README укажите пути к оригинальным данным и инструментам.
 
 ```sh
@@ -31,7 +31,7 @@ python -m pip install -r requirements.txt
 python BuildSvet.py /path/to/Windows/Scenes/Content/Paks ./SvetPaks --retoc /path/to/retoc --repak /path/to/repak
 ```
 
-Сборщик сверяет файлы релиза по SHA-256, заменяет 72 записи, проверяет размещение и хеши BLAKE3 и собирает таблицы эпизода. В выходном каталоге будут `Scenes-Windows.pak`, `Scenes-Windows.utoc` и `Scenes-Windows_s1.ucas`. Скопируйте все три в `Scenes/Content/Paks` рабочей копии игры. Оставьте `Scenes-Windows.ucas` и оба файла `global` на месте.
+Сборщик сверяет файлы релиза по SHA-256, заменяет 74 записи, проверяет размещение и хеши BLAKE3 и собирает таблицы эпизода. В выходном каталоге будут `Scenes-Windows.pak`, `Scenes-Windows.utoc` и `Scenes-Windows_s1.ucas`. Скопируйте все три в `Scenes/Content/Paks` рабочей копии игры. Оставьте `Scenes-Windows.ucas` и оба файла `global` на месте.
 
 Загрузчики для Windows собираются из `Launcher`. В MSYS2 MinGW64 запустите `build.cmd` через cmd.exe. В Linux x86-64 с GCC и binutils MinGW-w64 выполните `bash Launcher/make.sh`. Скопируйте `Priliv.exe`, `Chapters.exe` и `ПРИЛИВ.txt` в каталог рядом с `Scenes.exe`.
 
@@ -50,6 +50,7 @@ python PackSvet.py /path/to/Windows ./SvetPaks ./Dist
 | Путь | Содержимое |
 |---|---|
 | `Project/Scripts/scene2/priliv_cut.py` | 41 сюжетная отметка, движение, 12 звуковых слоёв, 81 эффект и 16 реплик |
+| [`Shaders`](Shaders) | Исходники материалов SM5 и проверенные данные компиляции |
 | `visor.py`, `priliv_light.py` | Повороты камеры, свет, экспозиция и чистый финал |
 | `roche_orbit.py`, `crust.py`, `roche_velocity.json` | 36 тел, состыкованная поверхность, вращение и контакт с Землёй |
 | `roche_fx.py`, `secondary.py`, `trails.py` | Пыль, выбросы, метеоры и локальные удары |

@@ -17,6 +17,9 @@ DATA={
 }
 DATA.update(json.loads(Path(__file__).with_name('mesh_ids.json').read_text(encoding='utf-8')))
 DATA.update(json.loads(Path(__file__).with_name('more_ids.json').read_text(encoding='utf-8')))
+from materials import INPUTS
+DATA.update(INPUTS)
+
 def offset(t,i):
     return int.from_bytes(t[i:i+5],'big')
 def pack(basedir,outdir,replace):
@@ -39,7 +42,7 @@ def pack(basedir,outdir,replace):
     s=bytearray()
     # Append virtual, uncompressed blocks for the extended LOD sections.
     # Never write over a neighbouring asset in the original partition.
-    more=sum((len(buf)+bs-1)//bs for key,buf in replace.items() if key.startswith(("moon_","SM_FragHuge","L_Priliv","frag_hero","sf_","rb_")))
+    more=sum((len(buf)+bs-1)//bs for key,buf in replace.items() if key.startswith(("ScenePS_","moon_","SM_FragHuge","L_Priliv","frag_hero","sf_","rb_")))
     at=a+bc*stride
     t[at:at]=bytes(more*stride)
     m+=more*stride
@@ -52,7 +55,7 @@ def pack(basedir,outdir,replace):
         pos=hs+12*n+i*10
         begin,oldsize=offset(t,pos),offset(t,pos+5)
         assert not begin%bs
-        if name.startswith(("moon_","SM_FragHuge","L_Priliv","frag_hero","sf_","rb_")):
+        if name.startswith(("ScenePS_","moon_","SM_FragHuge","L_Priliv","frag_hero","sf_","rb_")):
             begin=new_block*bs
             new_block+=(len(b)+bs-1)//bs
             t[pos:pos+5]=begin.to_bytes(5,'big')

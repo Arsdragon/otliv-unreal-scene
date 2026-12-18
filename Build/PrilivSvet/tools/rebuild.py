@@ -1,3 +1,4 @@
+from materials import install
 from arrival import arrival
 from ground import fields
 from shelter import ambient
@@ -26,7 +27,7 @@ def make(assets,base,publish,recalculate=True):
     m=read('M_DustCloud.uasset')
     assert m.count(fp('<f',.065))==m.count(fp('<3f',.62,.50,.33))==2
     m=m.replace(fp('<f',.065),fp('<f',.036)).replace(fp('<3f',.62,.50,.33),fp('<3f',.46,.472,.485))
-    pack(base,publish,{**all_meshes(assets,o.GEOM),**debris(assets),
+    pack(base,publish,{**install(assets),**all_meshes(assets,o.GEOM),**debris(assets),
         'frag_hero.uasset':arrival(read('frag_hero.uasset'),o.GEOM.parent/'moon_frag_hero'),
         **fields(assets),**hands(assets),**panel(assets),**near(assets),**ambient(assets),**tune(assets,data),
         'SM_Ball.uasset':bake_dust(read('SM_Ball.uasset')),'M_DustCloud.uasset':m,'T_CrackMoon.uasset':mask})

@@ -43,6 +43,10 @@ def main():
     repak=command(opts.repak)
     retoc=command(opts.retoc)
     os.environ['OPENBLAS_NUM_THREADS']='1'
+    dll='oo2core_9_win64.dll' if os.name=='nt' else 'liboo2corelinux64.so.9'
+    near=Path(retoc).with_name(dll)
+    if near.is_file():
+        os.environ.setdefault('PRILIV_OODLE',str(near))
     sys.path[:0]=[str(SCENE),str(ROOT/'tools')]
     from blake3 import blake3
     from partition import DATA
