@@ -15,7 +15,7 @@ from s2_timeline import length,sub,dot
 def read(root):
     lines=(root/'priliv.txt').read_text(encoding='ascii').splitlines()
     rows,width,dt,begin=map(float,lines[0].split())
-    assert (rows,width,dt,begin)==(13801,1236,.05,0)
+    assert (rows,width,dt,begin)==(13801,1250,.05,0)
     assert (rows-1)*dt+begin==690
     raw=np.fromfile(root/'priliv.bin','<f4').reshape(int(rows),int(width))
     assert np.isfinite(raw).all()
@@ -34,7 +34,10 @@ def read(root):
             assert np.sum(v[1:,3:]*v[:-1,3:],axis=1).min()>=-1.e-5
         if name.startswith('H|'):assert np.isin(v,[0,1]).all()
         if name.startswith('K|'):assert v.min()>=0
-    assert k==width and len(ch)==369
+    assert k==width and len(ch)==371
+    center=ch['V|EarthRel'][:,:3]
+    for key in ('T|DustHost_56','T|DustHost_57'):
+        assert np.allclose(ch[key][:,:3],100.*center,atol=.18,rtol=1.e-6)
     assert phases==cut.CHAPTERS
     assert np.diff([p[0] for p in phases]).max()<30.
     assert all(any(i<=t<i+60 for t,_ in phases) for i in range(0,690,60))

@@ -19,14 +19,23 @@ def tag_dust(umap):
             assert 0<=j<56 and i not in d
             d[i]=j
     assert len(d)==56
+    # Earth and its additive atmosphere used to be fixed in the celestial
+    # coordinate frame. Use two free FName suffixes for observer translation.
+    shells = {b'Earth\0':56, b'Atmosphere\0':57}
+    orbital={}
+    for i,n,o,size,parent,cls,idx in records:
+        if n.startswith('StaticMeshActor') and umap[o:o+4]==bytes.fromhex('00023c03'):
+            for label,k in shells.items():
+                if umap[o+24:o+24+len(label)]==label: orbital[i]=k
+    assert sorted(orbital.values())==[56,57]
     comp={d[p]:i for i,n,_,size,p,_,_ in records if p in d and n.startswith('StaticMeshComponent')}
     assert len(comp)==56
     extra=0
     spheres=0
     for i,n,o,size,parent,cls,idx in sorted(records,key=lambda r:r[2]):
         part=bytearray(umap[o:o+size])
-        if i in d:
-            j=d[i]
+        if i in d or i in orbital:
+            j=d[i] if i in d else orbital[i]
             part=bytes.fromhex('00023c020303')+part[4:12]+pack('<III',1,tag,j+1)+part[12:]
             extra+=1
         if parent in d and n.startswith('StaticMeshComponent'):
@@ -49,5 +58,5 @@ def tag_dust(umap):
                 spheres+=1
         pack_into('<QQ',out,idx,len(out)-start,len(part))
         out.extend(part)
-    assert spheres==9 and extra==56 and len(out)==len(umap)+14*extra
+    assert spheres==9 and extra==58 and len(out)==len(umap)+14*extra
     return out

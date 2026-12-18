@@ -122,7 +122,7 @@ const defaults=()=>new Map([...parts,...lines].map(x=>[x.name,x.t]));
 const youtubeTime=t=>t<3600?mmss(t):Math.floor(t/3600)+':'+mmss(t%3600);
 const plural=n=>n+' '+(n===1?'реплика':n>=2&&n<=4?'реплики':'реплик');
 function parseLog(txt){
- const table=txt.match(/table: 13801 rows, 1236 columns, 369 channels/g);
+ const table=txt.match(/table: 13801 rows, 1250 columns, 371 channels/g);
  if(!table||table.length!==1)throw Error('Выберите priliv_log.txt от одного запуска «Свет».');
  const startCode=txt.match(/test: start=([0-9.]+)/);
  const first=startCode?Number(startCode[1]):0;

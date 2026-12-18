@@ -190,6 +190,10 @@ def release(sv,t):
     sv['T|TetherGrip']=su.to_unreal(tl.lerpv(su.HOLD_L,su.REEL_OUT,w))+(0.,0.,0.,1.)
 
 def get(t):
+    import horizon
+    return horizon.observe(base_frame(t),t)
+
+def base_frame(t):
     if t<6:
         sv=tl.row_state(-4+14.9*t/6)
         sv['X|tether']=(100.,)
