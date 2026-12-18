@@ -13,6 +13,8 @@ ROOT=Path(__file__).resolve().parents[1]/'Shaders'
 HEADER='SceneMaterials.hdr'
 # logical shader, unique local map, 64-bit shader key, group chunk, original BLAKE3
 SHADERS={
+ 'Ocean':(1015, 96, '6817d7aac019c9f9', '25cd23372ee6f9e000000009', '9023dd326e429a62f67fc74f0f8a6105f5c1eb90'),
+ 'Lunar':(499, 29, '256d4df8bfbbba7d', '4e79eae09f563a3100000009', '55edf7c4148526106106814be7f70230f6de5192'),
  'Limb':(17,113,'9e1f018b33181804','b02387a693c4c05100000009','fc2e108eb898876f22f31e33abe8f66495ad8890'),
 }
 INPUTS={HEADER:('f65a6cec2d9d706c00000008','4886004b433addb28dd1acb06fb8582f50ea1758')}
