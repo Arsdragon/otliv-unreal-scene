@@ -4,11 +4,19 @@
 
 **11 минут 30 секунд** · 18 точек старта · 3 угла обзора · русский звук
 
-![Луна у края Земли, пролёт шаттла](Launcher/frames/s_0013.png)
+**[Скачать игру для Windows x64 · 687 МБ](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2-scene2-horizon/Priliv-Horizon-Win64.zip)** · [Обновление](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2-scene2-horizon/Priliv-Horizon-Update.zip) · [Для YouTube](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2-scene2-horizon/Priliv-Horizon-YouTube.zip) · [Все файлы](https://github.com/Arsdragon/otliv-unreal-scene/releases/tag/v1.2-scene2-horizon)
+
+| [08:40 · Луна и шаттл](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2-scene2-horizon/Priliv-Horizon-08m40.png) | [09:19 · Ночная сторона](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2-scene2-horizon/Priliv-Horizon-09m19.png) | [10:07 · Третья глыба](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2-scene2-horizon/Priliv-Horizon-10m07.png) |
+|---|---|---|
+| ![Край атмосферы и шаттл](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2-scene2-horizon/Priliv-Horizon-08m40.png) | ![Выброс на ночной стороне](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2-scene2-horizon/Priliv-Horizon-09m19.png) | ![Третий удар](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2-scene2-horizon/Priliv-Horizon-10m07.png) |
 
 В версии «Горизонт» первую вспышку видно на линии касания планет. На 08:40 перед зрителем проходит шаттл. На 09:16 вторая глыба достигает ночной стороны Земли, а на 10:03 третий удар виден над освещёнными облаками. Это сцена в реальном времени. Поверните камеру мышью или оставьте её неподвижной для автоматического обзора.
 
-[Предыдущая Windows-сборка «Свет»](https://github.com/Arsdragon/otliv-unreal-scene/releases/tag/v1.1-scene2-svet)
+**SHA-256 полного архива**
+
+`8d777afbc7476f7ef94861807f28edeca288057677c07f0398d9640aa54be03b`
+
+[Суммы всех архивов](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2-scene2-horizon/Priliv-Horizon-SHA256.txt) · [Код с рассчитанными таблицами](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2-scene2-horizon/Priliv-Horizon-Source.zip) · [Версия «Свет»](https://github.com/Arsdragon/otliv-unreal-scene/releases/tag/v1.1-scene2-svet)
 
 ## Как играть
 
