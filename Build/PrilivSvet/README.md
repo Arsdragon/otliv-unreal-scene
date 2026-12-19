@@ -4,19 +4,21 @@
 
 **11 минут 30 секунд** · 18 точек старта · 3 угла обзора · русский звук
 
-**[Скачать игру для Windows x64 · 687 МБ](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2-scene2-horizon/Priliv-Horizon-Win64.zip)** · [Обновление](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2-scene2-horizon/Priliv-Horizon-Update.zip) · [Для YouTube](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2-scene2-horizon/Priliv-Horizon-YouTube.zip) · [Все файлы](https://github.com/Arsdragon/otliv-unreal-scene/releases/tag/v1.2-scene2-horizon)
+**[Скачать игру для Windows x64 · 687 МБ](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2.1-scene2-horizon/Priliv-Horizon-Win64.zip)** · [Обновление](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2.1-scene2-horizon/Priliv-Horizon-Update.zip) · [Для YouTube](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2.1-scene2-horizon/Priliv-Horizon-YouTube.zip) · [Все файлы](https://github.com/Arsdragon/otliv-unreal-scene/releases/tag/v1.2.1-scene2-horizon)
 
-| [08:40 · Луна и шаттл](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2-scene2-horizon/Priliv-Horizon-08m40.png) | [09:19 · Ночная сторона](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2-scene2-horizon/Priliv-Horizon-09m19.png) | [10:07 · Третья глыба](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2-scene2-horizon/Priliv-Horizon-10m07.png) |
+**Горизонт 1.2.1** исправляет обрыв фала на 08:16. После того как астронавт отпускает поручень, трос втягивается и оставляет открытым вид на столкновение. Если у вас уже установлена версия 1.2, скачайте [исправление на 25,5 МБ](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2.1-scene2-horizon/Priliv-Horizon-1.2-to-1.2.1.zip). Закройте игру и распакуйте архив с заменой в папку с `Priliv.exe`. В полной сборке и обновлении для более ранних версий исправление уже есть.
+
+| [08:40 · Луна и шаттл](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2.1-scene2-horizon/Priliv-Horizon-08m40.png) | [09:19 · Ночная сторона](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2.1-scene2-horizon/Priliv-Horizon-09m19.png) | [10:07 · Третья глыба](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2.1-scene2-horizon/Priliv-Horizon-10m07.png) |
 |---|---|---|
-| ![Край атмосферы и шаттл](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2-scene2-horizon/Priliv-Horizon-08m40.png) | ![Выброс на ночной стороне](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2-scene2-horizon/Priliv-Horizon-09m19.png) | ![Третий удар](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2-scene2-horizon/Priliv-Horizon-10m07.png) |
+| ![Край атмосферы и шаттл](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2.1-scene2-horizon/Priliv-Horizon-08m40.png) | ![Выброс на ночной стороне](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2.1-scene2-horizon/Priliv-Horizon-09m19.png) | ![Третий удар](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2.1-scene2-horizon/Priliv-Horizon-10m07.png) |
 
 В версии «Горизонт» первую вспышку видно на линии касания планет. На 08:40 перед зрителем проходит шаттл. На 09:16 вторая глыба достигает ночной стороны Земли, а на 10:03 третий удар виден над освещёнными облаками. Это сцена в реальном времени. Поверните камеру мышью или оставьте её неподвижной для автоматического обзора.
 
 **SHA-256 полного архива**
 
-`8d777afbc7476f7ef94861807f28edeca288057677c07f0398d9640aa54be03b`
+`b03b2336411cc324fc3f905820f01bc0fa54ff5eba3c4d16633bf67bf4a655fc`
 
-[Суммы всех архивов](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2-scene2-horizon/Priliv-Horizon-SHA256.txt) · [Код с рассчитанными таблицами](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2-scene2-horizon/Priliv-Horizon-Source.zip) · [Версия «Свет»](https://github.com/Arsdragon/otliv-unreal-scene/releases/tag/v1.1-scene2-svet)
+[Суммы всех архивов](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2.1-scene2-horizon/Priliv-Horizon-SHA256.txt) · [Код с рассчитанными таблицами](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2.1-scene2-horizon/Priliv-Horizon-Source.zip) · [Версия «Свет»](https://github.com/Arsdragon/otliv-unreal-scene/releases/tag/v1.1-scene2-svet)
 
 ## Как играть
 
@@ -86,6 +88,8 @@ python tools\materials.py Impact Impact.cso
 ```
 
 ## Тесты
+
+Тест фала проверяет два варианта запуска. При полном проходе движок запоминает длину троса в момент обрыва. При старте со следующей главы остаётся штатная длина 85 см. В обоих случаях после 08:19,5 все восемь звеньев с учётом провисания и колебаний должны остаться за плоскостью камеры. Для визуальной проверки запустите «Обрыв фала» в 08:10 и дождитесь пролёта шаттла на 08:40.
 
 Для проверки отредактированной постановки без запуска игры экспортируйте таблицы с шагом 50 мс и запустите тесты.
 
