@@ -1,6 +1,6 @@
 """One angular frame for Earth, atmosphere and the free observer."""
 from math import sin,asin,degrees,exp
-from s2_timeline import mul,quat,smooth,lerpv,lerp,add,sub
+from s2_timeline import dirv,mul,quat,smooth,lerpv,lerp,add,sub
 import roche_orbit as orbit
 import descent as d
 from descent import qmul
@@ -96,6 +96,29 @@ def relaxed(sv,t):
             p=sv[k]
             sv[k]=add(base,d.qrot(turn,sub(p[:3],base)))+qmul(turn,p[3:])
 
+def sunrise(sv,t,pos):
+    # Compressed orbital sweep. A common rotation carries stars, Sun,
+    # specular reflection and the near-field shadows. The lunar pass
+    # starts after the reference frame has settled on the eclipse line.
+    dusk=smooth(8.,92.,t)
+    dawn=smooth(100.,145.,t)
+    az=lerp(-107.+24.*dusk,-128.,dawn)
+    el=lerp(28.-12.*dusk,24.,dawn)
+    L=dirv(az,el)
+    disc=quat(el,az,0.)
+    celestial=qmul(disc,d.inv(quat(24.,-128.,0.)))
+    sv['T|DustHost_58']=mul(L,6000000.)+IDENTITY
+    sv['T|DustHost_59']=mul(L,6100000.)+IDENTITY
+    sv['T|DustHost_60']=(0.,0.,0.)+celestial
+    sv['T|SunLight']=(0.,0.,0.)+quat(-el,180.+az,0.)
+    sv['V|SunDir']=L+(0.,)
+    # Rotate the ground, not the terminator. Both return to the impact
+    # coordinate system well before the first meteors enter the atmosphere.
+    longitude=77.*(1.-smooth(-12.,232.,t))
+    earth=qmul(EARTH_Q,quat(0.,longitude,0.))
+    sv['T|DustHost_56']=pos+earth
+    sv['T|DustHost_57']=pos+IDENTITY
+
 def observe(sv,t):
     d.evolve(sv,t)
     encounter(sv,t)
@@ -103,8 +126,7 @@ def observe(sv,t):
     relaxed(sv,t)
     e=sv['V|EarthRel'][:3]
     pos=mul(e,100.)
-    sv['T|DustHost_56']=pos+EARTH_Q
-    sv['T|DustHost_57']=pos+IDENTITY
+    sunrise(sv,t,pos)
     if t>=471.:
         # After it breaks loose, the spinning panel misses the sight line.
         p=sv['T|WingR']

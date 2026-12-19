@@ -148,8 +148,12 @@ float2 duv = float2(dot(Lt, E) / cl / 6.2832, -dot(Lt, Nn) / 3.1416) * (0.0035 /
 // the tides (3:40-4:30): two cloud spirals turn at the edges of the bulge under the Moon
 float2 cuv = UV;
 float3 Md = normalize(Ml.xyz);
-float tideN = Tide * pow(abs(dot(N, Md)), 3.0);                    // the bulge under the Moon and on the far side
-if (Tide > 0.001)
+// Rotate only the cloud displacement with the tide. The day map and
+// cloud atlas have the same longitude throughout the opening orbit.
+float early=1.-smoothstep(126.,160.,T);
+float storm=Tide*(1.-.887*early);
+float tideN = storm * pow(abs(dot(N, Md)), 3.0);                    // the bulge under the Moon and on the far side
+if (storm > 0.001)
 {
     float3 Ns = N;
     float3 side = normalize(cross(Md, float3(0.0, 0.0, 1.0)) + 1e-5);
@@ -157,10 +161,12 @@ if (Tide > 0.001)
     {
         float sg = k == 1 ? -1.0 : 1.0;
         float3 Cc = normalize(Md + (k == 2 ? float3(0.0, 0.0, -0.55) : sg * 0.45 * side + float3(0.0, 0.0, 0.25 * sg)));
-        float rot = sg * Tide * 4.5 * exp(-acos(clamp(dot(Ns, Cc), -1.0, 1.0)) / 0.20);
+        float rot = sg * storm * 4.23 * exp(-acos(clamp(dot(Ns, Cc), -1.0, 1.0)) / 0.20);
         Ns = Ns * cos(rot) + cross(Cc, Ns) * sin(rot) + Cc * dot(Cc, Ns) * (1.0 - cos(rot));
     }
-    cuv = float2(atan2(-Ns.y, Ns.x) / 6.2832 + 0.5, 0.5 - asin(clamp(Ns.z, -1.0, 1.0)) / 3.1416);
+    // Add a delta to the original UV, including at the date line.
+    float longitude=atan2(N.y*Ns.x-N.x*Ns.y,dot(N.xy,Ns.xy));
+    cuv+=float2(longitude/6.2831853,(asin(clamp(N.z,-1.,1.))-asin(clamp(Ns.z,-1.,1.)))/3.14159265);
 }
 float2 gx = ddx(UV), gy = ddy(UV);                                      // the mips of the plain map also for the turned one
 // Displace the high cirrus at grazing angles. Sample upwind and
@@ -244,6 +250,19 @@ col = lerp(col, col * float3(0.86, 0.76, 0.66) + float3(0.006, 0.004, 0.003), Gl
 
 // ---- night side: city lights
 float night = 1.0 - smoothstep(-0.10, 0.06, mu) + (1.0 - ms) * 0.8;
+// Moonlit cloud deck behind the terminator. City light is scattered by
+// the underside of clouds and attenuated before it leaves the atmosphere.
+float umbra=1.-smoothstep(-.26,.035,mu);
+float coastal=Masks.SampleLevel(MasksSampler,UV,4.4).r;
+float population=pow(saturate(mk.r),1.72);
+float backlight=(1.-.75*torn)*(1.-GlobalDust*.79);
+float veil=umbra*(.28+.72*early)*backlight;
+col+=veil*(float3(.0035,.0075,.0185)*(.57+.71*(1.-water))+
+           float3(.031,.052,.084)*c*(.41+.62*facet));
+col+=veil*float3(.032,.079,.174)*pow(1.-nv,3.7)*(.39+.61*c);
+col+=float3(.088,.049,.025)*coastal*CityLights*(.18+1.52*c)*veil;
+float twilight=exp(-square((mu-.016)/.081))*(1.-torn);
+col+=float3(.082,.031,.013)*(.078+.92*c)*twilight;
 // aurora round the magnetic poles while the tide pulls: calm, pale green, curtains slowly moving; seen on the dark side
 if (Tide > 0.001)
 {
@@ -260,7 +279,7 @@ if (Tide > 0.001)
         col += float3(0.16, 0.62, 0.34) * 0.30 * Tide * pow(1.0 - nv, 2.5) * saturate(night) * smoothstep(0.30, 0.65, abs(N.z)) * (0.4 + 0.8 * cur);
     }
 }
-col += float3(1.0, 0.70, 0.40) * pow(mk.r, 2.0) * CityLights * saturate(night) * (1.0 - 0.85 * c) * (1.0 - torn) * (1.0 - GlobalDust * 0.6);
+col += float3(1.0, 0.70, 0.40) * population * CityLights * saturate(night) * (1.0 - 0.85 * c) * (1.0 - torn) * (1.0 - GlobalDust * 0.6);
 
 // ---- after the main impact: the front, the glowing crust, the molten centre
 // The stress field is a distance atlas authored on the sphere. Small
