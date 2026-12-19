@@ -97,15 +97,16 @@ def ember(sv,i,world,r):
     sv['H|'+n]=(float(r>.03),)
 
 def ejecta(sv,t):
+    import descent
     if t<513.9:return
     # The white core cools, incandescent debris rises and then falls back along
     # ballistic arcs. Later impacts are shown at their own locations.
-    for m,(start,d,radius,life) in enumerate([(514,orbit.contact_data()[0][1],118,12),(556,orbit.contact_data()[2][1],313,16),
-                                             (603,orbit.contact_data()[1][1],339,19)]):
+    for m,(start,d,radius,life) in enumerate([(514,descent.contacts()[0][1],118,12),(556,descent.contacts()[2][1],136,14),
+                                             (603,descent.contacts()[1][1],155,12)]):
         dt=t-start
         if not -.1<=dt<=life+.2:continue
         a=norm(tl.cross(d,(0,0,1)));b=tl.cross(d,a)
-        p=add(tl.E,mul(d,tl.R_EARTH+8))
+        p=add(descent.observer(t),mul(d,tl.R_EARTH+8))
         r=radius*(1-exp(-max(0,dt)*4.2))*(.8*exp(-max(0,dt)*.7)+.46*exp(-max(0,dt)*.14))
         ember(sv,0,p,r*(1-smooth(life-3,life,dt)))
         for j in range(1,6):
@@ -114,7 +115,7 @@ def ejecta(sv,t):
             u=tl.clamp((dt-.08*j)/(life*(.62+.062*j)))
             ground=norm(add(d,mul(direction,u*(.14+.06*sin(8.2*j+m)))))
             z=4*u*(1-u)*(180+93*j+48*m)
-            at=add(tl.E,mul(ground,tl.R_EARTH+z))
+            at=add(descent.observer(t),mul(ground,tl.R_EARTH+z))
             ember(sv,j,at,(14+2.2*j)*gate(u,0,.09,.35,.92)*(.85+.13*sin(3*j+dt)))
 
 def closing(sv,t):

@@ -11,7 +11,7 @@ from ispc_texcomp import compress_blocks_bc1, RGBASurface
 from scipy.ndimage import map_coordinates,gaussian_filter1d
 from scipy.spatial import cKDTree
 from regolith import unit
-import roche_orbit as orbit
+import descent
 from s2_timeline import earth_local
 
 def stress():
@@ -50,7 +50,7 @@ def stress():
             direction=forward*advance+normal*rng.choice([-1.,1.])*rng.uniform(.43,1.35)*advance
             fork(x,unit(x+direction),w[i]*.63,pale[i]*.65+.015,int(children>2),.184)
     for idx,t,degree,reach in [(0,16,7,1.108),(2,10,4,.54),(1,11,4,.59)]:
-        center=np.asarray(earth_local(orbit.contact_data()[idx][1]))
+        center=np.asarray(earth_local(descent.contacts()[idx][1]))
         a=unit(np.cross(center,[0,0,1]));b=unit(np.cross(center,a))
         def ray(phi,alpha):
             tangent=np.cos(phi)*a+np.sin(phi)*b

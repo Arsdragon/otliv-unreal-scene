@@ -83,8 +83,9 @@ Out main(In f) {
  // Heating is limited to the leading hemisphere. Cracks in cold areas
  // remain dark even as the base of the disc is being vaporised.
  float t=k[8].w;
- float hot=smoothstep(-.50,1.2,t)*(1.-smoothstep(22.,99.,t));
- float pressure=exp(-max(0.,altitude+60.*(sand.g-.5))/(280.+180.*saturate(t/14.)));
+ float age=t-(t<40.5 ? 0. : t<86. ? 42. : 89.);
+ float hot=smoothstep(-.92,1.2,age)*(1.-smoothstep(19.,40.,age));
+ float pressure=exp(-max(0.,altitude+60.*(sand.g-.5))/(280.+180.*saturate(age/14.)));
  float angle=saturate(.28+.89*dot(N,towardSurface));
  float fire=hot*angle*pressure;
  float width=max(0.,k[0].z)*saturate(k[0].z*2.8+1.-1.2*mask.b);
@@ -95,7 +96,7 @@ Out main(In f) {
  float depth=1.-smoothstep(0.,.49*w,mask.r);
  float az=saturate((1.-mask.b)*1.12+.44*(sand.b-.6));
  float molten=pow(saturate(depth),2.1)*saturate((w-.09)*3.6)*az;
- float red=molten*(.42+.71*sand.r+.39*grain)*k[0].w*(.039*(1.-hot)+.0016+fire*1.25);
+ float red=molten*(.42+.71*sand.r+.39*grain)*max(k[0].w,8.*hot)*(.039*(1.-hot)+.0016+fire*1.25);
  col*=1.-.84*fissure;
  col+=float3(1.,.155,.023)*red+float3(.88,.565,.15)*smoothstep(1.75,4.7,red)*red*.39;
  float3 radiance=albedo*(float3(4.1,.77,.14)+float3(8.,3.3,.5)*fire*fire);

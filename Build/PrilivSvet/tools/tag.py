@@ -42,9 +42,10 @@ def tag_dust(umap):
             j=d[parent]
             assert size==136 and unpack_from('<iii',part,16)==(-183,1,-37)
             assert unpack_from('<i',part,39)[0]==623
-            if 46<=j<51:
-                # SM_Plume / M_Plume
-                pack_into('<iii',part,16,-193,1,-49)
+            if j==46:
+                # The impact shader integrates a single volume per ray.
+                # A spherical proxy bounds the volume above the front.
+                pack_into('<iii',part,16,-192,1,-49)
             elif j>=51:
                 # One smooth core plus four clusters of tiny specular glints.
                 pack_into('<iii',part,16,-192 if j==51 else -183,1,-53)

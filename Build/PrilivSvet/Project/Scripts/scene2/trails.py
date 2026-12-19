@@ -15,10 +15,10 @@ class Trails:
         self.lead=lead
         # Alternate between the narrower and wider impact profiles. Several
         # closely spaced physical contacts now arrive as part of one shower.
-        order=[3,0,6,5,2,7,4,1] if lead==4. else list(range(8))
+        order=[3,0,2,5,4,1] if lead==4. else list(range(8))
         self.slots=[]
-        for j in range(8):
-            band=events[order.index(j)::8]
+        for j in range(len(order)):
+            band=events[order.index(j)::len(order)]
             times=[e[0] for e in band]
             normals=[tl.earth_local(tl._hit_dir(a,b)) for t,a,b in band]
             assert all(b-a>lead+(.74 if lead==3 else 1.) for a,b in zip(times,times[1:]))
@@ -57,7 +57,7 @@ def schedule():
     # Retain every real forward-facing contact, plus the separated strikes
     # of the early bombardment. A few impacts occur within a second of
     # another. The fine stream already covers those secondary splashes.
-    remove=(345,353,366,377,388,400,423,441,446,457,469,478,488,495,504)
+    remove=(345,353,366,377,388,400)
     impacts=[e for e in tl.IMPACTS if e[0] not in remove]
     small=secondary.groups(impacts)
     regular=[e for e in impacts if not secondary.key(playback(e[0]))]

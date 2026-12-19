@@ -7,6 +7,7 @@ from zen import names,exports
 from scipy.spatial.transform import Rotation
 from scipy.spatial import cKDTree
 import roche_orbit as o
+import descent
 from s2_timeline import norm, qrot,sub,dot,cross,add,mul,length
 
 def field():
@@ -135,15 +136,17 @@ def field():
             j=(0,2,1)[i%3]
             t=o.TIMES[j]
             d=.14+rng.gamma(1.32,1.73)
-            normal=np.array(o.contact_data()[j][1])
+            normal=np.array(descent.contacts()[j][1])
             xaxis=norm(cross(normal,(0,0,1)))
             yaxis=cross(normal,xaxis)
             phi=(i%19)*2.4+rng.normal(0,.057)
             side=np.cos(phi)*np.array(xaxis)+np.sin(phi)*np.array(yaxis)
             # Source point just above the rolling ground.
             origin=norm(normal+side*rng.uniform(0,.04))
-            pos=np.array(o.E)+np.array(origin)*(o.RE+3)-o.swarm_centre(t+d)
-            v0=np.array(o.swarm_centre(t+d+.5))-o.swarm_centre(t+d-.5)
+            def relative(when):
+                return np.array(descent.swarm(when))-descent.observer(when)
+            pos=np.array(origin)*(o.RE+3)-relative(t+d)
+            v0=relative(t+d+.5)-relative(t+d-.5)
             e=rng.uniform(14.,84.)/(1+d*.125)
             speed=normal*e*(1.+.5*np.sin(phi*3))+side*e*rng.uniform(.45,1.82)-v0
             diam=min(37.,4.8/(rng.random()**.88+.085))
@@ -158,10 +161,10 @@ def field():
     last=np.full(total,100.)
     for second in np.arange(-55.,307.,.5):
         active=(delays<=second)&(life>1.e5)
-        x=cen+v*(second-delays)[:,None]+o.swarm_centre(second+383.)
+        x=cen+v*(second-delays)[:,None]+descent.swarm(second+383.)
         ds=np.sqrt(np.sum(x*x,axis=1))
         near=np.where(active,np.minimum(near,ds),near)
-        x-=np.array(o.E)
+        x-=np.array(descent.observer(second+383.))
         # Keep the trailing edge visible as each stone passes through the surface.
         h=np.sqrt((x*x).sum(1))-o.RE+.43*extent[:,0]
         strike=active&(h<0.)

@@ -10,6 +10,7 @@ here=Path(__file__).resolve().parent
 sys.path.insert(0,str(here/'Project/Scripts/scene2'))
 import priliv_cut as cut
 import roche_orbit as o
+import descent
 from s2_timeline import length,sub,dot
 
 def read(root):
@@ -49,7 +50,7 @@ def controls(ch):
     assert all(value('X|fade',t)==1. for t in (0,2,4,5.95,670,690))
     for label,t,x in [('H|Moon',221,0),('X|hold',497.6,0),('X|tether',496,0),
         ('H|Body0',514,1),('H|Body2',556,1),('H|Body1',603,1),
-        ('H|Body0',538,0),('H|Body2',575,0),('H|Body1',623,0),
+        ('H|Body0',553,0),('H|Body2',578,0),('H|Body1',626,0),
         ('H|Hero',668,1),('X|title',680,0),('H|SuitP1',681,0)]:
         assert value(label,t)==x,(label,t,value(label,t))
     assert np.all(ch['X|title']==0.), 'Every row must leave the native title hidden'
@@ -124,6 +125,12 @@ def controls(ch):
         x=ch[key][120:669*20,0]
         print(key,round(float(x.min()),2),round(float(x.max()),2))
     for t in (514,556,603):
+        assert value('K|DustHost_46',t+.6)>2000 and value('H|DustHost_46',t+.6)==1
+        i=descent.TIMES.index(t)
+        impact=np.asarray(descent.contacts()[i][1])*o.RE
+        frame=round(20*t)
+        origin=ch['T|DustHost_46'][frame,:3]*.01-ch['V|EarthRel'][frame,:3]
+        assert np.linalg.norm(origin-impact)<.003
         assert value('K|Spark0',t+.6)>50 and value('H|Spark0',t+.6)==1
         assert value('X|white',t+1.5)<.01
     # Confirm the direct access path gives the same data as normal play.
@@ -149,22 +156,22 @@ def geometry(ch):
         scale=ch['K|'+name][round(t*20),0]*50. if i<3 else o.RM
         v=verts[i]
         points=Rotation.from_quat(x[3:]).apply(v*scale)+x[:3]*.01
-        return np.linalg.norm(points-o.E,axis=1)-o.RE
+        return np.linalg.norm(points-ch['V|EarthRel'][round(t*20),:3],axis=1)-o.RE
     verts=[model[n+'_V'].astype(float)*[1,-1,1] for n in model['names']]
     for i,t in enumerate(o.TIMES):
         assert abs(height(i,t).min())<.025
         assert height(i,t-.05).min()>.15 and height(i,t+.05).min()<-.15
-        assert height(i,t+o.DUR[i]-.05).max()<0
+        assert height(i,t+descent.DUR[i]-.05).max()<0
         print('Contact',i,'at',t,'s, clearance (km)',np.round([height(i,t+k).min() for k in (-.05,0,.05)],4))
         assert ch['K|Body%d'%i][round(t*20)+10,0]>.99*o.RM/50.
-    for i,(start,normal,end) in o.chip_landings().items():
+    for i,(start,normal,end) in descent.minor_hits().items():
         name='H|Chunk%02d'%(i-2)
         assert height(i,math.floor(start*20)/20).min()>-.02
         assert height(i,math.ceil(start*20)/20).min()<.02
         if end<=690:
             assert height(i,end-.05).max()<0
             assert not ch[name][round(end*20):].any()
-    print('Surface tests passed for all three bodies and',len(o.chip_landings()),'smaller contacts')
+    print('Surface tests passed for all three bodies and',len(descent.minor_hits()),'smaller contacts')
 
 def sound(root):
     rows=[s.split() for s in (root/'priliv_audio.txt').read_text(encoding='utf-8').splitlines()]

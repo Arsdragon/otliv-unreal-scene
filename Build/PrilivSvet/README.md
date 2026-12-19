@@ -31,7 +31,7 @@ python -m pip install -r requirements.txt
 python BuildSvet.py /path/to/Windows/Scenes/Content/Paks ./SvetPaks --retoc /path/to/retoc --repak /path/to/repak
 ```
 
-Сборщик сверяет файлы релиза по SHA-256, заменяет 76 записей, проверяет размещение и хеши BLAKE3 и собирает таблицы эпизода. В выходном каталоге будут `Scenes-Windows.pak`, `Scenes-Windows.utoc` и `Scenes-Windows_s1.ucas`. Скопируйте все три в `Scenes/Content/Paks` рабочей копии игры. Оставьте `Scenes-Windows.ucas` и оба файла `global` на месте.
+Сборщик сверяет файлы релиза по SHA-256, заменяет 77 записей, проверяет размещение и хеши BLAKE3 и собирает таблицы эпизода. В выходном каталоге будут `Scenes-Windows.pak`, `Scenes-Windows.utoc` и `Scenes-Windows_s1.ucas`. Скопируйте все три в `Scenes/Content/Paks` рабочей копии игры. Оставьте `Scenes-Windows.ucas` и оба файла `global` на месте.
 
 Загрузчики для Windows собираются из `Launcher`. В MSYS2 MinGW64 запустите `build.cmd` через cmd.exe. В Linux x86-64 с GCC и binutils MinGW-w64 выполните `bash Launcher/make.sh`. Скопируйте `Priliv.exe`, `Chapters.exe` и `ПРИЛИВ.txt` в каталог рядом с `Scenes.exe`.
 

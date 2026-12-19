@@ -28,139 +28,75 @@ def aim(t,p,y,r):
     return p,y,r
 
 def dust(sv,t):
-    # Render the instanced field during the hidden shader warm-up and in flight.
+    import descent
+    # Render the instanced field during the hidden warm-up and in flight.
     sv['K|Moon']=(o.RM*.977,)
     sv['H|SwarmHost']=(float(2.1<=t<4.2 or 327.<=t<669.25),)
     for j in range(3):
-        sv['K|Body%d'%j]=(o.RM/50.*o.remaining(j,t),)
+        sv['K|Body%d'%j]=(o.RM/50.,)
     sv['K|DustHost']=(1.,);sv['H|DustHost']=(1.,)
     sv['T|DustHost']=(0.,0.,0.,0.,0.,0.,1.)
-    centre=o.swarm_centre(t) if 310<t<514 else (0.,0.,0.)
-    hits=o.contact_data()
     zero=(0.,0.,0.)
-    identity=quat(0,0,0)
-    def add_fan(i,loc,rad,frame):
+    ident=descent.I
+    centre=descent.swarm(t) if 310<t<514 else zero
+    def place(i,loc,r,frame=ident):
         name='DustHost_'+str(i)
-        sv['H|'+name]=(float(rad>.08),)
-        sv['T|'+name]=mul(loc,100)+frame
-        sv['K|'+name]=(max(rad,.001),)
-    # During each of the three impacts the older, now dispersed fans
-    # can be used again as outward-moving ejecta curtains.
-    impact=None
-    for j in (0,2,1):
-        dt=t-o.TIMES[j]
-        if -.5<=dt<36:
-            d=hits[j][1]
-            ax=norm(cross(d,(0,0,1)));ay=cross(d,ax)
-            impact=(dt,d,ax,ay,j)
-    for i,(born,pos,vel,size,life,frame) in enumerate(MOTES):
-        loc=zero;q=identity;rad=0.;age=t-born
-        if -.20<age<life+.20:
+        sv['H|'+name]=(float(r>.08),)
+        sv['T|'+name]=mul(loc,100.)+frame
+        sv['K|'+name]=(max(.001,r),)
+    for i in range(56):place(i,zero,0.)
+    if 310.<t<513.4:
+        # Powder is released first. Clouds retain the launch tangent and
+        # lose optical depth as the particles separate above the surface.
+        for i,(born,pos,vel,size,life,frame) in enumerate(MOTES):
+            age=t-born
+            if not -.20<age<life+.20:continue
             a=max(age,0.);u=a/life
             loc=add(centre,add(pos,mul(vel,a)))
             rad=size*(1-exp(-a/(5.1+.66*(i%4))))*(1-.22*u)*(1-smooth(.43,1,u))
-            rad*=1.-smooth(508.18,513.33,t)
+            rad*=1.-smooth(483.18,508.33,t)
             q=o.qmul(tuple(frame),quat(.9*a,-.39*a,.34*a))
-        if impact:
-            dt,d,ax,ay,j=impact
-            a=max(0.,dt-.081*(i%10))
-            life=24+6.2*sin(i*.7)+.3*(i%11)
-            u=min(1.,a/life)
-            phi=i*2.39996+j*.65
-            tang=add(mul(ax,cos(phi)),mul(ay,sin(phi)))
-            direction=norm(add(d,mul(tang,(.18+.14*cos(i))*(1-exp(-a/8)))))
-            h=(340+245*sin(i*.38)+72*(i%5))*u*4*(1-u)
-            loc=add(o.E,mul(direction,o.RE+h))
-            rad=(212+124*(i%3==0)+130*(1+sin(i*36)))*(1-exp(-a/2.3))*(1-smooth(.49,1,u))
-            q=o.z_to(norm(add(mul(direction,.77-u),mul(tang,1.06))))
-            if i<o.RAYS:
-                # A moving turbulent curtain hugs the actual intersection line
-                # between the plate and the globe. It lingers briefly after entry.
-                end=(len(o.profile(j))-1)*.25
-                a=max(0.,dt-.09*(i%3))
-                contact,tang,pitch=o.front(j,a,i)
-                onset=1.-exp(-1.61*a)
-                wake=max(0.,a-end)
-                # Material displaced along the surface stays lower than the
-                # outer plume. Longer exposed arcs eject a broader curtain.
-                size=463.+101.*sin(i*15.17)+112.*sin(i*1.529)+1.74*min(334.,pitch)
-                lift=(54.+31*sin(i*19+.5*a)+.17*pitch)*onset+34.*wake
-                spill=(59+54*(i%3)+.48*pitch)*onset+58.*wake
-                loc=add(o.E,add(mul(contact,o.RE+lift),mul(tang,spill)))
-                rad=size*onset*(1.-smooth(end-.6,end+7.15,a))
-                q=o.z_to(norm(add(mul(contact,.68),mul(tang,1.0))))
-                q=o.qmul(q,quat(0,i*117.+6.*a+3.*sin(a*.9+i),0))
-            else:
-                # Fast, shallow rays of steam outside the compressed rim.
-                # A tenth of a second of delay spreads the individual bursts.
-                r=i-o.RAYS
-                a=max(0.,dt-.083*r)
-                life=(len(o.profile(j))-1)*.25
-                u=(r*5+j*2)%o.RAYS
-                contact,tang,pitch=o.front(j,a*.94,u)
-                speed=1-exp(-a/(2.45+.53*cos(i)))
-                length_=speed*(700.+150*sin(i*7.53)+1.36*pitch)
-                lift=speed*(96+113*(.5+.5*cos(i*2.3)))+max(0.,a-life)*44.
-                origin=norm(add(contact,mul(tang,length_/o.RE)))
-                loc=add(o.E,mul(origin,o.RE+lift))
-                rad=(944.+229*sin(i*2.25)+pitch*.84)*speed*(1-smooth(life+.16,life+9.,a))
-                q=o.qmul(o.z_to(norm(add(tang,mul(contact,.41)))),quat(0,16*a+117*i,0))
-        add_fan(i,loc,rad,q)
-    # Multiple independently developing jets at the impact site. The external
-    # shell of each fountain fades at the top with the original plume material.
-    for i in range(5):
-        loc=zero;q=identity;rad=0.
-        if impact:
-            dt,d,ax,ay,k=impact
-            age=max(0.,dt-.39*i)
-            phi=i*2.39996+.8*k
-            tang=add(mul(ax,cos(phi)),mul(ay,sin(phi)))
-            origin=norm(add(d,mul(tang,.014*i*(1-exp(-age/3.)))))
-            loc=add(o.E,mul(origin,o.RE-15.))
-            lean=.14+.29*i+.59*(1-exp(-age/7.))
-            q=o.z_to(norm(add(d,mul(tang,lean))))
-            rad=(3530-248*i+370*sin(phi))*(1-exp(-age/(6.5+.1*i)))*(1-smooth(15.+.62*i,31.+i*.72,age))
-            if i>=2:
-                # Anchor the shorter lateral jets to the moving edge rather
-                # than letting them rise through the centre of solid rock.
-                n=((5,13,29),(3,9,15),(17,8,3))[k][i-2]
-                age=max(0.,dt-.146*(i-2))
-                life=(len(o.profile(k))-1)*.25
-                base,tangent,span=o.front(k,age,n)
-                drift=1-exp(-age*1.17)
-                foot=norm(add(base,mul(tangent,(127.+span*.83)*drift/o.RE)))
-                loc=add(o.E,mul(foot,o.RE-63.))
-                lean=1.82+.37*sin(.35*age+17.63*i)+.59*exp(-age*.26)
-                q=o.z_to(norm(add(foot,mul(tangent,lean))))
-                rad=(2110.+223*sin(12.7*i+k)+1.33*span)*(1-exp(-age*.48))*(1-smooth(life-.94,life+7.38,age))
-        add_fan(46+i,loc,rad,q)
-    # A few brief luminous grains at the advancing fracture tip, then
-    # at the base of the ejecta cone. Each is occluded by actual geometry.
-    for i,j in enumerate((3,4,5,7,8)):
-        born,pos,vel,size,life,frame=MOTES[j]
-        a=t-born
-        loc=zero;rad=0.
-        if -.15<a<10.:
-            loc=add(centre,add(pos,mul(vel,max(a,0.)*.64)))
-            rad=(696,822,676,431,618)[i]*gate(a,0,.27,.31,7)*(.81*exp(-a*.88)+.33*exp(-a*.18))
-        if impact:
-            dt,d,ax,ay,k=impact
-            age=max(0.,dt-.14*i)
-            phi=i*2.39996+k
-            tang=add(mul(ax,cos(phi)),mul(ay,sin(phi)))
-            direction=norm(add(d,mul(tang,(i>0)*(.19+.067*cos(i))*(1-exp(-age/4.6)))))
-            h=(40+92*i)*max(0.,4*(age/12)*(1-age/12))
-            loc=add(o.E,mul(direction,o.RE+h))
-            rad=(1745 if not i else 1380)*(1-exp(-age*3.4))*(.86*exp(-age*.31)+.41*exp(-age*.05))*(1-smooth(8,14,age))
-            if i:
-                life=(len(o.profile(k))-1)/4.
-                # A few shifting hot cores at the back of the vapour curtain.
-                contact,tangent,width=o.front(k,age,i*9-6)
-                h=(73+34*sin(7.23*i+age))*(1-exp(-age*.83))
-                loc=add(o.E,add(mul(contact,o.RE+h),mul(tangent,(85.+width*.6)*(1.-exp(-age*1.23)))))
-                rad=(580+140*sin(i*4.7+age*1.4)+.83*width)*gate(age,0,1.05,life-2.2,life+.84)
-                rad*=.76+.19*sin(1.41*age+4.93*i)+.12*cos(2.21*age+8.31*i)
-        add_fan(51+i,loc,rad,identity)
+            place(i,loc,rad,q)
+        for i,j in enumerate((3,4,5,7,8)):
+            born,pos,vel,size,life,frame=MOTES[j]
+            a=t-born
+            if -.15<a<10.:
+                loc=add(centre,add(pos,mul(vel,max(a,0.)*.64)))
+                rad=(696,822,676,431,618)[i]*gate(a,0,.27,.31,7)*(.81*exp(-a*.88)+.33*exp(-a*.18))
+                place(51+i,loc,rad)
+    for j in (0,2,1):
+        elapsed=t-o.TIMES[j]
+        if not -1.32<=elapsed<=39.42:continue
+        n=descent.contacts()[j][1]
+        e=descent.observer(t)
+        # The shader follows the same support point on the planet as the
+        # mesh. Hold its proxy still beyond both ends of the visible gate.
+        centre=add(e,mul(n,o.RE))
+        size=(1.,.89,.76)[j]
+        place(46,centre,3370.*size)
+        sv['H|DustHost_46']=(float(-1.05<=elapsed<=39.1),)
+        if elapsed<.01:break
+        # The cold, thin ejecta at the outer margin rise above the hot gas.
+        # Most of the dense steam is integrated inside the volume instead.
+        u=norm(cross(n,(0.,0.,1.)));v=cross(n,u)
+        count=50 if j==0 else 46
+        for m in range(0 if j==0 else 27,count):
+            i=m if m<46 else m+1
+            dt=elapsed-.39-.055*(m%23)-.74*(m%3)
+            life=(16.7+4.7*sin(m*2.94)+.1*(m%13))*(1.5 if j==0 else .82)
+            if dt<=-.18 or dt>=life+.18:continue
+            s=tl.clamp(dt/life)
+            angle=m*2.399963+.486*j
+            tangent=add(mul(u,cos(angle)),mul(v,sin(angle)))
+            launch=1.-(1.-s)**3
+            arc=(.23+.11*cos(angle*5)+.064*sin(m*8.13))*launch*size
+            normal=norm(add(n,mul(tangent,arc)))
+            height=4.*s*(1.-s)*(265.+161.*cos(m*31.1)+216.*(m%4==1))*size
+            loc=add(e,mul(normal,o.RE+height))
+            rad=(223+134*(1+sin(3.19*m)))*launch*(1-smooth(.4,.99,s))*size
+            q=o.z_to(norm(add(mul(normal,.66-s),tangent)))
+            place(i,loc,rad,o.qmul(q,quat(0.,m*117.+dt*4.88,0.)))
+        break
 
 def grade(sv,t,s):
     def set1(k,v):sv[k]=(v,)

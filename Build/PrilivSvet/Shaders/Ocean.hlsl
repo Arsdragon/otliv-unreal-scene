@@ -72,7 +72,7 @@ float n3 = Texture2DSample(Noise, NoiseSampler, UV * float2(64.0, 32.0)).r;
 // ---- small impacts
 float3 addE = 0; float clear = 0; float dome = 0; float trail = 0;
 [loop]
-for (int i = 0; i < 8; i++)
+for (int i = 0; i < 6; i++)
 {
     float age = shot[10+i].w;
     if (age < -4.0) continue;
@@ -282,6 +282,31 @@ col+=source*light*(.45+.62*c+.24*facet)*(.68+.4*ray1);
 col+=source*float3(.022,.044,.079)*airMass*pow(saturate(spill),.52);
 
 col += ion * float3(1.0, 0.96, 0.90) * ImpactA.y * 28.0 * exp(-pow(iang / (0.05 + 0.25 * ImpactA.y), 2.0)); // the flash
+// Later incoming slabs make separate basins and pressure fronts. The
+// lunar plate cannot jump the main front to a new centre.
+[unroll] for (int j=0;j<2;++j) {
+    float age=ImpactDir.w-(j==0?42.:89.);
+    if(age<-.7)continue;
+    float3 axis=normalize(shot[16+j].xyz);
+    float d=acos(clamp(dot(axis,N),-1.,1.));
+    float t=max(0.,age);
+    float flash=smoothstep(-.67,.42,age);
+    float spread=(j==0?.92:1.)*(1.-exp(-.215*t));
+    float rr=.030+.127*spread;
+    float skin=d+.044*(n3-.5)+.022*(n1-.5);
+    float reach=max(0.,skin-rr);
+    float emission=exp(-reach*15.)*flash*(.69+.62*n2);
+    float arc=.002+.020*t/(1.+.014*t);
+    float wave=exp(-square((skin-arc)/(.007+.00044*t)))*exp(-t*.043);
+    float basin=flash*(1.-smoothstep(arc*.53,arc,skin))*(1.-smoothstep(.12,.55,skin));
+    float fissure=1.-smoothstep(.005,.106,ck.r);
+    float flame=exp(-t*.051);
+    col*=1.-basin*(.44+.27*n3);
+    col+=emission*float3(1.,.31,.065)*(.12+flame*1.36+.17*n1);
+    col+=emission*emission*float3(3.,1.44,.39)*exp(-t*.26);
+    col+=flash*float3(1.4,.49,.098)*wave*shock;
+    col+=basin*float3(1.11,.116,.015)*fissure*(.44+.74*flame)*(.5+n2);
+}
 col += addE;
 return col;
 }

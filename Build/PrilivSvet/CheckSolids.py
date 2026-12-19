@@ -30,7 +30,7 @@ def run(folder):
     tested=0
     nearest=np.inf
     lastscale=np.ones(36)
-    for idx in range(384*20,669*20+1):
+    for idx in range(522*20,669*20+1):
         t=idx/20
         active=np.array([data['H|'+n][idx,0]>0 for n in tags])
         scale=np.array([data['K|'+n][idx,0]*(50./o.RM) if i<3 else 1. for i,n in enumerate(tags)])
@@ -52,12 +52,12 @@ def run(folder):
             tested+=1
             if fcl.collide(bodies[j],bodies[k],fcl.CollisionRequest(num_max_contacts=1),fcl.CollisionResult()):
                 hits[(tags[j],tags[k])].append(t)
-    last=max((v[-1] for v in hits.values()),default=384)
+    last=max((v[-1] for v in hits.values()),default=522)
     print('Narrow-phase mesh pairs',tested,'last contact during release',last,'s')
     print('Minimum bounding-sphere clearance from the observer (km)',round(nearest,1))
     for (a,b),times in sorted(hits.items(),key=lambda item:-item[1][-1])[:8]:
         print(a,b,times[0],times[-1])
-    assert last<395 and nearest>0
+    assert last<524 and nearest>500
     print('No interpenetrations found on the sampled paths after separation.')
 if __name__=='__main__':
     run(Path(sys.argv[1]) if len(sys.argv)>1 else here/'Project/Content/Scene2/Data')

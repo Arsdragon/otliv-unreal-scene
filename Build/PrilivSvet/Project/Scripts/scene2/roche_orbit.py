@@ -308,10 +308,9 @@ def z_to(n):
     h=sqrt(sum(x*x for x in v))
     return tuple(x/h for x in v)
 def apply(sv,t,s):
-    contacts=contact_data()
-    n0=contacts[0][1]
-    sv['T|Plume']=mul(add(E,mul(n0,RE*.995)),100)+z_to(n0)
-    sv['V|ImpactDir']=tl.earth_local(n0)+(max(-.5,t-514),)
+    sv['T|Plume']=mul(E,100)+(0.,0.,0.,1.)
+    sv['H|Plume']=(0.,)
+    sv['K|Plume']=(.001,)
     # The shadow on the clouds follows the largest mass after detachment.
     # The full set of matching shells is already assembled behind
     # the viewer before the Moon enters the frame. A slightly recessed
@@ -324,23 +323,6 @@ def apply(sv,t,s):
             name='Body%d'%i if i<3 else 'Chunk%02d'%(i-2)
             sv['T|'+name]=transform
             sv['H|'+name]=visible
-    if t>=371:
-        for i in range(3):
-            offset,q=big(i,t)
-            sv['T|Body%d'%i]=mul(offset,100)+q
-            sv['H|Body%d'%i]=(float(STAGE<=t<TIMES[i]+DUR[i]),)
-        base=swarm_centre(t)
-        landings=chip_landings()
-        for i in range(3,36):
-            offset,q,c=chip(i,t,base)
-            name='Chunk%02d'%(i-2)
-            sv['T|'+name]=mul(offset,100)+q
-            sv['H|'+name]=(float(t>=STAGE and (i not in landings or t<landings[i][2])),)
-        mix=smooth(381,424,t)
-        centre=lerpv(tl.moon_pos(s),position(0,t),mix)
-        centre=lerpv(centre,tl.moon_pos(s),smooth(510,545,t))
-        radius=RM*(1-.32*mix)*(1-smooth(488,518,t))
-        sv['V|MoonRel']=centre+(max(1.,radius),)
     if t>=230:
         sv['P|SwarmT']=(t-383.,)
-        sv['T|SwarmHost']=mul(swarm_centre(t),100)+quat(0,0,0)
+        if t<371:sv['T|SwarmHost']=mul(swarm_centre(t),100)+quat(0,0,0)

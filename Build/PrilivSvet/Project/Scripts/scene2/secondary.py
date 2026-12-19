@@ -3,19 +3,20 @@ from math import sin,cos,exp,pi
 from s2_timeline import mul,add,norm,cross,smooth,quat
 from roche_clock import playback
 import roche_orbit as o
+from descent import observer
 import s2_timeline as tl
 from priliv_light import ember
 
 def key(time):
-    return 570.<time<600. or 614.<time<635.
+    return 574.<time<600. or 614.<time<635.
 def groups(events):
     chosen=[(playback(s),tl._hit_dir(a,b)) for s,a,b in events if key(playback(s))]
-    assert len(chosen)==6
+    assert len(chosen)==6,chosen
     return [(time,n,i%3,(.59,1.09,.79,.51,1.02,.61)[i],i>=3)
             for i,(time,n) in enumerate(chosen)]
 
 def passby(sv,t,events):
-    if t<575. or t>646.:return sv
+    if t<570. or t>646.:return sv
     # Only take over cooled jets and spent dust sources from the previous
     # primary. Leave a dark key on both sides of every assignment.
     def place(i,x,q,size):
@@ -35,17 +36,17 @@ def passby(sv,t,events):
         if elapsed<=7.5:
             assert sv['H|Spark'+str(m)]==(0.,)
             rad=(148.+68*scale)*scale*(1-exp(-a*11.1))*(.90*exp(-a*1.26)+.14*exp(-a*.15))
-            ember(sv,m,add(o.E,mul(d,o.RE+10)),rad*(1-smooth(4.,7.3,a)))
+            ember(sv,m,add(observer(t),mul(d,o.RE+10)),rad*(1-smooth(4.,7.3,a)))
         # A plume built on the normal of the terrain. The underlying
         # atmosphere is swept sideways by the tangential impact velocity.
-        start=max(stamp+.12,621.16 if late else 577.4)
+        start=max(stamp+.12,616.48 if late else 575.65)
         elapsed=t-start
         if not -.14<=elapsed<11.22:continue
         a=max(0.,elapsed)
         angle=stamp*1.74
         h=(1.-exp(-.88*a))*(1.-smooth(5.6,10.86,a))
         along=add(mul(ax,cos(angle)),mul(ay,sin(angle)))
-        origin=add(o.E,mul(d,o.RE-19.))
+        origin=add(observer(t),mul(d,o.RE-19.))
         q=o.z_to(norm(add(d,mul(along,.34+a*.031))))
         place(48+i,origin,q,1177.*scale*h)
         # Several portions of the ejecta sheet carry on ballistically
@@ -57,7 +58,7 @@ def passby(sv,t,events):
             alpha=scale*.07*(1+.45*sin(7.9*j+stamp))*(1.-exp(-4.*u))
             normal=norm(add(d,mul(tangent,alpha)))
             height=(52+64*scale+23*sin(j*8.926))*4*u*(1.-u)
-            pos=add(o.E,mul(normal,o.RE+height))
+            pos=add(observer(t),mul(normal,o.RE+height))
             q=o.qmul(o.z_to(norm(add(tangent,mul(normal,.6)))),quat(0,91*j+18*a,0))
             size=(306.+141*scale+57*cos(j*8.1))*scale*(1-exp(-u*12.))*(1.-smooth(.27,1.,u))
             place(i*9+j,pos,q,size)

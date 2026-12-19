@@ -84,22 +84,19 @@ for start,count,az,el in [(412,18,-28,-12),(438,19,-40,-8),(455,17,20,4),
     for j in range(count):
         tl.METEORS.append((start+.52*j,az+rng.uniform(-13,13),el+rng.uniform(-8,8)))
 tl.METEORS.sort()
-# Real surface-interception point of each large mass, expressed in the system used
-# by the planet material. The main ring is controlled separately by ImpactDir.
-def point(az,el,t):
-    if t not in (444,482):return (t,az,el)
-    h=orbit.contact_data()[2 if t==444 else 1][1]
-    return (t,)+tl.azel((-h[0],h[1],h[2]))
+# Replace the notional strikes with the mesh contact normals. Keep the
+# separate shower before the first large mass touches the atmosphere.
+import descent
 def landings():
-    events=[point(az,el,s) for s,az,el in tl.IMPACTS]
-    used={444,482}
-    for t,h,_ in sorted(orbit.chip_landings().values()):
+    events=[e for e in tl.IMPACTS if e[0]<410.]
+    for i in (2,1):
+        h=descent.contacts()[i][1]
+        events.append((old(orbit.TIMES[i]),)+tl.azel((-h[0],h[1],h[2])))
+    for t,h,_ in sorted(descent.minor_hits().values()):
         if t>=668.7 or h[0]>-.49:continue
-        s=old(t)
-        slot=min((i for i in range(len(events)) if events[i][0] not in used),
-                 key=lambda i:abs(events[i][0]-s))
-        events[slot]=(s,)+tl.azel((-h[0],h[1],h[2]))
-        used.add(s)
+        events.append((old(t),)+tl.azel((-h[0],h[1],h[2])))
+    # Four smaller arrivals between curtains, not part of the 36-piece mesh.
+    events.extend([(452.,28.,9.),(468.,-8.,21.),(492.,21.,-20.),(499.,4.,-16.)])
     return sorted(events)
 tl.IMPACTS=landings()
 import trails
