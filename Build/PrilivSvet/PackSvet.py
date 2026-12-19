@@ -15,7 +15,7 @@ from BuildSvet import ROOT, digest, INPUT_DIGESTS
 from VerifyPartition import verify
 
 PAKS = Path('Scenes/Content/Paks')
-BASENAME = 'Priliv-Svet-'
+BASENAME = 'Priliv-Horizon-'
 
 
 def valid_inputs(game, cooked):
@@ -63,7 +63,7 @@ def pack(target, files):
             for member, source in sorted(files.items()):
                 if source.is_symlink() or not source.is_file():
                     raise ValueError('Expected an ordinary file ' + member)
-                entry = ZipInfo(member, date_time=(2026, 12, 15, 0, 0, 0))
+                entry = ZipInfo(member, date_time=(2026, 12, 19, 0, 0, 0))
                 entry.compress_type = ZIP_DEFLATED
                 entry.create_system = 0
                 entry.external_attr = 0x20

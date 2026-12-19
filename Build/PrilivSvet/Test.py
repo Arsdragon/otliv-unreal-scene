@@ -258,7 +258,7 @@ def run(root):
     geometry(data)
     transit(data)
     sound(root)
-    print('Svet timeline OK')
+    print('Horizon timeline OK')
 
 if __name__=='__main__':
     run(Path(sys.argv[1]) if len(sys.argv)>1 else here/'Project/Content/Scene2/Data')

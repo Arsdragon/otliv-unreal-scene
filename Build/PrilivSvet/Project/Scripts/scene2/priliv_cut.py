@@ -1,5 +1,5 @@
 """Second scene for the Windows release 177da28. Run next to s2_timeline.py.
-Generate the 690-second Svet director tables using the v1.0-scene2 models.
+Generate the 690-second Horizon director tables using the v1.0-scene2 models.
 The matching cooked map, tagged dust and precision surfaces are built separately.
 See BuildSvet.py. NumPy is required at authoring time.
 """
