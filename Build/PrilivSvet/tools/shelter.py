@@ -5,6 +5,7 @@ from ispc_texcomp import compress_blocks_bc1, RGBASurface
 from texture2ddecoder import decode_bc1
 from pathlib import Path
 from arrival import mesh
+import skyline
 from suit import rebuild
 ROOT=Path(__file__).resolve().parents[1]/'Models'
 
@@ -72,10 +73,11 @@ def ambient(assets):
     with np.load(ROOT/'light.npz') as z:
         p,t,u,f,n,k=mesh(ROOT/'export/moon_frag_hero')
         assert len(z['hero'])==len(p)
+        depth=skyline.tile(p,u,f)
         for letter,tri in zip('AB',(f[:k],f[k:])):
             key='T_MoonFragHero'+letter+'_ORM.ubulk'
             vis=project(tri,u,z['hero'].astype('f')/255.)
-            out[key]=bake((assets/key).read_bytes(),vis,True)
+            out[key]=skyline.insert(bake((assets/key).read_bytes(),vis,True),depth)
         for code in ('GL','GR','HL','HR','FL','FR'):
             name,p,t,u,f,base=rebuild(code,report=True)
             assert len(p)==len(z[code])

@@ -13,6 +13,7 @@ ROOT=Path(__file__).resolve().parents[1]/'Shaders'
 HEADER='SceneMaterials.hdr'
 # logical shader, unique local map, 64-bit shader key, group chunk, original BLAKE3
 SHADERS={
+ 'Basalt':(466, 64, '1c8af56ca8b8e974', '6ce845843849d43c00000009', 'a47c4d2448bbe2c8106a4af03d9d63f1cca680ac'),
  'Ejecta':(744, 17, '8ed6cdb31c509ab9', 'eb0abf15fb6317a100000009', 'e16877e12e75f3b63550ef23c610f0886ad3d8b2'),
  'Mantle':(786, 97, 'aaa393c9b05e57c4', 'fe55157ea8883c9900000009', '1902b9f700a6f33acfffaa7133a587e6e2618f54'),
  'Impact':(50, 126, 'cfb4186f17bfd80c', '55dfeb2c17aa0ddd00000009', 'ace44facc4f3b8752d1a0fc317ec11c032d4f34b'),
