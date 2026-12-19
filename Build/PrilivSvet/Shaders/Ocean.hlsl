@@ -284,14 +284,14 @@ col+=source*float3(.022,.044,.079)*airMass*pow(saturate(spill),.52);
 col += ion * float3(1.0, 0.96, 0.90) * ImpactA.y * 28.0 * exp(-pow(iang / (0.05 + 0.25 * ImpactA.y), 2.0)); // the flash
 // Later incoming slabs make separate basins and pressure fronts. The
 // lunar plate cannot jump the main front to a new centre.
-[unroll] for (int j=0;j<2;++j) {
-    float age=ImpactDir.w-(j==0?42.:89.);
+[unroll] for (int impactIndex=0;impactIndex<2;++impactIndex) {
+    float age=ImpactDir.w-(impactIndex==0?42.:89.);
     if(age<-.7)continue;
-    float3 axis=normalize(shot[16+j].xyz);
+    float3 axis=normalize(shot[16+impactIndex].xyz);
     float d=acos(clamp(dot(axis,N),-1.,1.));
     float t=max(0.,age);
     float flash=smoothstep(-.67,.42,age);
-    float spread=(j==0?.92:1.)*(1.-exp(-.215*t));
+    float spread=(impactIndex==0?.92:1.)*(1.-exp(-.215*t));
     float rr=.030+.127*spread;
     float skin=d+.044*(n3-.5)+.022*(n1-.5);
     float reach=max(0.,skin-rr);

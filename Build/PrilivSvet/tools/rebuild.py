@@ -1,3 +1,4 @@
+import orbiter
 from materials import install
 from arrival import arrival
 from ground import fields
@@ -30,6 +31,7 @@ def make(assets,base,publish,recalculate=True):
     pack(base,publish,{**install(assets),**all_meshes(assets,o.GEOM),**debris(assets),
         'frag_hero.uasset':arrival(read('frag_hero.uasset'),o.GEOM.parent/'moon_frag_hero'),
         **fields(assets),**hands(assets),**panel(assets),**near(assets),**ambient(assets),**tune(assets,data),
+        orbiter.KEY:orbiter.mesh(read(orbiter.KEY)),
         'SM_Ball.uasset':bake_dust(read('SM_Ball.uasset')),'M_DustCloud.uasset':m,'T_CrackMoon.uasset':mask})
 if __name__=='__main__':
     make(*(Path(p) for p in sys.argv[1:4]),'--reuse' not in sys.argv[4:])

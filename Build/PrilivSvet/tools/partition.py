@@ -7,6 +7,7 @@ from struct import pack_into,unpack_from
 import json,os
 from blake3 import blake3
 DATA={
+ 'SM_Plume.uasset':('f3447d0cb55bd2de00000001','13c47ca215f1688d63b2b27d03c7b9e91f235ab6'),
  'frag_hero.uasset':('b67a52dccef6e38200000001','5bd5d323d8249569e0eac433877db77e7e9e34d4'),
  'SM_FragHuge1.uasset':('b73cebc8f21a6e5c00000001','71bba15f7deeba372fd239bfa197bb2da8c21c44'),
  'SM_FragHuge2.uasset':('1f38f0801829702200000001','bf35c979b1c0f53ecea6003b5e9074c7590ed4fb'),
@@ -42,7 +43,7 @@ def pack(basedir,outdir,replace):
     s=bytearray()
     # Append virtual, uncompressed blocks for the extended LOD sections.
     # Never write over a neighbouring asset in the original partition.
-    more=sum((len(buf)+bs-1)//bs for key,buf in replace.items() if key.startswith(("ScenePS_","moon_","SM_FragHuge","L_Priliv","frag_hero","sf_","rb_")))
+    more=sum((len(buf)+bs-1)//bs for key,buf in replace.items() if key.startswith(("ScenePS_","SM_Plume","moon_","SM_FragHuge","L_Priliv","frag_hero","sf_","rb_")))
     at=a+bc*stride
     t[at:at]=bytes(more*stride)
     m+=more*stride
@@ -55,7 +56,7 @@ def pack(basedir,outdir,replace):
         pos=hs+12*n+i*10
         begin,oldsize=offset(t,pos),offset(t,pos+5)
         assert not begin%bs
-        if name.startswith(("ScenePS_","moon_","SM_FragHuge","L_Priliv","frag_hero","sf_","rb_")):
+        if name.startswith(("ScenePS_","SM_Plume","moon_","SM_FragHuge","L_Priliv","frag_hero","sf_","rb_")):
             begin=new_block*bs
             new_block+=(len(b)+bs-1)//bs
             t[pos:pos+5]=begin.to_bytes(5,'big')

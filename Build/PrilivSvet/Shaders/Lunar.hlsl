@@ -46,12 +46,65 @@ float shade(float2 uv,float sunHeight,float2 delta) {
  }
  return 1.-shade;
 }
+// Crew vehicle. A separate UV chart for each surface finish allows metal,
+// glazed and ceramic parts to share the opaque celestial pass.
+float3 orbiter(float2 footprint,float2 uv,float3 N,float3 V,float3 L) {
+ float2 st=float2((frac(uv.x)-.035)/.93,uv.y);
+ int id=(int)floor(uv.x)-4;
+ float incidence=saturate(dot(N,L));
+ float view=saturate(dot(N,V));
+ float3 ref=reflect(-V,N);
+ float3 earth=normalize(k[5].xyz);
+ float3 n=normalize(k[8].xyz);
+ float3 z=float3(.8660254*n.x-.50*n.y,.50*n.x+.8660254*n.y,n.z);
+ float3 axis=float3(.96592583*z.x-.25881905*z.z,z.y,.25881905*z.x+.96592583*z.z);
+ float3 flame=normalize(k[5].xyz+k[5].w*axis);
+ float age=k[8].w;
+ float flash=smoothstep(-.76,.52,age)*(1.-smoothstep(10.,31.,age));
+ float facing=saturate(.1+.90*dot(N,flame));
+ float gleam=pow(saturate(dot(N,normalize(L+V))),id==3 ? 146. : 43.);
+ float litEarth=saturate(.13+dot(N,earth));
+ float rim=pow(1.-view,4.);
+ float3 sky=float3(.015,.029,.063)+float3(.196,.355,.51)*smoothstep(.4,.88,dot(earth,ref));
+ float3 gas=float3(1.,.29,.088)*flash;
+ sky+=2.1*gas*pow(saturate(dot(flame,ref)),15.);
+ float2 grid=st*float2(25.,10.);
+ float2 divider=abs(frac(grid-.5)-.5);
+ float2 span=max(footprint,.002);
+ float2 seam=(1.-smoothstep(.013,.016+span,divider))*(1.-smoothstep(.24,.68,span));
+ float panel=max(seam.x,seam.y);
+ float mark=frac(sin(dot(floor(grid),float2(98.1,317.2)))*8491.);
+ float3 skin=float3(.43,.456,.498)*(.87+.14*mark-.29*panel);
+ float3 tile=float3(.026,.029,.042)*(.72+.57*mark-.47*panel);
+ float3 base=id==0 ? skin : id==1 ? tile : id==2 ? float3(.016,.021,.031) :
+             id==3 ? float3(.005,.024,.05) : id==4 ? float3(.245,.287,.35) :
+             id==5 ? float3(.041,.043,.057) : id==6 ? float3(.006,.007,.009) :
+             id==7 ? float3(.041,.144,.245) : float3(.138,.134,.131);
+ float3 direct=k[4].rgb*k[4].w*incidence;
+ float3 blue=float3(.051,.068,.097)+float3(.076,.145,.213)*litEarth;
+ float spec=id==3 ? .73 : id==4||id==8 ? .36 : .057;
+ float3 lit=base*(direct+blue+gas*(.057+.91*facing));
+ lit+=lerp(spec,.36,rim)*(sky+gleam*float3(1.67,1.52,1.11));
+ if(id==6)lit*=.18;
+ if(id==9)lit=float3(5.,.048,.013);
+ if(id==10)lit=float3(.029,2.55,1.07);
+ if(id==11)lit=float3(.68,1.25,1.95);
+ return lit;
+}
 Out main(In f) {
  float4 ws=f.P.x*v[44]+f.P.y*v[45]+f.P.z*v[46]+v[47];
  float3 R=ws.xyz/max(1.e-12,ws.w);
  float3 V=-normalize(R),L=normalize(k[3].xyz);
  float3 G=normalize(f.N.xyz),T=normalize(f.T.xyz),B=normalize(cross(G,T))*f.N.w;
  float2 uv=f.UV.xy;
+ float2 footprint=fwidth(uv)*float2(25./.93,10.);
+ [branch] if(uv.x>3.){
+     Out craft;
+     float3 rgb=orbiter(footprint,uv,G,V,L);
+     craft.colour=float4(min(max(0.,rgb)*v[160].z,v[358].zzz),0.);
+     craft.a=craft.b=craft.c=0;
+     return craft;
+ }
  float2 nv=relief.Sample(sr,uv).rg*2.-1.;
  float3 N=normalize(G*sqrt(max(.006,1-dot(nv,nv)))+m[0].x*(nv.x*T+nv.y*B));
  float mu=dot(G,L),vis=saturate(dot(V,G)),illum=saturate(dot(N,L));

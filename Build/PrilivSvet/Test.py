@@ -173,6 +173,31 @@ def geometry(ch):
             assert not ch[name][round(end*20):].any()
     print('Surface tests passed for all three bodies and',len(descent.minor_hits()),'smaller contacts')
 
+def transit(ch):
+    # This mesh is expressed in metres in the foreground. Track its profile
+    # origin, not the old lower pivot of the proxy, through the entire shot.
+    import horizon
+    frame=ch['T|Plume'].astype(float)
+    rot=Rotation.from_quat(frame[:,3:])
+    scale=ch['K|Plume'][:,0]
+    assert np.all(scale==38.)
+    centers=frame[:,:3]*.01+rot.apply([0.,0.,19.])
+    speed=np.linalg.norm(np.diff(centers,axis=0),axis=1)*20
+    assert np.max(abs(speed-np.linalg.norm(horizon.VELOCITY)))<.012
+    nearest=np.linalg.norm(centers,axis=1).min()
+    assert 77.<nearest<120.
+    segment=slice(518*20,523*20)
+    cam=Rotation.from_quat(ch['T|CAM'][segment,3:])
+    local=cam.inv().apply(centers[segment])
+    assert np.all(local[:,0]>0) and np.all(local[:,1]<-20) and np.all(local[:,2]<-11)
+    assert np.all(ch['H|Plume'][segment]==1)
+    # Lowering the arms must not change joint lengths.
+    for side in ('L','R'):
+        a,b,c=(ch['T|S_sf_'+part+'_'+side][500*20:669*20,:3] for part in ('uparm','forearm','hand_free'))
+        for vec in (a-b,b-c):
+            assert np.ptp(np.linalg.norm(vec,axis=1))<.0002
+    print('Orbiter: closest approach of centre',round(nearest,2),'m, continuous transit')
+
 def sound(root):
     rows=[s.split() for s in (root/'priliv_audio.txt').read_text(encoding='utf-8').splitlines()]
     voice=[s for s in rows if s[0]=='V']
@@ -193,6 +218,7 @@ def run(root):
     data=read(root)
     controls(data)
     geometry(data)
+    transit(data)
     sound(root)
     print('Svet timeline OK')
 

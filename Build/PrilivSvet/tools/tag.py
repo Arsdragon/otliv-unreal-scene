@@ -32,6 +32,7 @@ def tag_dust(umap):
     assert len(comp)==56
     extra=0
     spheres=0
+    ferries=0
     for i,n,o,size,parent,cls,idx in sorted(records,key=lambda r:r[2]):
         part=bytearray(umap[o:o+size])
         if i in d or i in orbital:
@@ -50,6 +51,11 @@ def tag_dust(umap):
                 # One smooth core plus four clusters of tiny specular glints.
                 pack_into('<iii',part,16,-192 if j==51 else -183,1,-53)
         elif n.startswith('StaticMeshComponent'):
+            if size==112 and unpack_from('<iii',part,16)==(-193,1,-49):
+                # Render the transit with a dedicated chart of the opaque
+                # M_MoonOuter pass. The volume itself now uses DustHost_46.
+                pack_into('<i',part,24,-45)
+                ferries+=1
             # Both original spheres have exactly the same radius of 1 m.
             # Keep the sky, Sun and helmet sparks spherical, including the corona.
             off=part.find(pack('<ii',-183,1))
@@ -59,5 +65,5 @@ def tag_dust(umap):
                 spheres+=1
         pack_into('<QQ',out,idx,len(out)-start,len(part))
         out.extend(part)
-    assert spheres==9 and extra==58 and len(out)==len(umap)+14*extra
+    assert ferries==1 and spheres==9 and extra==58 and len(out)==len(umap)+14*extra
     return out

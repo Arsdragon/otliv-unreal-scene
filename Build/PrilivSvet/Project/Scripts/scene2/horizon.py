@@ -1,9 +1,9 @@
 """One angular frame for Earth, atmosphere and the free observer."""
-from math import sin,cos,radians,sqrt,asin,degrees,exp
-from s2_timeline import mul,quat,smooth,lerpv,lerp,add,sub,norm
+from math import sin,asin,degrees,exp
+from s2_timeline import mul,quat,smooth,lerpv,lerp,add,sub
 import roche_orbit as orbit
 import descent as d
-from descent import qmul,curve
+from descent import qmul
 import visor
 
 EARTH_Q=qmul(quat(15,0,0),quat(0,30,0))
@@ -57,9 +57,47 @@ def encounter(sv,t):
         front,flash,burn,heat=sv['V|ImpactA']
         sv['V|ImpactA']=(front*(.7+.24*smooth(548.,665.,t)),flash*.21,burn*.54,heat*.4)
 
+# Relative free-flight vector in metres in a fixed frame at first contact.
+# It stays independent of both the camera spline and real-time look input.
+TRANSIT=(88.,-53.,-29.)
+VELOCITY=(4.65,2.4,-5.6)
+def shuttle(sv,t):
+    dt=t-520.
+    # At the close fly-by the spacecraft is travelling away below the
+    # observer. Its nose is above the velocity vector as the vehicle rolls.
+    basis=camera(520.)
+    center=d.qrot(basis,add(TRANSIT,mul(VELOCITY,dt)))
+    q=qmul(basis,quat(3.,13.,-15.7+1.34*dt))
+    # The static mesh inherited the vertical (0..100) cm bounds. Compensate
+    # for the pivot below its centre, including the axial bank.
+    pivot=sub(mul(center,100.),d.qrot(q,(0.,0.,1900.)))
+    sv['T|Plume']=pivot+q
+    sv['K|Plume']=(38.,)
+    sv['H|Plume']=(float(t<669.23),)
+
+def relaxed(sv,t):
+    # The arms settle as angular velocity falls after the release. Swing the
+    # entire chain around each shoulder. This retains the padded joint overlaps,
+    # wrist registration and bone lengths even at a direct chapter start.
+    if t<501. or t>=669.2:return
+    for side,delay in (('L',0.),('R',1.24)):
+        rest=smooth(501.57+delay,508.37+delay,t)
+        brace=smooth(641.+delay,653.6+delay,t)
+        response=1.84*exp(-((t-516.23-delay*.5)/1.86)**2)
+        pitch=(17.5+.7*sin(.97*t+delay)+response)*rest*(1.-brace)
+        pitch-=brace*(2.2+1.26*sin(t*.41+delay)+5.1*smooth(665.4+delay,668.8,t))
+        turn=quat(0.,0.,pitch)
+        base=sv['T|S_sf_uparm_'+side][:3]
+        for joint in ('uparm','forearm','hand_free','hand_grip'):
+            k='T|S_sf_'+joint+'_'+side
+            p=sv[k]
+            sv[k]=add(base,d.qrot(turn,sub(p[:3],base)))+qmul(turn,p[3:])
+
 def observe(sv,t):
     d.evolve(sv,t)
     encounter(sv,t)
+    shuttle(sv,t)
+    relaxed(sv,t)
     e=sv['V|EarthRel'][:3]
     pos=mul(e,100.)
     sv['T|DustHost_56']=pos+EARTH_Q
