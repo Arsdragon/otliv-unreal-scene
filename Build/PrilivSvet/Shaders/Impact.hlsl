@@ -73,7 +73,11 @@ float4 main(In f):SV_Target {
  // Once the shell has opened there is no longer a solid sphere between
  // the camera and the gas. Opaque fragments still depth-test the volume.
  float stopAt=nearBody(rd,E);
- if(clock<10.)stopAt=min(stopAt,nearBody(rd,M));
+ if(clock<14.){
+    float stopRock=nearBody(rd,M);
+    float release=smoothstep(6.,14.,clock);
+    stopAt=min(stopAt,stopRock+release*6800.);
+ }
  float along=dot(C,rd);
  float3 delta=C-rd*along;
  float t=max(0,age);
