@@ -15,7 +15,12 @@ def chest(s):
     p,y,r=tl.cam_ypr(s)
     w=tl.turn_w(s)
     a=gate(s,232,262,340,370)
-    return y*w-12.5*a,p*w+7.3*a
+    # At a glancing angle the bar runs along the helmet. Follow the
+    # Moon with the neck, keeping the chest level as the head passes
+    # over the handrail. Both wrist IK and the eye pivot share this frame.
+    tip=max(gate(s,129.,134.6,136.8,142.8),gate(s,141.,160.,173.6,188.7))
+    pitch=lerp(p*w,.68+.41*sin(.26*s),tip)
+    return y*w-12.5*a,pitch+7.3*a
 
 def frame(s,p,y,r):
     dp,dy=keys(s,[(11,(0,0)),(25,(.5,-8)),(32,(.5,-5)),(46,(0,0)),
@@ -36,6 +41,14 @@ def grade(sv,t,s):
     def set1(k,v):sv[k]=(v,)
     # Let the amber filter clear the glass when raised.
     sv['T|S_sf_filter']=(0.,-6.,0.)+quat(0,0,-97*smooth(14,25,s))
+    # Let the neck ring and the raised filter follow the upward head
+    # movement together. Neither the shoulder anchor nor mouse aim moves.
+    if 141.<s<189.:
+        up=gate(s,141.,160.,173.6,188.7)
+        neck=quat(0.,0.,-17.1*up)
+        for key in ('T|S_sf_helmet','T|S_sf_filter'):
+            part=sv[key]
+            sv[key]=qrot(neck,part[:3])+orbit.qmul(neck,part[3:])
     night=gate(t,59,85,113,140)
     eclipse=gate(t,153,166,201,214)
     blue=gate(t,141,162,303,351)

@@ -45,7 +45,28 @@ def read(root):
     print('Timing',int(rows),'rows at',1/dt,'Hz,',int(width),'columns,',len(ch),'channels,',len(phases),'cues')
     return ch
 
+def check_visor(ch):
+    """Distance from the eye to the entire rail axis, independent of mouse aim.
+    Check both ends and midpoints of the 20 Hz transform interpolation."""
+    take=slice(6*20,496*20)
+    eye=ch['T|CAM'][take,:3].astype(float)
+    station=ch['T|StationRoot'][take].astype(float)
+    grip=np.array(cut.tl.GRIP_R)
+    def distance(v,base):
+        local=Rotation.from_quat(base[:,3:]).inv().apply(v-base[:,:3])
+        return np.linalg.norm((local-grip)[:,[0,2]],axis=1)
+    d=distance(eye,station)
+    between=distance((eye[1:]+eye[:-1])*.5,(station[1:]+station[:-1])*.5)
+    closest=min(d.min(),between.min())
+    print('Eye to rail axis (cm)',round(float(closest),2))
+    assert closest>22.,(closest,6+d.argmin()/20)
+    # The head can turn up 35 degrees from the chest. Leave enough room
+    # to look above the Moon even at the peak of the eclipse.
+    p=ch['X|bodyp'][130*20:218*20]
+    assert p.min()>-27. and p.max()<50.
+
 def controls(ch):
+    check_visor(ch)
     def value(label,t):return ch[label][round(t*20),0]
     assert all(value('X|fade',t)==1. for t in (0,2,4,5.95,670,690))
     for label,t,x in [('H|Moon',221,0),('X|hold',497.6,0),('X|tether',496,0),
