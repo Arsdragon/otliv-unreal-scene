@@ -161,6 +161,14 @@ def geometry(ch):
     for i,t in enumerate(o.TIMES):
         assert abs(height(i,t).min())<.025
         assert height(i,t-.05).min()>.15 and height(i,t+.05).min()<-.15
+        # A tumbling edge can touch and rebound several seconds before
+        # the nominal impact. Test every sample on the approach, plus the
+        # complete penetration path up to the last visible row.
+        start=514*20
+        for j in range(start,round(t*20)):
+            assert height(i,j/20).min()>0.,('early contact',i,j/20)
+        for j in range(round(t*20)+1,round((t+descent.DUR[i])*20)):
+            assert height(i,j/20).min()<0.,('rebound',i,j/20)
         assert height(i,t+descent.DUR[i]-.05).max()<0
         print('Contact',i,'at',t,'s, clearance (km)',np.round([height(i,t+k).min() for k in (-.05,0,.05)],4))
         assert ch['K|Body%d'%i][round(t*20)+10,0]>.99*o.RM/50.
