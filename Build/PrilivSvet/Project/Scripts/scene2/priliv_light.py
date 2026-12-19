@@ -116,7 +116,7 @@ def ejecta(sv,t):
             ground=norm(add(d,mul(direction,u*(.14+.06*sin(8.2*j+m)))))
             z=4*u*(1-u)*(180+93*j+48*m)
             at=add(descent.observer(t),mul(ground,tl.R_EARTH+z))
-            ember(sv,j,at,(14+2.2*j)*gate(u,0,.09,.35,.92)*(.85+.13*sin(3*j+dt)))
+            ember(sv,j,at,(6.7+1.14*j)*gate(u,0,.09,.35,.92)*(.85+.13*sin(3*j+dt)))
 
 def closing(sv,t):
     # Hold black during the camera move. Fade in the curved horizon and stars

@@ -93,15 +93,26 @@ for (int i = 0; i < 6; i++)
     float a = acos(clamp(dot(N, Ni), -1.0, 1.0)) + (n2 - 0.5) * 0.003;
     float sz = 0.6 + 0.8 * frac(i * 0.618 + 0.3);
     float rr = sz * (0.006 + 0.050 * (1.0 - exp(-age / 9.0)));      // the ring in the clouds runs out...
-    float rw = 0.0018 + rr * 0.12;                                    // ...gets wider...
-    float ringI = 0.9 * exp(-age / 6.0);                              // ...and dies in some fifteen seconds
-    float rd = .00001 + 0.016 * sz * (1.0 - exp(-age / 20.0));                 // the brown dome of ejecta grows slowly
+    float rw = 0.00114 + rr * 0.088;                                    // ...gets wider...
+    float ringI = .45 * exp(-age / 4.15);                              // ...and dies in some fifteen seconds
+    float rd = .00001 + 0.013 * sz * (1.0 - exp(-age / 20.0));                 // the brown dome of ejecta grows slowly
     clear = max(clear, (1.0 - smoothstep(rr * 0.80, rr, a)) * 0.85 * (0.3 + 0.7 * exp(-age / 30.0)));
-    addE += float3(1.0, 0.97, 0.9) * exp(-pow((a - rr) / rw, 2.0)) * ringI;
+    float puff=saturate(.29+1.95*(n2-.39)+1.7*(n3-.44));
+    float crescent=(.54+.44*dot(N-Ni,tg)/max(.001,a));
+    float sector=saturate(puff*crescent+.06);
+    float faceDist=(a-rr*(.901+n3*.21))/rw;
+    float ridge=exp(-square(faceDist));
+    addE+=lerp(float3(.41,.546,.744),float3(1.,.62,.27),inside)*sector*ridge*ringI;
+    clear=max(clear,ridge*sector*ringI*.44);
     dome = max(dome, (1.0 - smoothstep(rd * 0.45, rd, a)) * 0.9 * saturate(age / 3.0));
     addE += float3(1.0, 0.95, 0.85) * 40.0 * exp(-age * 5.0) * exp(-pow(a / (0.004 * sz), 2.0));          // the flash
     // the spot: bright orange at first, then it smoulders for a long time (it shows more in the dark behind the main front)
-    addE += float3(1.0, 0.24, 0.04) * (1.4 * exp(-age / 12.0) + 0.30 + 0.30 * inside) * (0.6 + 0.8 * n2) * exp(-pow(a / (0.0055 * sz), 2.0));
+    float flare=exp(-age/5.6);
+    float distanceToMelt=a*(.85+.28*n3)/(.0031*sz);
+    float core=exp(-square(distanceToMelt));
+    float halo=exp(-distanceToMelt*.46);
+    addE+=float3(.91,.28,.062)*core*(.046+2.1*flare+inside*.13)*(.27+1.13*puff);
+    addE+=float3(.81,.129,.021)*halo*(.012+.47*flare)*(.47+n3);
 }
 
 // ---- fire trails of the fragments coming in (5:20-6:50): thin bright strokes, a short flash at the end
@@ -115,8 +126,18 @@ for (int j = 0; j < 8; j++)
     float3 mt = normalize(normalize(Ml.xyz) - Mi * dot(normalize(Ml.xyz), Mi) + 1e-5);
     float ms_ = atan2(dot(N, mt), dot(N, Mi)) - max(-ma, 0.0) * 0.022;
     float mw = dot(N, normalize(cross(Mi, mt)));
-    float st = exp(-pow(mw / 0.0035, 2.0)) * step(-0.003, ms_) * (1.0 - smoothstep(0.03, 0.075, ms_)) * step(ma, 0.0);
-    addE += float3(1.0, 0.60, 0.28) * 4.5 * st * exp(-max(ms_, 0.0) / 0.022);
+    // Individual re-entry heads and short, widening trails. The tail
+    // fades in place after the flash, following the tangent of the track.
+    float track=max(ms_,0.);
+    float power=.71+.44*frac(j*.769);
+    float sootW=.00087+track*(.063+.054*n2);
+    float dur=smoothstep(-3.,-2.44,ma)*exp(-max(ma,0.)*7.);
+    float bend=mw+(n2-.5)*track*.062;
+    float glow=exp(-square(bend/sootW))*smoothstep(-.002,.0005,ms_)*dur;
+    float arc=glow*exp(-track*64.)*(.75+.45*n2)*power;
+    float head=exp(-square(ms_/.0028)-square(mw/.00135));
+    addE+=float3(1.,.414,.12)*arc*2.67+float3(2.4,2.,1.56)*head*power*dur;
+    addE+=float3(.128,.029,.006)*dur*exp(-square(ms_/.025)-square(mw/.0068));
     float fl = acos(clamp(dot(N, Mi), -1.0, 1.0));
     addE += float3(1.0, 0.85, 0.60) * 9.0 * exp(-max(ma, 0.0) * 6.0) * step(0.0, ma) * exp(-pow(fl / 0.007, 2.0));
 }
@@ -202,9 +223,12 @@ float glitter=shininess*(.25+.93*micro+.82*n2)*(.38+.62*n1);
 col+=sun*water*(1.-c)*(1.-burn)*(.031*pow(nh,26.) + (glitter*5.4+.35*pow(nh,96.))*fres*(1.+1.83*tideN));
 float3 cloudc = lerp(float3(0.82, 0.84, 0.86), float3(0.30, 0.20, 0.15), GlobalDust * 0.7);
 float tone = saturate(0.25 + 0.8 * vort * (0.6 + 0.8 * rB) - 0.9 * soot);                                     // the old clouds stay lighter, the soot is dark
-float3 smokec = lerp(float3(0.035, 0.032, 0.030), float3(0.26, 0.24, 0.22), tone) * lerp(1.0, 0.6, burn) * (0.70 + 0.6 * rB);   // brown smoke, darker deeper in
+float3 smokec = lerp(float3(.026,.025,.032),float3(.205,.207,.224),tone)*lerp(1.,.66,burn)*(.57+.59*rB+.32*n1);   // brown smoke, darker deeper in
 cloudc*=lerp(.62,1.22,facet)*(.94+.12*micro);
-cloudc = lerp(cloudc, smokec, torn);
+float2 flowUV=UV*float2(6.,3.)+(n1-.5)*float2(.104,.091)+float2(.0032,-.0023)*max(0.,ImpactDir.w);
+float3 haze=Noise.SampleLevel(NoiseSampler,flowUV,1.4).rgb;
+float textureAmount=.76+.54*saturate(.56+2.*(n3-.51)+1.51*(haze.r-.42)+.62*(n1-.46));
+cloudc=lerp(cloudc,smokec*textureAmount,torn);
 col = lerp(col, cloudc * sun * (0.75 + 0.25 * c), c);
 col += float3(0.50, 0.10, 0.02) * 0.15 * exp(-iang / 0.12) * c * torn * ImpactA.z;                 // the smoke near the impact is lit from below
 col = lerp(col, float3(0.17, 0.105, 0.065) * (0.7 + 0.6 * n2) * (sun + 0.02), dome);               // the domes of the small impacts stand above the clouds
@@ -239,11 +263,20 @@ if (Tide > 0.001)
 col += float3(1.0, 0.70, 0.40) * pow(mk.r, 2.0) * CityLights * saturate(night) * (1.0 - 0.85 * c) * (1.0 - torn) * (1.0 - GlobalDust * 0.6);
 
 // ---- after the main impact: the front, the glowing crust, the molten centre
-float3 ck = Texture2DSample(Crack, CrackSampler, UV).rgb;
-float cw = 0.03 + 0.07 * saturate(1.0 - iang / max(rf, 0.01));
-float lines = (1.0 - smoothstep(0.0, cw, ck.r)) + 0.20 * (1.0 - smoothstep(0.0, 0.35, ck.g)) * (1.0 - smoothstep(0.3, 0.9, iang / max(rf, 0.01)));
+// The stress field is a distance atlas authored on the sphere. Small
+// off-axis inclusions break up its edges. The bright narrow openings are
+// modulated by local slag and by patches of smoke above the fissures.
+float2 distortion=(float2(n2,n3)-.49)*float2(.00062,.0013);
+float3 ck=Texture2DSampleGrad(Crack,CrackSampler,UV+distortion,gx,gy).rgb;
+float dField=.59*ck.r+.41*max(0.,(ck.g-.061)*.613497);
+float crust=saturate(.45+1.84*(n3-.44)+1.02*(n1-.45)+1.26*(n2-.46));
+float vent=1.-smoothstep(.016+.009*crust,.058+.036*crust,dField);
+float bank=1.-smoothstep(.035,.182,dField);
+float overcast=saturate(.43*c+.46*c*soot+.45*c*vort+.28*(rB-.5));
+float through=(.12+.88*crust)*(1.-.81*overcast);
+float lines=(.85*vent+.165*bank)*through;
 float behind = ion * (1.0 - smoothstep(rf * 0.78, rf * 0.92 + .000001, edge)) * exp(-iang / 0.6);
-col += float3(0.60, 0.075, 0.012) * 0.45 * ImpactA.w * behind * pow(saturate(lines), 1.6) * (0.45 + 1.1 * n1);
+col += float3(.82,.126,.024)*.93*ImpactA.w*behind*lines*(.41+.97*n1);
 // inside the circle: yellow-white at the impact, orange further out, dull dark red towards the front
 float tI = saturate(iang / max(rf, 0.01));
 float inner = ion * (1.0 - smoothstep(rf - 0.13, rf - 0.080, edge));
@@ -269,7 +302,7 @@ float3 wallc = float3(0.40, 0.31, 0.23) * SunCol.rgb * SunCol.a * (0.25 + 0.75 *
 col = lerp(col, wallc, wall * saturate(0.15 + 0.60 * bil));
 // Hot high-pressure front, fractured into arcs by the local
 // cloud banks. The wall cools before the bedrock loses its incandescence.
-float shock=.24+.76*saturate(.65+2.15*(n1-.51)+1.50*(n3-.5));
+float shock=.09+.91*saturate(.58+2.15*(n1-.51)+1.71*(n3-.5)+1.02*(micro-.34));
 float frontAge=max(ImpactDir.w,0.);
 float energy=1./(1.+frontAge*.032);
 col+=ion*float3(1.,.38,.103)*(1.51*shock*energy)*exp(-square((edge-rf)/(.003+.002*n1)))*saturate(ImpactA.z*3.);
@@ -295,17 +328,22 @@ col += ion * float3(1.0, 0.96, 0.90) * ImpactA.y * 28.0 * exp(-pow(iang / (0.05 
     float rr=.030+.127*spread;
     float skin=d+.044*(n3-.5)+.022*(n1-.5);
     float reach=max(0.,skin-rr);
-    float emission=exp(-reach*15.)*flash*(.69+.62*n2);
+    float eddy=saturate(.37+1.1*(n1-.44)+.85*(n3-.44)+.52*(n2-.41));
+    float emission=exp(-reach*(12.+9.*eddy))*flash*(.43+.65*eddy+.27*n2);
     float arc=.002+.020*t/(1.+.014*t);
     float wave=exp(-square((skin-arc)/(.007+.00044*t)))*exp(-t*.043);
     float basin=flash*(1.-smoothstep(arc*.53,arc,skin))*(1.-smoothstep(.12,.55,skin));
-    float fissure=1.-smoothstep(.005,.106,ck.r);
+    float fissure=(vent+.174*bank)*through;
+    float subduction=basin*bank*overcast;
+    col+=float3(.082,.009,.002)*subduction;
     float flame=exp(-t*.051);
-    col*=1.-basin*(.44+.27*n3);
-    col+=emission*float3(1.,.31,.065)*(.12+flame*1.36+.17*n1);
+    col*=1.-basin*(.23+.32*n3+.16*crust);
+    col+=emission*float3(1.,.241,.057)*(.024+flame*1.06+.107*eddy);
     col+=emission*emission*float3(3.,1.44,.39)*exp(-t*.26);
     col+=flash*float3(1.4,.49,.098)*wave*shock;
-    col+=basin*float3(1.11,.116,.015)*fissure*(.44+.74*flame)*(.5+n2);
+    col+=basin*float3(.93,.126,.021)*fissure*(.51+.84*flame)*(.57+n2);
+    col+=basin*float3(.56,.296,.065)*square(fissure)*square(crust);
+    col+=basin*float3(.034,.043,.066)*vort*(.12+.9*n3)*overcast;
 }
 col += addE;
 return col;
