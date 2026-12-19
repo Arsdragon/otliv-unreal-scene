@@ -37,6 +37,42 @@ Texture2D<float4> Crack:register(t6);
 SamplerState CrackSampler:register(s4);
 
 float square(float x){return x*x;}
+// Smooth 3D gradient noise in planet coordinates. The leading edge of the
+// blast is narrower than a cloud. Avoid magnifying the cloud atlas' block
+// boundaries or the rectangular lattice of its baked grain in this band.
+float waveCorner(int3 cell, float3 q){
+ uint h=asuint(cell.x)*0x9e3779b1u ^ asuint(cell.y)*0x85ebca77u ^ asuint(cell.z)*0xc2b2ae3du;
+ h^=h>>16; h*=0x7feb352du; h^=h>>15; h*=0x846ca68bu; h^=h>>16;
+ float3 g=float3(uint3(h,h>>10,h>>20)&1023u)*(2./1023.)-1.;
+ float r=max(.57-dot(q,q),0.);
+ float w=square(r*r);
+ return w*dot(q,g);
+}
+float flow(float3 p){
+ float3 c=floor(p+dot(p,float3(1./3.,1./3.,1./3.)));
+ float3 q=p-c+dot(c,float3(1./6.,1./6.,1./6.));
+ float3 order=step(q.yzx,q);
+ float3 u=min(order,1.-order.zxy);
+ float3 v=max(order,1.-order.zxy);
+ return 51.*(waveCorner(int3(c),q)+waveCorner(int3(c+u),q-u+1./6.)+
+             waveCorner(int3(c+v),q-v+1./3.)+waveCorner(int3(c)+1,q-.5));
+}
+float4 ridgeWarp(float3 n,float angularSize){
+ float3 q=float3(.8*n.z+.6*n.y,.8*n.y-.6*n.z,-n.x);
+ float a=flow(q*25.+float3(2.9,3.17,-1.3));
+ float b=flow(n.zxy*63.2+q*.21+.64*a);
+ float c=flow(q.yxz*164.7+n*7.5+.73*b+.23*a);
+ // Project fine spray in two different directions in the moving shell.
+ // Keep the high frequency octaves below the angular pixel limit.
+ float2 u=float2(.783*q.z+.622*q.x,.72*q.x-.64*q.z+.26*q.y)*6.17;
+ float2 v=float2(.83*q.y-.56*q.z,.24*q.z+.92*q.x+.31*q.y)*10.74;
+ float lod=max(.35,log2(max(.0001,angularSize*2900.)));
+ float2 small=Noise.SampleLevel(NoiseSampler,u+float2(a+b,c)*.052,lod).rg;
+ float2 tiny=Noise.SampleLevel(NoiseSampler,v+float2(c,a)*.048,lod+.73).gb;
+ float grain=dot(float4(small,tiny)-.5,float4(.81,.64,.57,.42));
+ return float4(a,b,c*(1.-smoothstep(.002,.009,angularSize)),grain);
+
+}
 float3 ocean(float2 UV,float3 Nl,float3 Ll,float3 Vl,float4 Ml) {
 float4 SunCol=shot[4],ImpactDir=shot[8],ImpactA=shot[9];
 float CityLights=shot[0].y,GlobalDust=shot[1].y,T=shot[1].w,Tide=shot[2].w;
@@ -56,7 +92,11 @@ float3 Id = normalize(ImpactDir.xyz);
 float iang = acos(clamp(dot(N, Id), -1.0, 1.0));
 float ion = step(0.0, ImpactDir.w);
 float rf = ImpactA.x;
-float edge = iang + (n1 - 0.5) * 0.05 + (n2 - 0.5) * 0.015;
+float4 turbulence=0;
+float angularSize=max(length(ddx(N)),length(ddy(N)));
+[branch] if (ion>.5) turbulence=ridgeWarp(N,angularSize);
+float displacement=dot(turbulence,float4(.020,.012,.0077,.010));
+float edge=iang+displacement+.0026*(n2-.5);
 float inside = ion * (1.0 - smoothstep(rf - 0.05, rf, edge));
 // round the impact: the angle round it (0..1) for the rays of ejecta and the streaks of what falls back
 float3 T1 = normalize(cross(Id, float3(0.0, 0.0, 1.0)) + 1e-5); float3 T2 = cross(Id, T1);
@@ -84,9 +124,9 @@ for (int i = 0; i < 6; i++)
     if (dot(N, Ni) > 0.9)
     {
         float along = ts - sh;
-        float trl = exp(-pow(tw / 0.0016, 2.0)) * step(-0.002, along) * (1.0 - smoothstep(0.03, 0.06, along));
+        float trl = exp(-square(tw / 0.0016)) * step(-0.002, along) * (1.0 - smoothstep(0.03, 0.06, along));
         addE += float3(1.0, 0.62, 0.30) * 2.4 * trl * exp(-max(along, 0.0) / 0.010) * step(age, 0.05);
-        trail = max(trail, exp(-pow(tw / (0.003 + 0.4 * max(along, 0.0) * 0.05), 2.0)) * smoothstep(0.004, 0.012, along) * (1.0 - smoothstep(0.05, 0.09, along))
+        trail = max(trail, exp(-square(tw / (0.003 + 0.4 * max(along, 0.0) * 0.05))) * smoothstep(0.004, 0.012, along) * (1.0 - smoothstep(0.05, 0.09, along))
                            * exp(-max(age, 0.0) / 9.0) * saturate(age + 4.0) * 0.55);
     }
     if (age < 0.0) continue;
@@ -273,7 +313,7 @@ if (Tide > 0.001)
         float pa = atan2(dot(N, a2), dot(N, a1)) / 6.2832 + 0.5;
         float ca = acos(clamp(dot(N, Pm), -1.0, 1.0));
         float cur = Texture2DSampleLevel(Noise, NoiseSampler, float2(pa * 14.0 + T * 0.004, T * 0.01), 0.0).g;
-        float ring = exp(-pow((ca - 0.32 - 0.03 * (cur - 0.5)) / 0.035, 2.0)) * (0.35 + 0.9 * cur);
+        float ring = exp(-square((ca - 0.32 - 0.03 * (cur - 0.5)) / 0.035)) * (0.35 + 0.9 * cur);
         col += float3(0.16, 0.62, 0.34) * 0.40 * Tide * ring * saturate(night + 0.15);
         // and along the night limb at high latitudes, where it is seen from the side
         col += float3(0.16, 0.62, 0.34) * 0.30 * Tide * pow(1.0 - nv, 2.5) * saturate(night) * smoothstep(0.30, 0.65, abs(N.z)) * (0.4 + 0.8 * cur);
@@ -321,10 +361,20 @@ float3 wallc = float3(0.40, 0.31, 0.23) * SunCol.rgb * SunCol.a * (0.25 + 0.75 *
 col = lerp(col, wallc, wall * saturate(0.15 + 0.60 * bil));
 // Hot high-pressure front, fractured into arcs by the local
 // cloud banks. The wall cools before the bedrock loses its incandescence.
-float shock=.09+.91*saturate(.58+2.15*(n1-.51)+1.71*(n3-.5)+1.02*(micro-.34));
+float surge=dot(turbulence,float4(-.26,.51,.64,-1.28));
+float steam=saturate(.26+1.22*high-.54*lower+.33*n2);
+float shock=.049+.951*saturate(.26+surge+.37*steam+.88*(micro-.45)+.59*(n2-.5));
 float frontAge=max(ImpactDir.w,0.);
 float energy=1./(1.+frontAge*.032);
-col+=ion*float3(1.,.38,.103)*(1.51*shock*energy)*exp(-square((edge-rf)/(.003+.002*n1)))*saturate(ImpactA.z*3.);
+// Integrate a thin bright crest over the pixel and soften the plume behind
+// it. This also keeps the distant limb stable when the camera rolls.
+float angularPixel=min(.018,fwidth(iang));
+float thickness=.0039+.0038*saturate(.22+steam*.5+turbulence.y+.59*turbulence.z);
+float filtered=sqrt(square(thickness)+.33*square(angularPixel));
+float ridge=exp(-square((edge-rf)/filtered))*thickness/filtered;
+float halo=exp(-square((edge-rf-.006)/(.014+.006*shock)));
+float impulse=shock*energy*saturate(ImpactA.z*3.)*ion*(.61+.62*steam);
+col+=impulse*(float3(1.,.352,.094)*(.64*ridge)+float3(.268,.128,.061)*(.75*halo));
 float source=smoothstep(-.50,1.05,ImpactDir.w)*(1.-smoothstep(20.,70.,ImpactDir.w));
 float radius=.035+.159*(1.-exp(-frontAge/5.));
 float distance=max(0.,iang-radius);
@@ -345,7 +395,7 @@ col += ion * float3(1.0, 0.96, 0.90) * ImpactA.y * 28.0 * exp(-pow(iang / (0.05 
     float flash=smoothstep(-.67,.42,age);
     float spread=(impactIndex==0?.92:1.)*(1.-exp(-.215*t));
     float rr=.030+.127*spread;
-    float skin=d+.044*(n3-.5)+.022*(n1-.5);
+    float skin=d+.74*displacement-.013*turbulence.x+.008*turbulence.z+.004*(n2-.5);
     float reach=max(0.,skin-rr);
     float eddy=saturate(.37+1.1*(n1-.44)+.85*(n3-.44)+.52*(n2-.41));
     float emission=exp(-reach*(12.+9.*eddy))*flash*(.43+.65*eddy+.27*n2);
