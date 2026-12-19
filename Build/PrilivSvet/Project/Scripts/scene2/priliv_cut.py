@@ -180,11 +180,21 @@ def hold(side,point,along):
 su._hold=hold
 
 def release(sv,t):
-    if not 496<=t<497.25:return
-    w=smooth(496,497.25,t)
-    pose,vis=su.pose(None,1.,w,(1,0,0))
-    sv.update(su.channels(pose,vis))
-    sv['T|TetherGrip']=su.to_unreal(tl.lerpv(su.HOLD_L,su.REEL_OUT,w))+(0.,0.,0.,1.)
+    if t<496:return
+    if t<497.25:
+        w=smooth(496,497.25,t)
+        pose,vis=su.pose(None,1.,w,(1,0,0))
+        sv.update(su.channels(pose,vis))
+        grip=tl.lerpv(su.HOLD_L,su.REEL_OUT,w)
+    else:
+        # TickTether keeps simulating eight segments after the snap. The
+        # direction is sampled at the cut, so a chapter start and a full
+        # take have different loose ends. Pull the line through the reel
+        # once the glove clears it, then stow the entire tube behind the
+        # visor in suit space. Leave the original slack and break intact.
+        feed=su.v_sub(su.REEL,su.REEL_OUT)
+        grip=su.v_add(su.REEL_OUT,su.v_mul(feed,20.*smooth(497.25,499.5,t)))
+    sv['T|TetherGrip']=su.to_unreal(grip)+(0.,0.,0.,1.)
 
 def get(t):
     import horizon

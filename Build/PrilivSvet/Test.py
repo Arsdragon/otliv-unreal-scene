@@ -74,8 +74,35 @@ def check_visor(ch):
     p=ch['X|bodyp'][130*20:218*20]
     assert p.min()>-27. and p.max()<50.
 
+def check_tether(ch):
+    """Bound every possible loose end, including a start after the snap."""
+    snap,release,stowed=(round(t*20) for t in (496.,497.25,499.5))
+    cable=ch['X|tether'][:,0]
+    grip=ch['T|TetherGrip'][:,:3].astype(float)
+    assert cable[snap-6:snap].min()>1. and np.all(cable[snap:]==0.)
+    assert np.allclose(grip[snap],cut.su.to_unreal(cut.su.HOLD_L))
+    assert np.allclose(grip[release],cut.su.to_unreal(cut.su.REEL_OUT))
+    assert np.linalg.norm(np.diff(grip[snap:stowed+1],axis=0),axis=1).max()<6.1
+    assert np.all(np.diff(grip[release:stowed+1,1])<=0.)
+    assert np.all(ch['X|hold'][stowed:]==0.)
+    # PrilivStory.cpp limits a frame to 250 ms. TickTether remembers the
+    # last length > 1 cm, or 85 cm when starting directly in free flight.
+    # The extra key covers a skipped sub-centimetre interpolated value.
+    length_cm=max(85.,float(cable[snap-6:snap].max()))
+    span=.82*length_cm
+    # LayTube: endpoint distance + worst sag + wobble + tube/cap margin.
+    # This bound covers all rotations of the free end and all 8 segments.
+    radius=span+math.sqrt(.375*span*(length_cm-span))+6.+2.
+    # SuitP1 has -90 degrees of yaw. Its local +Y is the forward axis
+    # of the free-flight view. The bound also holds between linear keys.
+    margin=-grip[stowed:,1].max()-radius
+    assert margin>30.,('loose tether in view',margin)
+    assert grip[stowed:,2].max()+radius < -20.
+    print('Stowed tether behind eye plane, minimum clearance (cm)',round(float(margin),2))
+
 def controls(ch):
     check_visor(ch)
+    check_tether(ch)
     def value(label,t):return ch[label][round(t*20),0]
     assert all(value('X|fade',t)==1. for t in (0,2,4,5.95,670,690))
     for label,t,x in [('H|Moon',221,0),('X|hold',497.6,0),('X|tether',496,0),
