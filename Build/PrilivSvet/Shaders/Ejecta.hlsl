@@ -1,0 +1,87 @@
+// Ballistic ejecta. Read the actual world position after the instance's
+// vertex motion. Colour depends on distance from each collision, never
+// on the view direction or where a particle lies on screen.
+cbuffer View : register(b0){float4 v[359];};
+cbuffer Priliv : register(b2){float4 k[26];};
+Texture2D<float4> relief:register(t2);
+Texture2D<float4> albedo:register(t3);
+Texture2D<float4> orm:register(t4);
+SamplerState sr:register(s0);
+SamplerState sa:register(s1);
+SamplerState so:register(s2);
+struct In {
+ centroid float4 T:TEXCOORD10;
+ centroid float4 N:TEXCOORD11;
+ float4 UV:TEXCOORD0;
+ nointerpolation uint id:INSTANCE_ID;
+ float3 W:TEXCOORD9;
+ float4 P:SV_Position;
+ bool face:SV_IsFrontFace;
+};
+struct Out {
+ float4 colour:SV_Target0;
+ float4 a:SV_Target1;
+ float4 b:SV_Target2;
+ float4 c:SV_Target3;
+};
+float3 world(float3 p){
+ float3 q=float3(.8660254*p.x-.50*p.y,.50*p.x+.8660254*p.y,p.z);
+ return float3(.96592583*q.x-.25881905*q.z,q.y,.25881905*q.x+.96592583*q.z);
+}
+float umbra(float3 P,float3 L,float4 body){
+ float3 to=body.xyz-P;
+ float z=dot(to,L);
+ float d=length(to-z*L)-body.w;
+ float w=max(12.,z*.012);
+ return 1.-smoothstep(0.,120.,z)*(1.-smoothstep(-w,w,d));
+}
+float3 bounce(float3 delta,float3 N,float3 normal,float age,float grain,float3 rock){
+ float t=smoothstep(-.45,.84,age)*(1.-smoothstep(18.,39.,age));
+ if(t<=0.)return 0.;
+ float3 d=world(normal)*(k[5].w+124.)-delta;
+ float r=max(1.,length(d));
+ float facing=saturate(.18+.82*dot(d/r,N));
+ // The surface horizon cuts off fragments on the opposite hemisphere.
+ float height=length(delta)-k[5].w;
+ float gate=saturate((height+950.-dot(-d,delta)/length(delta))*.002);
+ float lumen=t*gate;
+ float w=lumen/(1.+r*r*.00000073);
+ float3 light=rock*float3(3.92,1.27,.36)*w*(.052+.95*facing);
+ // Superheated melt droplets cool rapidly as they leave the curtain.
+ float melt=exp2(-r*.00172)*lumen*grain;
+ light+=float3(6.1,1.15,.051)*melt*(.19+.93*facing);
+ light+=float3(12.,5.,.8)*melt*melt;
+ return light;
+}
+Out main(In f){
+ float4 ws=f.P.x*v[44]+f.P.y*v[45]+f.P.z*v[46]+v[47];
+ float3 p=.01*ws.xyz/max(1.e-12,ws.w);
+ float3 V=-normalize(p),L=normalize(k[3].xyz);
+ float3 G=normalize(f.N.xyz),T=normalize(f.T.xyz),B=normalize(cross(G,T))*f.N.w;
+ float2 uv=f.UV.xy;
+ float2 xy=relief.Sample(sr,uv).rg*2.-1.;
+ float3 N=normalize(G*sqrt(max(.008,1.-dot(xy,xy)))+xy.x*T+xy.y*B);
+ float3 delta=p-k[5].xyz;
+ float3 E=-normalize(delta);
+ float3 base=albedo.Sample(sa,uv).rgb;
+ float ao=.14+.86*orm.Sample(so,uv).r;
+ float3 rock=base*ao;
+ float shadow=umbra(p,L,k[5])*umbra(p,L,k[6]);
+ float3 sun=k[4].rgb*k[4].w*shadow;
+ float3 sky=k[7].rgb*k[7].w*(.07+.93*saturate(dot(E,N)));
+ float3 rgb=rock*(sun*saturate(dot(L,N))+sky+float3(.023,.04,.067));
+ float rim=pow(1.-saturate(dot(N,V)),3.);
+ rgb+=rim*(.035*sky+.044*sun*saturate(dot(N,L)+.075))*ao;
+ // Instance index is constant throughout each flight, including in pause.
+ uint u=uint(f.id)*747796405u+2891336453u;
+ u=((u>>((u>>28)+4u))^u)*277803737u;
+ float grain=smoothstep(.54,1.,float(((u>>22)^u)&65535u)/65535.);
+ float age=k[8].w;
+ rgb+=bounce(delta,N,k[8].xyz,age,grain,rock);
+ rgb+=bounce(delta,N,k[16].xyz,age-42.,grain,rock);
+ rgb+=bounce(delta,N,k[17].xyz,age-89.,grain,rock);
+ Out o;
+ o.colour=float4(min(v[358].zzz,max(0.,rgb)*v[160].z),0.);
+ o.a=o.b=o.c=0;
+ return o;
+}
