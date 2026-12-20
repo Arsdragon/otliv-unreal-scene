@@ -32,6 +32,8 @@ button:disabled{opacity:.38;cursor:default}
 #reset{font-size:14px;color:var(--mist);background:none;border:none;padding:9px 5px}
 #reset:hover{color:var(--sun)}
 #state{display:block;margin-top:11px;color:var(--sky)}
+#take{margin-top:3px;font-size:14px;color:var(--mist)}
+#take:empty{display:none}
 #issue{color:var(--sun);margin-top:6px}
 #issue:empty{display:none}
 label{font-size:14px;color:var(--mist)}
@@ -78,12 +80,13 @@ nav{gap:8px 18px;padding-bottom:9px}nav .meta{width:100%}
 <div class="columns">
 <section>
 <h2>1. Время событий</h2>
-<p>По умолчанию используется сценарий на 11 минут 30 секунд. Для своего дубля откройте <strong>priliv_log.txt</strong> из папки с Priliv.exe. Выйдите из игры через Alt + F4 и сохраните журнал до следующего запуска.</p>
+<p>По умолчанию метки рассчитаны на 11 минут 30 секунд. После выхода из сцены выберите журнал по дате в папке <strong>Takes</strong>. Последний дубль также доступен в <strong>priliv_log.txt</strong> рядом с игрой.</p>
 <div class="line">
 <input type="file" id="file" hidden style="display:none" accept=".txt,text/plain">
 <button id="choose">Открыть журнал игры</button><button id="reset" hidden>Сбросить</button>
 </div>
 <div id="state" class="mono" role="status"></div>
+<div id="take" class="mono"></div>
 <div id="issue" role="alert"></div>
 </section>
 <section>
@@ -115,7 +118,7 @@ function parseTime(t){
  return m?Number(m[1])*60+Number(m[2])+Number((m[3]||'0').replace(',','.')):NaN;
 }
 let active=false,sync=false,offset=0,times=null,files={},busy=false;
-let voices=[],anchors=[],begin=0,total=690;
+let voices=[],anchors=[],begin=0,total=690,exportName='Priliv-Horizon';
 const details={visor:'Подъём светофильтра',Earth:'Земля в визоре',antenna:'Антенна станции','tether check':'Проверка фала',Moon:'Сближение с Луной',earthshine:'Свет Земли на Луне',perilune:'Ближайший пролёт',tension:'Натяжение фала',regrip:'Перехват поручня',separation:'Первые отделившиеся камни',swarm:'Поле обломков','second wave':'Вторая волна обломков','station break':'Разрушение станции',stabilize:'Замедление вращения','last words':'Последние слова',horizon:'Земля после удара'};
 const wall=q=>times.get(q.name);
 const defaults=()=>new Map([...parts,...lines].map(x=>[x.name,x.t]));
@@ -123,7 +126,7 @@ const youtubeTime=t=>t<3600?mmss(t):Math.floor(t/3600)+':'+mmss(t%3600);
 const plural=n=>n+' '+(n===1?'реплика':n>=2&&n<=4?'реплики':'реплик');
 function parseLog(txt){
  const table=txt.match(/table: 13801 rows, 1278 columns, 375 channels/g);
- if(!table||table.length!==1)throw Error('Выберите priliv_log.txt от одного запуска «Горизонт».');
+ if(!table||table.length!==1)throw Error('Выберите журнал одного дубля «Горизонта» из папки Takes или файл priliv_log.txt.');
  const startCode=txt.match(/test: start=([0-9.]+)/);
  const first=startCode?Number(startCode[1]):0;
  if(!Object.hasOwn(presets,String(first)))throw Error('Запуск должен быть из Priliv.exe или Chapters.exe.');
@@ -203,9 +206,16 @@ function render(){
  el('delta').textContent=Math.abs(offset)<.0001?'Без смещения':'Сдвиг '+(offset>0?'+':'−')+Number(Math.abs(offset).toFixed(3)).toLocaleString('ru')+' с';
  el('reset').hidden=!sync&&!offset&&!el('issue').textContent;
 }
-function start(run){
+function start(run,filename=''){
  sync=!!run;times=run?run.times:defaults();offset=0;
  begin=run?run.first:0;total=run?run.duration:690;
+ exportName='Priliv-Horizon';
+ el('take').textContent='';
+ const mark=/^(\d{4})-(\d{2})-(\d{2})_(\d{2})-(\d{2})-(\d{2})_(\d{2})m(\d{2})_fov(74|93|106)(?:_\d{3})?\.txt$/.exec(filename);
+ if(mark&&mark[7]+':'+mark[8]===mmss(begin)){
+    el('take').textContent='Дубль '+mark[3]+'.'+mark[2]+'.'+mark[1]+' в '+mark[4]+':'+mark[5]+':'+mark[6]+'  ·  '+mark[9]+'°';
+    exportName='Priliv-'+filename.slice(0,-4);
+ }
  voices=lines.filter(q=>times.has(q.name));
  anchors=[];el('anchor').replaceChildren();
  function group(title,items){
@@ -230,11 +240,11 @@ el('file').onchange=async()=>{
  el('file').value='';el('choose').disabled=el('reset').disabled=busy=true;
  render();let result=null,err='';
  try{
-   if(f.size>4*1024*1024)throw Error('Нужен текстовый журнал priliv_log.txt размером до 4 МБ.');
+   if(f.size>4*1024*1024)throw Error('Нужен текстовый журнал игры размером до 4 МБ.');
    result=parseLog(await f.text());
  }catch(e){err='Журнал не применён. '+e.message}
  el('choose').disabled=el('reset').disabled=busy=false;
- if(result)start(result);
+ if(result)start(result,f.name);
  else{el('issue').textContent=err;el('reset').hidden=false;render()}
 };
 el('reset').onclick=()=>start(null);
@@ -245,7 +255,7 @@ for(const id of ['ct','st'])el(id).onclick=()=>{
 for(const ext of ['srt','txt'])el(ext).onclick=()=>{
  if(!files[ext])return;
  const a=document.createElement('a');
- a.download=ext==='srt'?'Priliv-Horizon-RU.srt':'Priliv-Horizon-YouTube.txt';
+ a.download=exportName+(ext==='srt'?'-RU.srt':'-YouTube.txt');
  const url=URL.createObjectURL(new Blob([files[ext]],{type:'text/plain;charset=utf-8'}));
  a.href=url;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
 };

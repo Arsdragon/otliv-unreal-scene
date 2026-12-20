@@ -10,8 +10,8 @@ imports(){
  printf '%s\n' EXPORTS "$@" >obj/$name.def
  $M-dlltool --dllname $name.dll --def obj/$name.def --output-lib obj/$name.a
 }
-imports kernel32 GetModuleHandleW FindResourceW LoadResource LockResource SizeofResource GetModuleFileNameW GetFileAttributesW CreateProcessW CloseHandle ExitProcess
-imports user32 LoadCursorW LoadIconW SetProcessDPIAware SystemParametersInfoW AdjustWindowRect GetDC ReleaseDC RegisterClassW CreateWindowExW DestroyWindow ShowWindow UpdateWindow SetForegroundWindow GetMessageW TranslateMessage DispatchMessageW DefWindowProcW PostQuitMessage BeginPaint EndPaint InvalidateRect FillRect DrawTextW DrawIconEx GetAsyncKeyState MessageBoxW
+imports kernel32 GetModuleHandleW FindResourceW LoadResource LockResource SizeofResource GetModuleFileNameW GetFileAttributesW CreateProcessW CloseHandle ExitProcess GetLocalTime CreateMutexW GetLastError WaitForSingleObject GetExitCodeProcess GetFileAttributesExW CreateFileW ReadFile CopyFileW CreateDirectoryW
+imports user32 LoadCursorW LoadIconW SetProcessDPIAware SystemParametersInfoW AdjustWindowRect GetDC ReleaseDC RegisterClassW CreateWindowExW DestroyWindow ShowWindow UpdateWindow SetForegroundWindow GetMessageW TranslateMessage DispatchMessageW DefWindowProcW PostQuitMessage BeginPaint EndPaint InvalidateRect FillRect DrawTextW DrawIconEx GetAsyncKeyState MessageBoxW FindWindowExW GetWindowThreadProcessId IsWindowVisible PostMessageW
 imports gdi32 GetDeviceCaps GetStockObject SelectObject SetTextColor SetBkMode SetDCBrushColor CreateFontW CreateCompatibleBitmap CreateCompatibleDC DeleteDC DeleteObject BitBlt
 imports gdiplus GdiplusStartup GdiplusShutdown GdipLoadImageFromStream GdipDisposeImage GdipCreateFromHDC GdipDeleteGraphics GdipSetInterpolationMode GdipGetImageWidth GdipGetImageHeight GdipDrawImageRectRectI
 imports shlwapi SHCreateMemStream

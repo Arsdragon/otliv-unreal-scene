@@ -25,6 +25,7 @@ static const Cue chapters[]={
 enum { N=sizeof(chapters)/sizeof(*chapters), WIDTH=1064, HEIGHT=650, FIRST=65, STEP=30 };
 static const W *lensName[]={L"74°  Ближе",L"93°  Общий",L"106°  Шире"};
 static const W *lensValue[]={L"74",L"93",L"106"};
+static const W *ending[]={L"К главам",L"Выход",L"Чёрный экран"};
 static const int crop[]={568,794,1000};
 static int selection=0,lens=1,go=0,hot=-1,scale=1000;
 typedef struct { int x,y; } Point;
@@ -123,7 +124,8 @@ static void panelDraw(H dc){
  fill(dc,688,0,376,HEIGHT,panel);
  DrawIconEx(dc,sc(32),sc(19),icon,sc(36),sc(36),0,0,3);
  type(dc,3,paper,80,16,266,40,L"Падение Луны",0);
- type(dc,1,muted,345,18,311,38,L"Сцена 02     /     11 мин 30 с",2);
+ type(dc,0,archived?accent:muted,345,18,311,38,
+      archived?L"Журнал дубля сохранён в Takes":L"Мышь — обзор     /     11 мин 30 с",2);
  type(dc,2,paper,713,15,140,36,L"Главы",0);
  type(dc,0,muted,832,16,200,36,L"Стрелки  ↑  ↓",2);
  fill(dc,710,55,330,1,0x293846);
@@ -149,10 +151,17 @@ static void panelDraw(H dc){
  }
  fill(dc,438,552,218,44,hot==N+3?0xffdaa9:accent);
  type(dc,5,0x101820,438,552,218,44,selection?L"Начать с главы":L"Запустить сцену",1);
- type(dc,0,muted,32,608,624,26,L"В игре мышь поворачивает голову. Для автоматического обзора не двигайте её.",0);
+ type(dc,0,muted,32,607,205,32,L"ПОСЛЕ ФИНАЛА     Tab",0);
+ for(int i=0;i<3;i++){
+    int x=248+i*138,active=finish==i;
+    fill(dc,x,607,132,32,active?0x243747:(hot==N+4+i?0x1D2E3D:0x101B25));
+    if(active)fill(dc,x,637,132,2,accent);
+    type(dc,0,active?paper:muted,x,607,132,32,ending[i],1);
+ }
 }
 static int hit(int x,int y){
  if(x>=702 && x<1048 && y>=FIRST && y<FIRST+STEP*N)return (y-FIRST)/STEP;
+ if(y>=607 && y<639)for(int i=0;i<3;i++)if(x>=248+i*138 && x<380+i*138)return N+4+i;
  if(y>=552 && y<596){
   if(x>=438 && x<656)return N+3;
   for(int i=0;i<3;i++)if(x>=32+i*130 && x<156+i*130)return N+i;
@@ -174,6 +183,7 @@ static I events(H window,U msg,Q w,I l){
   case 0x100:
    switch(w){
     case 27:DestroyWindow(window);return 0;
+    case 9:finish=(finish+((GetAsyncKeyState(16)&0x8000)?2:1))%3;break;
     case 13:case 32:go=1;DestroyWindow(window);return 0;
     case 36:selection=0;break;
     case 35:selection=N-1;break;
@@ -197,6 +207,7 @@ static I events(H window,U msg,Q w,I l){
      if(k<N)selection=k;
      if(k==N+3 || (msg==0x203 && k<N)){go=1;DestroyWindow(window);return 0;}
      if(k>=N && k<N+3)lens=k-N;
+     if(k>=N+4 && k<N+7)finish=k-(N+4);
     }
     break;
   }
@@ -205,10 +216,13 @@ static I events(H window,U msg,Q w,I l){
  InvalidateRect(window,0,0);return 0;
 }
 static int chapter(void){
- SetProcessDPIAware();
- app=GetModuleHandleW(0);icon=LoadIconW(app,(const W*)1);
- Class wc={8,events,0,0,app,icon,LoadCursorW(0,(const W*)32512),0,0,L"PrilivChapters"};
- if(!RegisterClassW(&wc))return 0;
+ go=0;hot=-1;token=0;
+ if(!app){
+    SetProcessDPIAware();
+    app=GetModuleHandleW(0);icon=LoadIconW(app,(const W*)1);
+    Class wc={8,events,0,0,app,icon,LoadCursorW(0,(const W*)32512),0,0,L"PrilivChapters"};
+    if(!RegisterClassW(&wc))return 0;
+ }
  Rect work={0,0,1280,720};
  SystemParametersInfoW(48,0,&work,0);
  H screen=GetDC(0);scale=1000*GetDeviceCaps(screen,90)/96;ReleaseDC(0,screen);
@@ -220,7 +234,7 @@ static int chapter(void){
  const U style=0x00CA0000;
  AdjustWindowRect(&r,style,0);
  int w=r.r-r.l,h=r.b-r.t;
- H window=CreateWindowExW(0,wc.name,L"Падение Луны   /   Выбор главы",style,(work.r+work.l-w)/2,(work.b+work.t-h)/2,w,h,0,0,app,0);
+ H window=CreateWindowExW(0,L"PrilivChapters",L"Падение Луны   /   Выбор главы",style,(work.r+work.l-w)/2,(work.b+work.t-h)/2,w,h,0,0,app,0);
  if(!window)return 0;
  GdiInput input={1,0,0,0};
  if(GdiplusStartup(&token,&input,0))token=0;
@@ -234,6 +248,7 @@ static int chapter(void){
  for(int i=0;i<N;i++){
   if(image[i])GdipDisposeImage(image[i]);
   if(stream[i])(*(StreamV**)stream[i])->release(stream[i]);
+  image[i]=stream[i]=0;
  }
  if(token)GdiplusShutdown(token);
  for(int i=0;i<7;i++)DeleteObject(fonts[i]);
