@@ -4,29 +4,35 @@
 
 **11 минут 30 секунд** · 18 точек старта · 3 угла обзора · русский звук
 
-**[Скачать игру для Windows x64 · 687 МБ](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2.1-scene2-horizon/Priliv-Horizon-Win64.zip)** · [Обновление](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2.1-scene2-horizon/Priliv-Horizon-Update.zip) · [Для YouTube](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2.1-scene2-horizon/Priliv-Horizon-YouTube.zip) · [Все файлы](https://github.com/Arsdragon/otliv-unreal-scene/releases/tag/v1.2.1-scene2-horizon)
+**[Скачать игру для Windows x64 · 687 МБ](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.3-scene2-horizon/Priliv-Horizon-Win64.zip)** · [Обновление](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.3-scene2-horizon/Priliv-Horizon-Update.zip) · [Для YouTube](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.3-scene2-horizon/Priliv-Horizon-YouTube.zip) · [Все файлы](https://github.com/Arsdragon/otliv-unreal-scene/releases/tag/v1.3-scene2-horizon)
 
-**Горизонт 1.2.1** исправляет обрыв фала на 08:16. После того как астронавт отпускает поручень, трос втягивается и оставляет открытым вид на столкновение. Если у вас уже установлена версия 1.2, скачайте [исправление на 25,5 МБ](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2.1-scene2-horizon/Priliv-Horizon-1.2-to-1.2.1.zip). Закройте игру и распакуйте архив с заменой в папку с `Priliv.exe`. В полной сборке и обновлении для более ранних версий исправление уже есть.
+**Горизонт 1.3** сохраняет время каждого дубля в папке `Takes`. После финала `Priliv.exe` выдерживает четыре секунды на чёрном экране и закрывается. В `Chapters.exe` можно вернуться к выбранной главе, выйти из игры или оставить чёрный экран до Alt + F4. Сцену и её звук сохранили из версии 1.2.1 с исправленным фалом.
 
-| [08:40 · Луна и шаттл](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2.1-scene2-horizon/Priliv-Horizon-08m40.png) | [09:19 · Ночная сторона](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2.1-scene2-horizon/Priliv-Horizon-09m19.png) | [10:07 · Третья глыба](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2.1-scene2-horizon/Priliv-Horizon-10m07.png) |
+Для установленной **1.2.1** достаточно [обновления на 7,6 МБ](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.3-scene2-horizon/Priliv-Horizon-1.2.1-to-1.3.zip). Для **1.2 и более ранних версий** скачайте [обновление на 60 МБ](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.3-scene2-horizon/Priliv-Horizon-Update.zip). Закройте игру и распакуйте выбранный архив с заменой в папку рядом с `Scenes.exe`. В полную сборку входят все обновления и папка `YouTube`.
+
+| [08:40 · Луна и шаттл](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.3-scene2-horizon/Priliv-Horizon-08m40.png) | [09:19 · Ночная сторона](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.3-scene2-horizon/Priliv-Horizon-09m19.png) | [10:07 · Третья глыба](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.3-scene2-horizon/Priliv-Horizon-10m07.png) |
 |---|---|---|
-| ![Край атмосферы и шаттл](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2.1-scene2-horizon/Priliv-Horizon-08m40.png) | ![Выброс на ночной стороне](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2.1-scene2-horizon/Priliv-Horizon-09m19.png) | ![Третий удар](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2.1-scene2-horizon/Priliv-Horizon-10m07.png) |
+| ![Край атмосферы и шаттл](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.3-scene2-horizon/Priliv-Horizon-08m40.png) | ![Выброс на ночной стороне](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.3-scene2-horizon/Priliv-Horizon-09m19.png) | ![Третий удар](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.3-scene2-horizon/Priliv-Horizon-10m07.png) |
 
 В версии «Горизонт» первую вспышку видно на линии касания планет. На 08:40 перед зрителем проходит шаттл. На 09:16 вторая глыба достигает ночной стороны Земли, а на 10:03 третий удар виден над освещёнными облаками. Это сцена в реальном времени. Поверните камеру мышью или оставьте её неподвижной для автоматического обзора.
 
 **SHA-256 полного архива**
 
-`b03b2336411cc324fc3f905820f01bc0fa54ff5eba3c4d16633bf67bf4a655fc`
+`7357c832e78042764c435b4daca36815cc06bccd777c00061f4a1e0a21c8825f`
 
-[Суммы всех архивов](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2.1-scene2-horizon/Priliv-Horizon-SHA256.txt) · [Код с рассчитанными таблицами](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.2.1-scene2-horizon/Priliv-Horizon-Source.zip) · [Версия «Свет»](https://github.com/Arsdragon/otliv-unreal-scene/releases/tag/v1.1-scene2-svet)
+[Суммы всех архивов](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.3-scene2-horizon/Priliv-Horizon-SHA256.txt) · [Код с рассчитанными таблицами](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.3-scene2-horizon/Priliv-Horizon-Source.zip) · [Версия «Свет»](https://github.com/Arsdragon/otliv-unreal-scene/releases/tag/v1.1-scene2-svet)
 
 ## Как играть
 
 В полной сборке распакуйте каталог `Priliv` целиком и откройте **Priliv.exe**. Для выбора одного из 18 стартов и угла обзора в 74°, 93° или 106° запустите **Chapters.exe**. Для съёмки удара выберите «Главный удар» с 08:28 и 93°. Стартовая заставка и финальные титры отключены. [Подробности управления](ПРИЛИВ.txt).
 
+При старте через **Chapters.exe** выберите действие после финала мышью или клавишей Tab. Режим «К главам» сохраняет выбор главы и угол обзора для следующего дубля. Режим «Чёрный экран» удобен для записи всего рабочего стола. Остановите запись до нажатия Alt + F4. В меню нажмите Enter для повтора или Esc для выхода.
+
 ## Для монтажа
 
-В [YouTube](YouTube) есть 24 готовые метки глав, русские субтитры в формате SRT и автономная страница для подстройки времени. Сохраните `priliv_log.txt` из каталога игры до следующего запуска. Откройте `Priliv-Horizon-Sync.html` в браузере, выберите журнал и укажите момент начала первой подходящей реплики в вашей записи. Страница пересчитает время и позволит скачать оба файла. Журнал обрабатывается локально. Для каждого отдельного дубля нужен свой журнал.
+В [YouTube](YouTube) лежат 24 метки глав, русские субтитры SRT и автономный инструмент для подстройки времени. Перейдите в папку `YouTube` внутри распакованной игры и откройте `Priliv-Horizon-Sync.html`. Выберите из `Takes` текстовый журнал по дате, главе и углу обзора. Укажите начало первой подходящей реплики в записи. Страница пересчитает время и предложит скачать оба файла с именем дубля. Все данные обрабатываются на вашем компьютере.
+
+Игра записывает время событий. Видеозапись ведите своей программой захвата. Для каждого дубля нужна папка с правом записи. Последний журнал остаётся в `priliv_log.txt`. Если журнал недоступен, для выхода из игры нажмите Alt + F4.
 
 ## Основа
 
@@ -47,7 +53,7 @@ python BuildSvet.py /path/to/Windows/Scenes/Content/Paks ./SvetPaks --retoc /pat
 
 Сборщик сверяет файлы релиза по SHA-256, заменяет 81 запись, проверяет размещение и хеши BLAKE3 и собирает таблицы эпизода. В выходном каталоге будут `Scenes-Windows.pak`, `Scenes-Windows.utoc` и `Scenes-Windows_s1.ucas`. Скопируйте все три в `Scenes/Content/Paks` рабочей копии игры. Оставьте `Scenes-Windows.ucas` и оба файла `global` на месте.
 
-Загрузчики для Windows собираются из `Launcher`. В MSYS2 MinGW64 запустите `build.cmd` через cmd.exe. В Linux x86-64 с GCC и binutils MinGW-w64 выполните `bash Launcher/make.sh`. Скопируйте `Priliv.exe`, `Chapters.exe` и `ПРИЛИВ.txt` в каталог рядом с `Scenes.exe`.
+Загрузчики для Windows собираются из `Launcher`. В MSYS2 MinGW64 запустите `build.cmd` через cmd.exe. В Linux x86-64 с GCC и binutils MinGW-w64 выполните `bash Launcher/make.sh`. Скопируйте `Priliv.exe`, `Chapters.exe`, `ПРИЛИВ.txt` и папку `YouTube` в каталог рядом с `Scenes.exe`.
 
 ## Архивы для Windows
 
@@ -57,7 +63,7 @@ python BuildSvet.py /path/to/Windows/Scenes/Content/Paks ./SvetPaks --retoc /pat
 python PackSvet.py /path/to/Windows ./SvetPaks ./Dist
 ```
 
-Первый параметр указывает на папку оригинала с `Scenes.exe`. На этапе упаковки сборщик сверяет SHA-256 исходных файлов, проверяет секции IoStore и включает в игру только 30 файлов из списка `ConfigPack/v1.0-scene2.json` и шесть файлов новой версии. После записи он считывает каждый элемент ZIP и сверяет его с источником. Для повторного запуска укажите пустую папку. Параметры `--only Update` и `--only Win64` позволяют собрать архивы отдельно.
+Первый параметр указывает на папку оригинала с `Scenes.exe`. На этапе упаковки сборщик сверяет SHA-256 исходных файлов, проверяет секции IoStore и включает в игру только 30 файлов из списка `ConfigPack/v1.0-scene2.json` и девять файлов новой версии. После записи он считывает каждый элемент ZIP и сверяет его с источником. Для повторного запуска укажите пустую папку. Параметры `--only Update` и `--only Win64` позволяют собрать архивы отдельно. Пакет `--only 1.2.1-to-1.3` включает только загрузчики, инструкцию и папку YouTube. Сборщик создаёт его при совпадении SHA-256 всех трёх игровых контейнеров с версией 1.2.1.
 
 ## Работа над сценой
 
@@ -88,6 +94,8 @@ python tools\materials.py Impact Impact.cso
 ```
 
 ## Тесты
+
+Для проверки финала запустите «Последний осколок» с 10:44. В режиме «К главам» дождитесь возврата к выбранной главе. Измените угол обзора и повторите запуск в режиме «Чёрный экран». После затемнения подождите восемь секунд и нажмите Alt + F4. В папке `Takes` должны появиться два разных журнала с начальной отметкой `10m44`. Откройте оба в `YouTube/Priliv-Horizon-Sync.html` и проверьте углы обзора, две реплики и метки финала. В режиме «Выход» приложение должно закрыться само после отметки `phase: end` и четырёх секунд затемнения.
 
 Тест фала проверяет два варианта запуска. При полном проходе движок запоминает длину троса в момент обрыва. При старте со следующей главы остаётся штатная длина 85 см. В обоих случаях после 08:19,5 все восемь звеньев с учётом провисания и колебаний должны остаться за плоскостью камеры. Для визуальной проверки запустите «Обрыв фала» в 08:10 и дождитесь пролёта шаттла на 08:40.
 
