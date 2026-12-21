@@ -1,3 +1,4 @@
+import rail_mesh
 import orbiter
 from materials import install
 from arrival import arrival
@@ -31,6 +32,7 @@ def make(assets,base,publish,recalculate=True):
     pack(base,publish,{**install(assets),**all_meshes(assets,o.GEOM),**debris(assets),
         'frag_hero.uasset':arrival(read('frag_hero.uasset'),o.GEOM.parent/'moon_frag_hero'),
         **fields(assets),**hands(assets),**panel(assets),**near(assets),**ambient(assets),**tune(assets,data),
+        rail_mesh.KEY:rail_mesh.rebuild(read(rail_mesh.KEY)),
         orbiter.KEY:orbiter.mesh(read(orbiter.KEY)),
         'SM_Ball.uasset':bake_dust(read('SM_Ball.uasset')),'M_DustCloud.uasset':m,'T_CrackMoon.uasset':mask})
 if __name__=='__main__':

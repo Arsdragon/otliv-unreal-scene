@@ -139,54 +139,11 @@ def flybys(sv,t):
         sv['K|'+tag]=(max(.00001,width*(1-smooth(4,5.5,abs(u)))),)
         sv['H|'+tag]=(float(abs(u)<5.5),)
 
-# The rail is unoriented. Use the actual time of the two turns through
-# 90 degrees to let the right glove open, clear the rail and take a new
-# grip. Merely selecting the shortest quaternion changes hands in one frame.
+import handrail
 su=tl.SU
-def regrip(sv,bar,t):
-    if 140.25<t<142.95:
-        u=(t-140.25)/2.70
-        reverse=False
-    elif 202.30<t<205.70:
-        u=(t-202.30)/3.40
-        reverse=True
-    else:
-        return
-    b=su.v_norm(bar)
-    a=su.q_between((1.,0.,0.),b)
-    z=su.q_between((1.,0.,0.),su.v_mul(b,-1.))
-    k=smooth(.16,.84,u)
-    if reverse:k=1.-k
-    # Choose the path through the neutral position rather than an upside-down palm.
-    v=tuple((1-k)*x+k*y for x,y in zip(z,a))
-    q=su.v_mul(v,1/sqrt(sum(x*x for x in v)))
-    w=tuple(su.P1['sf_hand_grip_R']['loc'])
-    g=(w[0],su.RAIL_Y,su.RAIL_Z)
-    palm=(.32,.5,1.)
-    out=su.v_norm(su.v_sub(palm,su.v_mul(b,su.v_dot(palm,b))))
-    clear=su.v_mul(out,.098*bump(u,.02,.32,.66,.98))
-    w=su.v_add(su.v_add(g,clear),su.q_rot(q,su.v_sub(w,g)))
-    e=tuple(su.P1['sf_forearm_R']['loc'])
-    solved=su._arm('R',w,su.v_add(e,(0.,.05,-.05)),q)
-    released=.048<u<.952
-    for n,(loc,(a,b,c,d)) in solved.items():
-        sv['T|S_'+n]=su.to_unreal(loc)+(-b,c,-d,a)
-    sv['H|S_sf_hand_free_R']=(float(released),)
-    sv['H|S_sf_hand_grip_R']=(float(not released),)
-# The left glove's orientation is fixed, so its wrist offset must also be fixed.
-base_hold=su._hold
-def hold(side,point,along):
-    return base_hold(side,point,(1.,0.,0.))
-su._hold=hold
 
 def release(sv,t):
-    if t<496:return
-    if t<497.25:
-        w=smooth(496,497.25,t)
-        pose,vis=su.pose(None,1.,w,(1,0,0))
-        sv.update(su.channels(pose,vis))
-        grip=tl.lerpv(su.HOLD_L,su.REEL_OUT,w)
-    else:
+    if t>=497.25:
         # TickTether keeps simulating eight segments after the snap. The
         # direction is sampled at the cut, so a chapter start and a full
         # take have different loose ends. Pull the line through the reel
@@ -194,7 +151,7 @@ def release(sv,t):
         # visor in suit space. Leave the original slack and break intact.
         feed=su.v_sub(su.REEL,su.REEL_OUT)
         grip=su.v_add(su.REEL_OUT,su.v_mul(feed,20.*smooth(497.25,499.5,t)))
-    sv['T|TetherGrip']=su.to_unreal(grip)+(0.,0.,0.,1.)
+        sv['T|TetherGrip']=su.to_unreal(grip)+(0.,0.,0.,1.)
 
 def get(t):
     import horizon
@@ -211,6 +168,8 @@ def base_frame(t):
         return sv
     s=old(t)
     sv=tl.state(s)
+    if t<496.:
+        sv['T|CAM']=handrail.view_origin(sv,t)+sv['T|CAM'][3:]
     release(sv,t)
     # Open the sight line as the visor rises. This retains the near-field
     # shadows and keeps the helmet rim outside the main action.
@@ -220,8 +179,6 @@ def base_frame(t):
     def one(k,x):sv[k]=(x,)
     one('X|fade',1-smooth(6,9,t) if t<40 else float(t>=669.22))
     one('X|title',0.)
-    bar=tl.rail_in_body(s)
-    if bar:regrip(sv,bar,t)
     one('X|focus',visor.focus(t))
     # Cable tension reaches zero at 496. The chest takes a little longer to
     # catch up with the head. Anchor represents torso orientation only.
@@ -233,6 +190,7 @@ def base_frame(t):
         one("X|body",(sy[1]-y)*pace)
         one("X|bodyp",(sy[0]-p)*pace)
     visor.recoil(sv,t,s,HITS,view)
+    handrail.apply(sv,t)
     # Station trials, alarm and sparks. The sparks fan outward in three dimensions.
     for i in range(6):one('H|Spark%d'%i,0.)
     for i,(ts,pos) in enumerate(DIAG):

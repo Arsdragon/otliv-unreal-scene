@@ -31,7 +31,7 @@ def read(root):
         assert name not in ch and not phases
         ch[name]=v
         if name.startswith('T|'):
-            assert n==7 and abs(np.linalg.norm(v[:,3:],axis=1)-1).max()<1.e-5
+            assert n==7 and abs(np.linalg.norm(v[:,3:],axis=1)-1).max()<1.e-5,name
             assert np.sum(v[1:,3:]*v[:-1,3:],axis=1).min()>=-1.e-5
         if name.startswith('H|'):assert np.isin(v,[0,1]).all()
         if name.startswith('K|'):assert v.min()>=0
@@ -80,7 +80,7 @@ def check_tether(ch):
     cable=ch['X|tether'][:,0]
     grip=ch['T|TetherGrip'][:,:3].astype(float)
     assert cable[snap-6:snap].min()>1. and np.all(cable[snap:]==0.)
-    assert np.allclose(grip[snap],cut.su.to_unreal(cut.su.HOLD_L))
+    assert np.allclose(grip[6*20:snap+1],cut.su.to_unreal(cut.su.REEL_OUT))
     assert np.allclose(grip[release],cut.su.to_unreal(cut.su.REEL_OUT))
     assert np.linalg.norm(np.diff(grip[snap:stowed+1],axis=0),axis=1).max()<6.1
     assert np.all(np.diff(grip[release:stowed+1,1])<=0.)
@@ -101,6 +101,8 @@ def check_tether(ch):
     print('Stowed tether behind eye plane, minimum clearance (cm)',round(float(margin),2))
 
 def controls(ch):
+    from TestGrip import check as check_grip
+    check_grip(ch)
     check_visor(ch)
     check_tether(ch)
     def value(label,t):return ch[label][round(t*20),0]
