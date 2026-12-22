@@ -125,8 +125,10 @@ const defaults=()=>new Map([...parts,...lines].map(x=>[x.name,x.t]));
 const youtubeTime=t=>t<3600?mmss(t):Math.floor(t/3600)+':'+mmss(t%3600);
 const plural=n=>n+' '+(n===1?'реплика':n>=2&&n<=4?'реплики':'реплик');
 function parseLog(txt){
- const table=txt.match(/table: 13801 rows, 1278 columns, 375 channels/g);
- if(!table||table.length!==1)throw Error('Выберите журнал одного дубля «Горизонта» из папки Takes или файл priliv_log.txt.');
+ // The cues are unchanged. Horizon 1.4 adds the transforms and scales
+ // for the secondary breakup to the same 20 Hz clock.
+ const table=[...txt.matchAll(/table: (\d+) rows, (\d+) columns, (\d+) channels/g)];
+ if(table.length!==1||table[0][1]!=='13801'||!['1278/375','1311/408'].includes(table[0][2]+'/'+table[0][3]))throw Error('Выберите журнал одного дубля «Горизонта» из папки Takes или файл priliv_log.txt.');
  const startCode=txt.match(/test: start=([0-9.]+)/);
  const first=startCode?Number(startCode[1]):0;
  if(!Object.hasOwn(presets,String(first)))throw Error('Запуск должен быть из Priliv.exe или Chapters.exe.');

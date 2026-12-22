@@ -1,4 +1,4 @@
-"""Package the Win64 runtime, update or launcher kit and verify every byte.
+"""Package the Win64 runtime or complete scene update and verify every byte.
 
 Run after BuildSvet.py and the launcher build. The base release is read-only.
 No directory walks. A previous output is never replaced.
@@ -16,12 +16,6 @@ from VerifyPartition import verify
 
 PAKS = Path('Scenes/Content/Paks')
 BASENAME = 'Priliv-Horizon-'
-STEP = '1.2.1-to-1.3'
-PREVIOUS = {
-    'Scenes-Windows.pak': '5bf2cd119f00a05ac84a572635973cdd20948c0dd394abe7de54d56c99aea94d',
-    'Scenes-Windows.utoc': 'f778f982b4f6d1d2c31d8edf9bf0ae59d19a388730438d13a625ed66db48d579',
-    'Scenes-Windows_s1.ucas': 'e4d0cde576a95bd66d81ca930c131927a1a22b56507a8a0106e9d630eafd251e',
-}
 
 
 def valid_inputs(game, cooked):
@@ -38,7 +32,6 @@ def valid_inputs(game, cooked):
     for suffix in ('RU.srt', 'YouTube.txt', 'Sync.html'):
         rel = 'YouTube/' + BASENAME + suffix
         update[rel] = ROOT / rel
-    launcher = update.copy()
     for app in ('Priliv.exe', 'Chapters.exe'):
         with update[app].open('rb') as stream:
             if stream.read(2) != b'MZ':
@@ -60,11 +53,7 @@ def valid_inputs(game, cooked):
         if digest(path) != checksum:
             raise ValueError('Original runtime file changed: ' + member)
         runtime[member] = path
-    result = {'Update': update, 'Win64': {'Priliv/' + k: v for k, v in (runtime | update).items()}}
-    # A six-file kit is sufficient only if the installed game data is identical.
-    if all(digest(cooked / k) == h for k, h in PREVIOUS.items()):
-        result[STEP] = launcher
-    return result
+    return {'Update': update, 'Win64': {'Priliv/' + k: v for k, v in (runtime | update).items()}}
 
 
 def pack(target, files):
@@ -77,7 +66,7 @@ def pack(target, files):
             for member, source in sorted(files.items()):
                 if source.is_symlink() or not source.is_file():
                     raise ValueError('Expected an ordinary file ' + member)
-                entry = ZipInfo(member, date_time=(2026, 12, 20, 0, 0, 0))
+                entry = ZipInfo(member, date_time=(2026, 12, 22, 0, 0, 0))
                 entry.compress_type = ZIP_DEFLATED
                 entry.create_system = 0
                 entry.external_attr = 0x20
@@ -101,13 +90,11 @@ def main():
     cli.add_argument('original', type=Path, help='clean folder containing Scenes.exe from v1.0-scene2')
     cli.add_argument('cooked', type=Path, help='output folder of BuildSvet.py')
     cli.add_argument('out', type=Path, help='destination for ZIP files')
-    cli.add_argument('--only', choices=['Update', 'Win64', STEP])
+    cli.add_argument('--only', choices=['Update', 'Win64'])
     args = cli.parse_args()
     if not __debug__:
         cli.error('Run without -O to enable all verification steps.')
     files = valid_inputs(args.original.resolve(), args.cooked.resolve())
-    if args.only and args.only not in files:
-        cli.error('The launcher-only update requires the unmodified v1.2.1 scene data.')
     args.out.mkdir(parents=True, exist_ok=True)
     for name, manifest in files.items():
         if not args.only or args.only == name:
