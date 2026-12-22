@@ -1,3 +1,4 @@
+import vents
 import rail_mesh
 import orbiter
 from materials import install
@@ -23,6 +24,7 @@ def make(assets,base,publish,recalculate=True):
     read=lambda n:(assets/n).read_bytes()
     data=tag_dust(read('L_Priliv.umap'))
     motes,mats,params=field()
+    vents.check(motes)
     data=write_field(data,mats,params)
     (o.HERE/'roche_dust.json').write_text(json.dumps(motes,indent=1)+'\n')
     mask=bake(read('T_CrackMoon.uasset'),o.GEOM) if recalculate else read('faults.asset')

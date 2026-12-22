@@ -275,11 +275,18 @@ def minor_hits():
 def evolve(sv,t):
     e=observer(t)
     sv['V|EarthRel']=e+(RE,)
-    sv['V|ImpactDir']=body.tl.earth_local(contacts()[0][1])+(max(-1.,t-HIT),)
+    sv['V|ImpactDir']=body.tl.earth_local(contacts()[0][1])+(t-HIT,)
     # These two vectors carry the normals of the later strikes to the
     # surface, atmospheric and ejecta shaders. Ages outside the active pool.
     for i,slot in [(2,6),(1,7)]:
         sv['V|Imp'+str(slot)]=body.tl.earth_local(contacts()[i][1])+(-100.,)
+    if 315.<t<428.:
+        # The two deferred impact directions are free during breakup.
+        # Send the instantaneous lunar frame to the vent shader. Both
+        # event ages remain inactive until terrestrial entry.
+        q=reference(t)
+        for a,axis0 in ((6,X),(7,Y)):
+            sv['V|Imp'+str(a)]=qrot(q,axis0)+(-100.,)
     import spall
     spall.write(sv,t)
     if t<371.:return

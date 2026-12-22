@@ -48,9 +48,6 @@ def tag_dust(umap):
                 # The impact shader integrates a single volume per ray.
                 # A spherical proxy bounds the volume above the front.
                 pack_into('<iii',part,16,-192,1,-49)
-            elif j>=51:
-                # One smooth core plus four clusters of tiny specular glints.
-                pack_into('<iii',part,16,-192 if j==51 else -183,1,-53)
         elif n.startswith('StaticMeshComponent'):
             if size==112 and unpack_from('<iii',part,16)==(-193,1,-49):
                 # Render the transit with a dedicated chart of the opaque

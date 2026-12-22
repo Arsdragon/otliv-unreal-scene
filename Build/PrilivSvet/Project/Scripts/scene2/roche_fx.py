@@ -54,16 +54,19 @@ def dust(sv,t):
             a=max(age,0.);u=a/life
             loc=add(centre,add(pos,mul(vel,a)))
             rad=size*(1-exp(-a/(5.1+.66*(i%4))))*(1-.22*u)*(1-smooth(.43,1,u))
-            rad*=1.-smooth(483.18,508.33,t)
+            rad*=.73*(1.-smooth(458.18,503.33,t))
             q=o.qmul(tuple(frame),quat(.9*a,-.39*a,.34*a))
             place(i,loc,rad,q)
+        if 326.0<t<410.:
+            # One common volume for the slits, bounded in world space.
+            place(46,centre,3270.)
         for i,j in enumerate((3,4,5,7,8)):
             born,pos,vel,size,life,frame=MOTES[j]
-            a=t-born
-            if -.15<a<10.:
-                loc=add(centre,add(pos,mul(vel,max(a,0.)*.64)))
-                rad=(696,822,676,431,618)[i]*gate(a,0,.27,.31,7)*(.81*exp(-a*.88)+.33*exp(-a*.18))
-                place(51+i,loc,rad)
+            a=t-born-.4
+            if -.15<a<25.3:
+                loc=add(centre,add(pos,mul(vel,max(a,0.)*1.23)))
+                rad=size*.46*gate(a,0.,7.,10.,25.)
+                place(51+i,loc,rad,tuple(frame))
     for j in (0,2,1):
         elapsed=t-o.TIMES[j]
         if not -1.32<=elapsed<=39.42:continue

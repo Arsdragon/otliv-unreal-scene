@@ -77,6 +77,19 @@ Out main(In f){
  u=((u>>((u>>28)+4u))^u)*277803737u;
  float grain=smoothstep(.54,1.,float(((u>>22)^u)&65535u)/65535.);
  float age=k[8].w;
+ // Incandescent splinters leave the fissure on a much shorter cooling
+ // curve than the underlying rock. Light remains on the Moon-facing edge.
+ [branch] if(age < -91. && age > -193.){
+    float phase=age+131.;
+    float3 dc=p-k[6].xyz;
+    float away=max(0.,length(dc)-k[6].w);
+    float plume=exp2(-away*.0041);
+    float boost=smoothstep(-7.,1.2,phase)*(1.-smoothstep(5.,24.,phase));
+    float ember=plume*(.14+1.36*boost)*grain*grain;
+    float nl=saturate(dot(-normalize(dc),N));
+    rgb+=rock*float3(3.8,.81,.154)*boost*plume*(.11+nl);
+    rgb+=float3(1.,.19,.031)*ember*(.63+2.1*nl)+float3(2.5,.91,.16)*ember*ember;
+ }
  rgb+=bounce(delta,N,k[8].xyz,age,grain,rock);
  rgb+=bounce(delta,N,k[16].xyz,age-42.,grain,rock);
  rgb+=bounce(delta,N,k[17].xyz,age-89.,grain,rock);

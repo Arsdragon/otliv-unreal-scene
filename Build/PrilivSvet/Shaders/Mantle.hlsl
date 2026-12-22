@@ -32,7 +32,9 @@ void frame(uint id,float3 world,out float3 local,out float3x3 basis) {
                  normalize(primitives[p+6].xyz),
                  normalize(primitives[p+7].xyz));
  float3 offset=world-v[128].xyz+(v[125].xyz*2097152.-origin);
- local=mul(basis,offset)*(.0002/34.748);
+ float size=length(primitives[p+5].xyz);
+ float radius=(size>.33 ? size : rcp(max(.0001,size)));
+ local=mul(basis,offset)*(.0002/max(.002,radius));
 }
 float3 irregular(float3 p,float3 w){
  return stone.Sample(smp,p.yz).rgb*w.x
@@ -91,10 +93,24 @@ float3 exposed(float3 p,float3 normal,float3 V,uint id){
  float pressure=heat*(.23+.91*nl);
  // Bounce from hot vapour is a broad source underneath the broken piece.
  rgb+=rock*pressure*(float3(5.6,1.21,.24)+heat*float3(10.7,4.8,1.9));
- float window=saturate(k[0].w*.13+.4*entry);
+ float window=saturate(k[0].w*.10+.37*entry);
  float vein=cut*(.2+.8*grit)*saturate((.47-stones.g)*7.+.41);
  float melt=(vein+.25*cavity*cavity)*saturate(.059+.9*depth)*(.18+.82*quenched);
  melt*=window*(.62+.95*stones.g);
+ // Shallow hot veins cool first when they meet vacuum. The insulated
+ // interior remains incandescent for longer in the wider openings.
+ float stage=time+131.;
+ float onset=smoothstep(-4.4,1.9,stage);
+ float fissure=onset*(1.-smoothstep(6.,65.,stage));
+ float soot=saturate(.42+(grit-.4)*.73+.57*cavity+.31*stones.b);
+ float veinsHot=(.18+.82*smoothstep(.04,.85,soot))*fissure;
+ float strata=saturate(.52+.74*(stones.g-.39)-.67*(fines.b-.48));
+ float lobe=saturate(.27+1.13*depth+.23*strata-.31*grit);
+ float torn=pow(saturate(1.-abs(grit*.79+fines.b*.21-.52)*4.3),2.);
+ float fracture=saturate(1.45*(.73*stones.r+.27*fines.b-.298));
+ float rip=veinsHot*lobe*(.013+.29*torn+1.02*vein+.25*cavity)*(.29+1.73*fracture);
+ rgb+=float3(1.14,.18,.026)*rip;
+ rgb+=float3(.51,.29,.07)*rip*rip;
  rgb+=float3(1.26,.133,.011)*melt;
  rgb+=float3(1.03,.23,.021)*pow(max(0.,heat),1.5)*(.22+1.63*vein);
  return rgb;

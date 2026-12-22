@@ -69,6 +69,21 @@ def tracks(ch,index):
 
 def check(ch):
     shell()
+    # The translucent slit pass and its light on solid rock use the same
+    # launch times and a rotating frame. The old white flare mesh is gone.
+    time=np.arange(0,len(ch['V|ImpactDir']))*.05
+    assert np.max(abs(ch['V|ImpactDir'][:,3]-(time-d.HIT)))<.00004
+    mask=(time>=327.)&(time<=409.)
+    a=ch['V|Imp6'][mask,:3]
+    b=ch['V|Imp7'][mask,:3]
+    assert np.max(abs((a*b).sum(1)))<.000001
+    assert np.min(np.linalg.norm(np.cross(a,b),axis=1))>.999999
+    assert np.all(ch['H|DustHost_46'][mask]==1.)
+    assert np.all(ch['K|DustHost_46'][mask]==3270.)
+    assert np.allclose(ch['T|DustHost_46'][mask,:3]*.01,ch['V|MoonRel'][mask,:3],atol=.003)
+    for i in range(51,56):
+        k=ch['K|DustHost_'+str(i)][mask,0]
+        assert 40.<np.max(k)<480. and np.max(abs(np.diff(k)))<6.
     clearance=[]
     for group,ids in enumerate(plates.GROUPS):
         t=orbit.TIMES[group]

@@ -178,8 +178,15 @@ for (int j = 0; j < 8; j++)
     float head=exp(-square(ms_/.0028)-square(mw/.00135));
     addE+=float3(1.,.414,.12)*arc*2.67+float3(2.4,2.,1.56)*head*power*dur;
     addE+=float3(.128,.029,.006)*dur*exp(-square(ms_/.025)-square(mw/.0068));
-    float fl = acos(clamp(dot(N, Mi), -1.0, 1.0));
-    addE += float3(1.0, 0.85, 0.60) * 9.0 * exp(-max(ma, 0.0) * 6.0) * step(0.0, ma) * exp(-pow(fl / 0.007, 2.0));
+    // A glancing arrival leaves an elongated taper of hot gas on the
+    // actual entry bearing. Both the head and the wake cool in place.
+    float flight=max(0.,ma);
+    float release=smoothstep(-.085,.045,ma)*exp2(-flight*4.9);
+    float streak=square(ms_/(.0036+.0067*flight))+
+                 square((mw+.0012*(n1-.5))/(.00156+.0046*flight));
+    float coreLight=exp(-streak)*release;
+    float fireTrail=exp(-.26*streak)*release*(.5+.76*n3);
+    addE+=power*(float3(3.7,1.76,.49)*coreLight+float3(.99,.23,.041)*fireTrail);
 }
 
 // ---- clouds and their shadow

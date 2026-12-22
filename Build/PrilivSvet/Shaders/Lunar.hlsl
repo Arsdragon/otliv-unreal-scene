@@ -91,6 +91,51 @@ float3 orbiter(float2 footprint,float2 uv,float3 N,float3 V,float3 L) {
  if(id==11)lit=float3(.68,1.25,1.95);
  return lit;
 }
+// Vent profiles from tools/vents.py
+static const int ventCount = 19;
+static const float4 origins[ventCount] = {
+ float4(0.2622184,-0.9624782,-0.0698373,330.1000000),
+ float4(-0.9328120,-0.3593913,-0.0264501,346.8000000),
+ float4(-0.7208508,0.3470568,-0.5999381,356.3000000),
+ float4(0.0401338,-0.9501129,-0.3093134,365.1000000),
+ float4(-0.5686792,0.1832773,-0.8018812,370.3000000),
+ float4(-0.9419894,0.1498832,-0.3003180,377.4000000),
+ float4(0.4976542,-0.8612275,-0.1030895,380.1000000),
+ float4(-0.9622304,-0.1100629,0.2489955,382.4000000),
+ float4(0.0633434,0.1661902,-0.9840571,382.4500000),
+ float4(-0.4386099,0.4742536,0.7633511,382.9000000),
+ float4(-0.4468070,-0.8286133,-0.3372885,383.2000000),
+ float4(-0.8897622,-0.2724834,0.3661639,383.5000000),
+ float4(-0.6893639,-0.6552973,-0.3088088,384.3000000),
+ float4(-0.8587121,0.2664199,-0.4377602,384.5000000),
+ float4(0.7804505,-0.5899962,0.2068852,385.2000000),
+ float4(-0.5708428,0.3311291,0.7513268,385.7000000),
+ float4(-0.7848595,0.1294309,0.6060060,386.2000000),
+ float4(-0.9465771,-0.2767514,-0.1655306,389.3000000),
+ float4(-0.4466272,0.3792713,-0.8103564,389.7000000)
+};
+static const float4 strikes[ventCount] = {
+ float4(-0.9623529,-0.2661764,0.0550180,0.4500000),
+ float4(0.0934326,-0.1703125,-0.9809506,0.4900000),
+ float4(0.6746008,0.5499300,-0.4924335,0.4800000),
+ float4(-0.9988000,-0.0294510,-0.0391316,0.6200000),
+ float4(0.6690708,0.6701453,-0.3213246,0.5300000),
+ float4(0.2923709,0.8058741,-0.5148653,0.6600000),
+ float4(-0.8040395,-0.4134628,-0.4272809,0.7400000),
+ float4(-0.2418616,-0.0742184,-0.9674681,0.8300000),
+ float4(-0.9482140,0.3175457,-0.0074083,0.8600000),
+ float4(0.7478170,0.6636780,0.0173554,0.9500000),
+ float4(0.8258948,-0.5269628,0.2005191,1.1400000),
+ float4(-0.0139013,-0.7856941,-0.6184590,0.9200000),
+ float4(0.7244121,-0.6223316,-0.2965308,1.2400000),
+ float4(0.4893602,0.6798825,-0.5461559,1.0900000),
+ float4(-0.4922969,-0.7838894,-0.3783665,0.9100000),
+ float4(-0.7911850,-0.4664348,-0.3955564,0.8600000),
+ float4(-0.6013896,-0.3949034,-0.6945371,0.8800000),
+ float4(0.2515619,-0.3125523,-0.9159845,0.8400000),
+ float4(0.7171356,-0.3898382,-0.5777047,1.0200000)
+};
+// End vent profiles
 Out main(In f) {
  float4 ws=f.P.x*v[44]+f.P.y*v[45]+f.P.z*v[46]+v[47];
  float3 R=ws.xyz/max(1.e-12,ws.w);
@@ -155,6 +200,34 @@ Out main(In f) {
  float3 radiance=albedo*(float3(4.1,.77,.14)+float3(8.,3.3,.5)*fire*fire);
  col+=radiance*fire*(.58+.6*sand.g+.29*grain)*(.85+fissure*.85);
  col+=float3(.075,.015,.005)*exp(-altitude/620.)*hot;
+// No global flash. The heat moves along the original branches and only
+// their exposed margins return a warm glow to the neighbouring regolith.
+ [branch] if(t < -87. && t > -194.) {
+    float tick=t+514.;
+    float3 xAxis=normalize(k[16].xyz),yAxis=normalize(k[17].xyz);
+    float3 n=normalize(R*.01-k[6].xyz);
+    float3 siteN=mul(float3x3(xAxis,yAxis,cross(xAxis,yAxis)),n);
+    float flux=0.;
+    [loop] for(int i=0;i<ventCount;i++){
+        float dt=tick-origins[i].w;
+        if(dt< -1.85||dt>12.)continue;
+        float d2=dot(siteN-origins[i].xyz,siteN-origins[i].xyz);
+        float w=1./(.36+strikes[i].w);
+        float lag=dt-sqrt(d2)*4.2*w;
+        float ignition=smoothstep(-1.21,.36,lag)*exp2(-.63*max(0.,lag));
+        flux+=ignition*exp2(-d2*27.*w*w)*strikes[i].w;
+    }
+    float fault=saturate(1.-mask.r*(1.29+.46*grain));
+    float rough=saturate(.55+2.26*(sand.g-.52)+1.43*(grain-.47)-.37*sand.b);
+    float rise=smoothstep(355.,381.,tick);
+    float pulse=flux*(.86+1.25*rough)*smoothstep(.065,.37,width)*(.36+.64*rise);
+    float ember=saturate(.62*fault+.74*depth+.092*fault*grit);
+    float crest=pulse*ember*ember*(.45+1.22*az)*(.63+.79*rough);
+    col+=float3(1.12,.126,.012)*crest;
+    col+=float3(.65,.39,.095)*crest*crest*.11;
+    col+=float3(.89,.28,.076)*albedo*pulse*(.067+1.46*fault);
+ }
+
  Out o;
  o.colour=float4(min(max(0,col)*v[160].z,v[358].zzz),0);
  o.a=o.b=o.c=0;
