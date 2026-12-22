@@ -1,4 +1,4 @@
-"""Optional mesh contacts on the exported 20 Hz tracks. Needs python-fcl."""
+"""Optional mesh and ground contacts on the exported 20 Hz tracks. Needs python-fcl."""
 from pathlib import Path
 import os,sys
 os.environ['OPENBLAS_NUM_THREADS']='1'
@@ -40,7 +40,65 @@ class Fragment:
             self.idx=j
         return self.obj
 
+def ground(data, i):
+    """Sphere vs moving triangles at six samples per story row.
+
+    A low vertex can miss a contact that falls partway across an edge or
+    face. Transform the Earth centre to the unscaled local frame, so that
+    one FCL tree suffices even as an exposed rock loses mass.
+    """
+    name=plates.tag(i)
+    live=data['H|'+name][:,0]
+    # PrilivStory::Apply switches H at the middle of the interval. Other
+    # channels are linear, followed by quaternion normalization for T.
+    j=np.arange(371*20*6,(len(live)-1)*6)
+    j=j[live[(j+3)//6]>0.]
+    assert len(j)>0,name
+    row=j//6
+    alpha=((j%6)/6.).astype(np.float32)[:,None]
+    def blend(key):
+        x=data[key]
+        return (x[row]+alpha*(x[row+1]-x[row])).astype(float)
+    pose=blend('T|'+name)
+    earth=blend('V|EarthRel')[:,:3]
+    scale=blend('K|'+name)[:,0]*50.
+    assert np.all(scale>0.),name
+    inv=Rotation.from_quat(pose[:,3:]).inv()
+    point=inv.apply(earth-pose[:,:3]*.01)/scale[:,None]
+    vertices,centre,_=plates.solids(o.GEOM)[i]
+    radius=np.linalg.norm(vertices-centre,axis=1).max()
+    lower=(np.linalg.norm(point-centre,axis=1)-radius)*scale-o.RE
+    near=np.flatnonzero(lower<1.)
+    if not len(near):return len(j),0,0.,0.
+    faces=plates.arrays(plates.split_surface(o.GEOM),i)[1][:,[0,2,1]].copy()
+    model=body(vertices,faces)
+    probe=fcl.CollisionObject(fcl.Sphere(.0001))
+    request=fcl.DistanceRequest()
+    deepest=screen=0.
+    for t in near:
+        probe.setTranslation(point[t])
+        d=fcl.distance(model,probe,request,fcl.DistanceResult())
+        assert d>0.,(name,j[t]/120.)
+        altitude=(d+.0001)*scale[t]-o.RE
+        if altitude>=0.:continue
+        # Allow a tiny tolerance at the tangent plane of the curved ground.
+        # Bound the projected error for the closest framing at 1920x1080.
+        distance=np.linalg.norm(earth[t])-o.RE
+        assert distance>0.
+        px=-altitude*960./np.tan(np.deg2rad(37.))/distance
+        assert altitude>-.01 and px<.01,('below surface',name,j[t]/120.,altitude,px)
+        deepest=min(deepest,altitude)
+        screen=max(screen,px)
+    return len(j),len(near),deepest,screen
+
+def check_ground(data):
+    results=[ground(data,i)for i in range(36)]
+    poses,tests,km,pixels=zip(*results)
+    print('Surface at 120 Hz, poses',sum(poses),'triangle queries',sum(tests),
+          'min km',round(min(km),6),'maximum near-surface error in pixels',round(max(pixels),6))
+
 def check(data):
+    check_ground(data)
     cells=[Fragment(i,data)for i in range(36)]
     a,b=np.triu_indices(len(cells),1)
     group=np.array([c.group for c in cells])
