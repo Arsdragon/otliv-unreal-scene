@@ -189,7 +189,7 @@ Out main(In f) {
  float width=max(0.,k[0].z)*saturate(k[0].z*2.8+1.-1.2*mask.b);
  float w=max(.0001,width*(.62+.18*sand.b+.74*fire));
  float seam=1.-smoothstep(.20*w,w,mask.r);
- float grit=(1.-smoothstep(0.,.81*w,mask.g))*(1.-smoothstep(w,4.*w,mask.r));
+ float grit=(1.-smoothstep(0.,.81*w,saturate(mask.g*2.198)))*(1.-smoothstep(w,4.*w,mask.r));
  float fissure=saturate(seam+.46*grit)*smoothstep(.001,.07,width);
  float depth=1.-smoothstep(0.,.49*w,mask.r);
  float az=saturate((1.-mask.b)*1.12+.44*(sand.b-.6));
@@ -226,6 +226,36 @@ Out main(In f) {
     col+=float3(1.12,.126,.012)*crest;
     col+=float3(.65,.39,.095)*crest*crest*.11;
     col+=float3(.89,.28,.076)*albedo*pulse*(.067+1.46*fault);
+ }
+
+ // The upper green band follows the physical cut. Initial shock
+ // acceleration is slow enough to see a front racing up the first slab.
+ [branch] if(age>0.&&age<14.){
+    float3 u=t<40.5 ? k[8].xyz : t<86. ? k[16].xyz : k[17].xyz;
+    float3 a=float3(.8660254*u.x-.50*u.y,.50*u.x+.8660254*u.y,u.z);
+    float3 up=normalize(float3(.96592583*a.x-.25881905*a.z,a.y,.25881905*a.x+.96592583*a.z));
+    float gap=length(fromEarth-k[5].w*up);
+    float fast=step(40.5,t);
+    float hotEdge=saturate((mask.g-.515)*2.22);
+    float gritMix=1.93*(sand.g-.43)+2.21*(grain-.47)+.71*(sand.r-.39);
+    float rug=saturate(.39+gritMix);
+    float front=age-.18-gap*lerp(.00204,.00093,fast)+.58*(rug-.35)+.41*(mask.b-.58);
+    float opened=age-lerp(4.51,.29,fast)-gap*.00079;
+    float onset=smoothstep(-.12,.86,front);
+    float pressure=onset*exp2(-max(0.,opened-.32)*.93);
+    float spread=smoothstep(270.,2050.,gap);
+    pressure*=1.-smoothstep(1660.,3020.,gap);
+    pressure*=1.-smoothstep(7.8,13.8,age);
+    pressure*=lerp(1.,.49,spread)*(1.-smoothstep(550.,1370.+720.*fast,altitude));
+    float s=hotEdge*(.79+.46*rug);
+    float crack=smoothstep(.42,.96,s);
+    float crust=saturate(.69-1.8*(grain-.35)+.53*(sand.b-.53));
+    float flow=crack*(.055+.67*rug+.56*rug*rug)*pressure;
+    float core=flow*flow*(.46+.84*grain);
+    // Cool sections remain as crushed seams between glowing pockets.
+    col*=1.-(.57+.37*crust)*onset*crack*(1.-smoothstep(3.,7.,age));
+    col+=float3(1.81,.17,.020)*flow+float3(1.32,.91,.25)*core*core;
+    col+=albedo*float3(2.09,.48,.126)*s*pressure*(.34+.83*rug);
  }
 
  Out o;

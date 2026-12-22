@@ -124,8 +124,19 @@ for (int i = 0; i < 6; i++)
     if (dot(N, Ni) > 0.9)
     {
         float along = ts - sh;
-        float trl = exp(-square(tw / 0.0016)) * step(-0.002, along) * (1.0 - smoothstep(0.03, 0.06, along));
-        addE += float3(1.0, 0.62, 0.30) * 2.4 * trl * exp(-max(along, 0.0) / 0.010) * step(age, 0.05);
+        // The head has a smooth leading edge, a wider vapour envelope
+        // and a short afterglow as energy transfers to the surface.
+        float burning=smoothstep(-4.,-2.93,age)*(1.-smoothstep(-.08,.36,age));
+        float alongWake=max(0.,along);
+        float nose=min(0.,along);
+        float fade=exp2(-alongWake*94.)*(1.-smoothstep(.033,.078,alongWake));
+        float trailWidth=.00139+.034*alongWake;
+        float dist=square(tw/trailWidth)+square(nose/.00246);
+        float trl=exp(-dist)*fade;
+        float gas=exp(-dist*.28)*fade;
+        float spark=exp(-square(along/.0039)-square(tw/.00121));
+        addE+=burning*((trl+spark)*float3(1.39,.71,.19)+
+                        gas*(.19+1.3*n3)*float3(.81,.17,.032));
         trail = max(trail, exp(-square(tw / (0.003 + 0.4 * max(along, 0.0) * 0.05))) * smoothstep(0.004, 0.012, along) * (1.0 - smoothstep(0.05, 0.09, along))
                            * exp(-max(age, 0.0) / 9.0) * saturate(age + 4.0) * 0.55);
     }
@@ -144,8 +155,17 @@ for (int i = 0; i < 6; i++)
     float ridge=exp(-square(faceDist));
     addE+=lerp(float3(.41,.546,.744),float3(1.,.62,.27),inside)*sector*ridge*ringI;
     clear=max(clear,ridge*sector*ringI*.44);
-    dome = max(dome, (1.0 - smoothstep(rd * 0.45, rd, a)) * 0.9 * saturate(age / 3.0));
-    addE += float3(1.0, 0.95, 0.85) * 40.0 * exp(-age * 5.0) * exp(-pow(a / (0.004 * sz), 2.0));          // the flash
+    // The detached dust becomes a patchy downrange veil. Avoid a row
+    // of opaque discs over the cloud tops after the flash has passed.
+    float wake=(a+.18*ts)*(.82+.43*(1.-puff)+.24*n3);
+    float envelope=1.-smoothstep(rd*.27,rd*1.77,wake);
+    float swirls=saturate(.23+1.26*(n3-.34)+.48*sector);
+    dome=max(dome,envelope*swirls*saturate(age/2.8)*exp2(-age*.031));
+    float transfer=smoothstep(0.,.095,age)*exp2(-age*4.5);
+    float cone=exp(-square(a/(.0044*sz)));
+    float spray=saturate(.61+puff*.52+.81*(n3-.53));
+    addE+=float3(4.9,2.69,.71)*transfer*cone*spray;
+    addE+=float3(1.27,.195,.046)*transfer*exp(-abs(a)/(.008*sz))*(.1+sector);
     // the spot: bright orange at first, then it smoulders for a long time (it shows more in the dark behind the main front)
     float flare=exp(-age/5.6);
     float distanceToMelt=a*(.85+.28*n3)/(.0031*sz);
@@ -284,7 +304,7 @@ float textureAmount=.76+.54*saturate(.56+2.*(n3-.51)+1.51*(haze.r-.42)+.62*(n1-.
 cloudc=lerp(cloudc,smokec*textureAmount,torn);
 col = lerp(col, cloudc * sun * (0.75 + 0.25 * c), c);
 col += float3(0.50, 0.10, 0.02) * 0.15 * exp(-iang / 0.12) * c * torn * ImpactA.z;                 // the smoke near the impact is lit from below
-col = lerp(col, float3(0.17, 0.105, 0.065) * (0.7 + 0.6 * n2) * (sun + 0.02), dome);               // the domes of the small impacts stand above the clouds
+col = lerp(col, float3(.125,.102,.083)*(.37+1.16*n2) * (sun + 0.02), dome);               // the domes of the small impacts stand above the clouds
 col = lerp(col, float3(0.20, 0.15, 0.12) * (sun + 0.02), trail);                                      // the smoky tails of the fire trails
 
 // ---- air over the surface

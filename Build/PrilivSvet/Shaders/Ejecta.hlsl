@@ -48,7 +48,7 @@ float3 bounce(float3 delta,float3 N,float3 normal,float age,float grain,float3 r
  float w=lumen/(1.+r*r*.00000073);
  float3 light=rock*float3(3.92,1.27,.36)*w*(.052+.95*facing);
  // Superheated melt droplets cool rapidly as they leave the curtain.
- float melt=exp2(-r*.00172)*lumen*grain;
+ float melt=exp2(-r*.00161)*lumen*grain;
  light+=float3(6.1,1.15,.051)*melt*(.19+.93*facing);
  light+=float3(12.,5.,.8)*melt*melt;
  return light;
@@ -85,7 +85,8 @@ Out main(In f){
     float away=max(0.,length(dc)-k[6].w);
     float plume=exp2(-away*.0041);
     float boost=smoothstep(-7.,1.2,phase)*(1.-smoothstep(5.,24.,phase));
-    float ember=plume*(.14+1.36*boost)*grain*grain;
+    float speck=saturate(.28+.92*orm.SampleLevel(so,uv,0).g+.37*xy.x-.46*xy.y);
+    float ember=plume*(.11+1.02*boost)*grain*grain*(.24+.76*speck);
     float nl=saturate(dot(-normalize(dc),N));
     rgb+=rock*float3(3.8,.81,.154)*boost*plume*(.11+nl);
     rgb+=float3(1.,.19,.031)*ember*(.63+2.1*nl)+float3(2.5,.91,.16)*ember*ember;

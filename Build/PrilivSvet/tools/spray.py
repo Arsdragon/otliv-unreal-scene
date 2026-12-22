@@ -8,6 +8,7 @@ from scipy.spatial.transform import Rotation
 from scipy.spatial import cKDTree
 import roche_orbit as o
 import descent
+import splinters
 from s2_timeline import norm, qrot,sub,dot,cross,add,mul,length
 
 def field():
@@ -85,7 +86,7 @@ def field():
             frame=(Rotation.from_quat(frame)*Rotation.from_euler('xyz',[.17*i,.16*np.cos(i),.56*i])).as_quat()
         fans.append([round(t,3),pos.round(6).tolist(),vel.round(6).tolist(),round(radius,3),round(duration,3),frame.round(9).tolist()])
     centres=[];speeds=[];dims=[];delays=[]
-    total=7800
+    total=splinters.BASE
     for i in range(total):
         if i<1850:
             j=rng.choice(25,p=w)
@@ -153,6 +154,11 @@ def field():
         # The authoring units give a rock about 2 visual km long at scale 1.
         dims.append([diam*rng.uniform(.82,1.24),diam*rng.uniform(.62,1.),diam*rng.uniform(.45,.89)])
         centres.append(pos);speeds.append(speed);delays.append(t+d-383.)
+    for point,velocity,dim,launched in splinters.paths():
+        centres.append(point);speeds.append(velocity)
+        dims.append(dim);delays.append(launched)
+    total=len(centres)
+    assert total==splinters.BASE+splinters.count()
     cen=np.array(centres);v=np.array(speeds)
     delays=np.array(delays)
     life=np.full(total,1.e6)
@@ -173,7 +179,11 @@ def field():
         last=np.maximum(0.,h)
     # No accidental intersections with the visor. Assign the original
     # full-detail mesh to the largest angular silhouettes in the entire take.
-    extent=np.minimum(extent,near[:,None]*.019)
+    cap=np.where(np.arange(total)<splinters.BASE,.019,.042)
+    extent=np.minimum(extent,(near*cap)[:,None])
+    assert np.isfinite(extent).all() and np.min(extent)>0.
+    print(splinters.count(),'secondary splinters, nearest centre in km',
+          round(float(near[splinters.BASE:].min()),1))
     angle=extent[:,0]/near
     order=np.argsort(-angle,kind='stable')
     mats=np.zeros((total,4,4),dtype='<f8')
@@ -186,7 +196,7 @@ def field():
     return fans,mats[order],params[order]
 
 def write_field(b,mats,params):
-    assert len(mats)==len(params)==7800
+    assert len(mats)==len(params)==splinters.BASE+splinters.count()
     start=unpack_from('<I',b,4)[0]
     out=bytearray(b[:start])
     # The three mesh slots in L_Priliv are Huge0, Huge1 and Huge2.

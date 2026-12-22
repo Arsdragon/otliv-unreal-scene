@@ -113,6 +113,16 @@ float3 exposed(float3 p,float3 normal,float3 V,uint id){
  rgb+=float3(.51,.29,.07)*rip*rip;
  rgb+=float3(1.26,.133,.011)*melt;
  rgb+=float3(1.03,.23,.021)*pow(max(0.,heat),1.5)*(.22+1.63*vein);
+ // Fresh impacts break through old, cooled rock. Exposed mineral bands
+ // catch the contact flash and the smallest rivulets cool first.
+ float opening=smoothstep(.15,2.8,age)*(1.-smoothstep(6.5,17.,age));
+ float jet=opening*exp2(-altitude*.00083);
+ float fleck=saturate(.32+.89*(veins.r-.5)+1.61*(stones.g-.41)+1.1*(fines.b-.47));
+ float pocket=pow(saturate(.43*torn+.51*fleck+.43*cavity+.26*strata),3.1);
+ float flow=jet*(.41+1.44*depth)*(.32+1.68*fleck);
+ rgb+=float3(.093,.038,.019)*jet;
+ rgb+=float3(1.54,.198,.018)*flow*(.27*vein+.18*pocket+.075*torn);
+ rgb+=float3(1.76,.61,.086)*flow*vein*pocket;
  return rgb;
 }
 Out main(In f){
