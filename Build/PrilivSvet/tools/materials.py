@@ -21,10 +21,17 @@ SHADERS={
  'Lunar':(499, 29, '256d4df8bfbbba7d', '4e79eae09f563a3100000009', '55edf7c4148526106106814be7f70230f6de5192'),
  'Limb':(17,113,'9e1f018b33181804','b02387a693c4c05100000009','fc2e108eb898876f22f31e33abe8f66495ad8890'),
 }
+# The three passes that draw M_FragD share one source, one clock and a
+# single group with Ejecta. The last field is the TUMBLE_PASS define.
+VERTEX={
+ 'Tumble':(144, '62fb35ac36250b22', 0),
+ 'TumbleDepth':(788, '0b3039471d8a83c4', 1),
+ 'TumbleMotion':(7, '19eaf03961908601', 2),
+}
 INPUTS={HEADER:('f65a6cec2d9d706c00000008','4886004b433addb28dd1acb06fb8582f50ea1758')}
 INPUTS.update({'ScenePS_'+name+'.group':v[-2:] for name,v in SHADERS.items()})
 
-def validate(data):
+def validate(data,vertex=False):
     assert data[:4]==b'DXBC' and unpack_from('<I',data,24)[0]==len(data)
     chunks={}
     for i in range(unpack_from('<I',data,28)[0]):
@@ -32,7 +39,7 @@ def validate(data):
         size=unpack_from('<I',data,ix+4)[0]
         assert ix+8+size<=len(data)
         chunks[data[ix:ix+4]]=data[ix+8:ix+8+size]
-    assert unpack_from('<I',chunks[b'SHEX'])[0]==0x50
+    assert unpack_from('<I',chunks[b'SHEX'])[0]==(0x10050 if vertex else 0x50)
     assert b'ISGN' in chunks and b'OSGN' in chunks
     return chunks
 
@@ -40,12 +47,16 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 def source(name):
+    if name in VERTEX:
+        # As with fxc /D, the definition is applied before the file.
+        define=('#define TUMBLE_PASS %d\n'%VERTEX[name][2]).encode('ascii')
+        return define+(ROOT/'Tumble.hlsl').read_bytes().replace(b'\r\n',b'\n')
     return (ROOT/(name+'.hlsl')).read_bytes().replace(b'\r\n',b'\n')
 
 def store(name,binary):
     """Import a fresh fxc output after editing a material. No SDK needed for normal builds."""
-    assert name in SHADERS
-    validate(binary)
+    assert name in SHADERS or name in VERTEX
+    validate(binary,name in VERTEX)
     info={'source_sha256':sha(source(name)),'dxbc_sha256':sha(binary),
           'dxbc_zlib':base64.b64encode(zlib.compress(binary,9)).decode('ascii')}
     (ROOT/(name+'.json')).write_text(json.dumps(info,indent=1)+'\n',encoding='ascii',newline='\n')
@@ -55,7 +66,7 @@ def read(name):
     assert blob['source_sha256']==sha(source(name)), 'Recompile '+name+'.hlsl before packaging'
     binary=zlib.decompress(base64.b64decode(blob['dxbc_zlib'],validate=True))
     assert blob['dxbc_sha256']==sha(binary)
-    validate(binary)
+    validate(binary,name in VERTEX)
     return binary
 
 def uncompress(raw,size):
@@ -100,6 +111,12 @@ def install(assets):
         assert stage==3 and code_hash[target][0].hex()==signature
         assert [m for m,(a,n) in enumerate(maps) if (target,) in indices[a:a+n]]==[mat]
         assert gids[g][0].hex()==cid and g not in done
+        programs={target:name}
+        if name=='Ejecta':
+            for label,(index,digest,_) in VERTEX.items():
+                assert info(index)[:2]==(0,g) and code_hash[index][0].hex()==digest
+                assert [m for m,(a,n) in enumerate(maps) if (index,) in indices[a:a+n]]==[mat]
+                programs[index]=label
         done.add(g)
         a,n,size,z=groups[g]
         packed=(assets/key).read_bytes()
@@ -112,12 +129,14 @@ def install(assets):
         for (start,i),(end,_) in zip(order,order[1:]):
             assert end>start and info(i)[1]==g
             part=data[start:end]
-            if i==target:
+            if i in programs:
+                label=programs.pop(i)
+                vertex=label in VERTEX
                 p=part.index(b'DXBC')
                 q=p+unpack_from('<I',part,p+24)[0]
-                old=validate(part[p:q])
-                code=read(name)
-                new=validate(code)
+                old=validate(part[p:q],vertex)
+                code=read(label)
+                new=validate(code,vertex)
                 # All inter-stage semantic names, indices and register layouts
                 # must agree. The compiler may change the masks of read lanes.
                 for which in (b'ISGN',b'OSGN'):
@@ -127,11 +146,12 @@ def install(assets):
                         for j in range(count):
                             string,*desc,lanes=unpack_from('<6I',block,8+24*j)
                             yield block[string:].split(b'\0',1)[0],desc,lanes&255
-                    assert list(layout(old))==list(layout(new)),(name,which)
+                    assert list(layout(old))==list(layout(new)),(label,which,list(layout(old)),list(layout(new)))
                 part=part[:p]+code+part[q:]
             pack_into('<Q',buf,table+8*i,(len(out)<<34)|(entries[i][0]&0x3ffffffff))
             out+=part
         pack_into('<II',buf,lookup+16*g+8,len(out),len(out))
+        assert not programs
         output[key]=bytes(out)
     output[HEADER]=bytes(buf)
     return output

@@ -18,3 +18,18 @@ python tools\materials.py Limb %TEMP%\Limb.cso
 ```
 
 Сборка использует исходные карты материалов релиза Windows v1.0-scene2 и их привязки к параметрам. Файл `tools/materials.py` собирает изменённые группы отдельно, сохраняя остальные программы и смещения в пределах каждой группы. При несовпадении версии или регистра параметров сборка останавливается. Инструменты SDK и DLL в игру не добавляются.
+
+## Вращение осколков
+
+`Tumble.hlsl` читает оси и масштаб из GPU Scene, а скорость, длительность полёта и момент старта из пяти значений каждого экземпляра. Запуск с главы сохраняет положение, фазу вращения и нагрев каждого камня. Один исходник задаёт движение для цвета, глубины и векторов скорости. Варианты привязаны к материалу `M_FragD` версии 5.8.4. Сборщик проверяет индексы, сигнатуры и принадлежность группы только этому материалу.
+
+После изменения файла пересоберите все три варианта из каталога `Build/PrilivSvet` в командной строке Windows SDK.
+
+```cmd
+fxc /T vs_5_0 /E main /D TUMBLE_PASS=0 /O3 /Qstrip_reflect /Qstrip_debug /Qstrip_priv /Fo %TEMP%\Tumble.cso Shaders\Tumble.hlsl
+python tools\materials.py Tumble %TEMP%\Tumble.cso
+fxc /T vs_5_0 /E main /D TUMBLE_PASS=1 /O3 /Qstrip_reflect /Qstrip_debug /Qstrip_priv /Fo %TEMP%\TumbleDepth.cso Shaders\Tumble.hlsl
+python tools\materials.py TumbleDepth %TEMP%\TumbleDepth.cso
+fxc /T vs_5_0 /E main /D TUMBLE_PASS=2 /O3 /Qstrip_reflect /Qstrip_debug /Qstrip_priv /Fo %TEMP%\TumbleMotion.cso Shaders\Tumble.hlsl
+python tools\materials.py TumbleMotion %TEMP%\TumbleMotion.cso
+```
