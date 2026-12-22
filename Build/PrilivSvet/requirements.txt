@@ -5,3 +5,4 @@ blake3==1.0.12
 ispc_texcomp==1.0.1
 fast-simplification==0.2.0
 texture2ddecoder==1.0.6
+manifold3d==4.0.0

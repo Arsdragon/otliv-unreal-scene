@@ -1,0 +1,117 @@
+"""Contact, shell continuity and separation in the actual 20 Hz motion table."""
+import numpy as np
+from scipy.spatial.transform import Rotation
+import plates
+import spall
+import descent as d
+import roche_orbit as orbit
+from crust import surface
+
+def shell():
+    raw=surface(orbit.GEOM)
+    cut=plates.split_surface(orbit.GEOM)
+    assert len(cut['names'])==36
+    assert sorted([m for g in plates.GROUPS for m in g]+list(plates.EJECTED))==list(range(36))
+    total=area=vol=previous=0.
+    def outer(v,f,m):
+        a,b,c=v[f[m==0]].astype(float).transpose(1,0,2)
+        return np.linalg.norm(np.cross(b-a,c-a),axis=1).sum()*.5
+    for i in range(36):
+        v,f,m,n,uv=plates.arrays(cut,i)
+        assert np.isfinite(v).all() and np.isfinite(n).all() and np.isfinite(uv).all()
+        assert {0,1}==set(np.unique(m))
+        e=np.stack((f,np.roll(f,-1,axis=1)),-1).reshape(-1,2)
+        edges,counts=np.unique(np.sort(e,axis=1),axis=0,return_counts=True)
+        assert (counts==2).all(),('open fracture',i)
+        assert np.sum(e[:,0]>e[:,1])==len(edges)
+        total+=len(f)
+        a,b,c=plates.arrays(raw,i)[:3]
+        previous+=plates.centroid(a,b)[1]
+        vol+=plates.centroid(v,f)[1]
+        area+=outer(a,b,c)-outer(v,f,m)
+    assert abs(vol-previous)<1.e-6 and abs(area)<1.e-5,(vol-previous,area)
+    print('Watertight mesh sections',36,'triangles',int(total),'volume error',round(abs(vol-previous),10))
+
+def tracks(ch,index):
+    key=plates.tag(index)
+    part=ch['T|'+key].astype(float)
+    run=np.flatnonzero(ch['H|'+key][371*20:,0])+371*20
+    assert len(run) and np.all(np.diff(run)==1)
+    pose=part[run]
+    rot=Rotation.from_quat(pose[:,3:])
+    size=50.*ch['K|'+key][run,0].astype(float)
+    v,c,m=plates.solids(orbit.GEOM)[index]
+    center=pose[:,:3]*.01+rot.apply(c)*size[:,None]
+    earth=ch['V|EarthRel'][run,:3]
+    rel=center-earth
+    radius=size*np.linalg.norm(v-c,axis=1).max()
+    # Evaluate vertices only for bodies close enough to the planet.
+    # A sphere around the actual centre of mass bounds the rest.
+    lower=np.linalg.norm(rel,axis=1)-radius-orbit.RE
+    test=np.flatnonzero(lower<100.)
+    p=rot.inv().apply(pose[:,:3]*.01-earth)
+    r2=(v*v).sum(1)
+    for a in range(0,len(test),128):
+        j=test[a:a+128]
+        s=size[j,None]
+        r=p[j]
+        d2=(r@v.T)*(2*s)+s*s*r2+(r*r).sum(1)[:,None]
+        lower[j]=np.sqrt(d2.min(1))-orbit.RE
+    at=lower.argmin()
+    assert lower[at]>-.003,('submerged',key,run[at]/20,lower[at])
+    assert np.linalg.norm(np.diff(rel,axis=0),axis=1).max()<32.,('teleport',key)
+    # Only spent fragments may vanish before the final white cut.
+    if run[-1]<669*20:
+        # Bound angular size at the narrowest framing (74 degrees at 1080p).
+        span=2.*radius[-1]*1275./np.linalg.norm(center[-1])
+        assert span<1.,(key,run[-1]/20,span)
+    return run,lower,rel,rot,size
+
+def check(ch):
+    shell()
+    clearance=[]
+    for group,ids in enumerate(plates.GROUPS):
+        t=orbit.TIMES[group]
+        k=round(t*20)
+        base=plates.tag(ids[0])
+        approach=[]
+        original=[]
+        separated=[]
+        for i in ids:
+            name=plates.tag(i)
+            for op in ('T|','H|','K|'):
+                # No tiny light leaks along the future fracture planes.
+                first=126*20
+                a=ch[op+base][first:k+1]
+                b=ch[op+name][first:k+1]
+                if op=='T|':
+                    assert np.min(abs(np.sum(a[:,3:]*b[:,3:],axis=1)))>.999999
+                    a,b=a[:,:3],b[:,:3]
+                assert np.array_equal(a,b),(op,name,t)
+            run,lower,centers,rot,size=tracks(ch,i)
+            j=k-run[0]
+            assert lower[:j].min()>0.,('early contact',name)
+            approach.append(lower[j-1:j+2])
+            tm=t+spall.plan(i)[0]+3.
+            n=round(tm*20)-run[0]
+            assert size[n]>.5*orbit.RM
+            spin=np.degrees((rot[n]*rot[j].inv()).magnitude())
+            assert spin>1.,('no independent tumble',name,spin)
+            clearance.append(lower.min())
+            original.append(centers[j])
+            separated.append(centers[round((t+(9. if group==0 else 6.))*20)-run[0]])
+        before,hit,after=np.min(approach,axis=0)
+        assert before>.15 and abs(hit)<.003 and after>-.003,(group,before,hit,after)
+        a,b=np.triu_indices(len(ids),1)
+        def spans(x):return np.linalg.norm(np.asarray(x)[a]-np.asarray(x)[b],axis=1)
+        spread=np.median(spans(separated)-spans(original))
+        assert spread>125.,('no dispersal',group,spread)
+        print('Touchdown',int(t),'s,',len(ids),'pieces, first contact km',round(hit,5),
+              'median increase of separation km',round(spread,1))
+    for i in plates.EJECTED:
+        run,lower,*_=tracks(ch,i)
+        if i in d.minor_hits():
+            stamp=d.minor_hits()[i][0]
+            assert abs(run[-1]/20-stamp-3.4)<.16 and lower.min()<2.5
+        clearance.append(lower.min())
+    print('Minimum visible vertex altitude in km, all 36 bodies',round(min(clearance),6))

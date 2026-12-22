@@ -1,9 +1,8 @@
 """Rebuild the DirectX 11 static mesh render sections from the author's NPZ.
 
-Models in v1.0-scene2 already have the correct pivot, material slots, bounds
-and mobility. Keep the existing actor, package, collision and distance field.
-Use the full common boundaries for the non-Nanite LOD. Only the two
-visual sections, their vertex streams, size and index buffers are replaced.
+Keep the actor, package, mobility and pivots in v1.0-scene2. Rebuild the
+non-Nanite LOD, the two visual sections and the corresponding render bounds.
+The timeline computes contacts with the new visual mesh offline.
 """
 from struct import pack_into as put,unpack_from as get,pack
 from pathlib import Path
@@ -76,12 +75,21 @@ def restore(archive,stem,b):
     out+=b[indices:indices+18]+pack('<I',src_count*6)+b''.join(I)
     out+=b[end:end+88]+pack('<I',24*n+src_count*6)+b[end+92:]
     put('<Q',out,export+8,len(out)-bo)
+    # Replace the original small-chip visual bounds. Each new fracture
+    # occupies a different part of the lunar volume and can now tumble.
+    p=points.astype(float)*[5000.,-5000.,5000.]
+    lo,hi=p.min(0)-.3,p.max(0)+.3
+    mid,span=(hi+lo)*.5,(hi-lo)*.5
+    for off in (begin-258,begin-74,len(out)-211):
+        radius=get('<d',out,off+48)[0]
+        assert 1.<radius<12000.,(stem,off,radius)
+        put('<7d',out,off,*mid,*span,np.linalg.norm(span))
     assert len(out)-len(b)==24*(n-oldn)+src_count*6-size
     return bytes(out),size//6,src_count
 
 def all_meshes(folder,source):
-    from crust import surface
-    m=surface(source)
+    from plates import split_surface
+    m=split_surface(source)
     data={}
     original=0;after=0
     for name in m['names'].tolist():

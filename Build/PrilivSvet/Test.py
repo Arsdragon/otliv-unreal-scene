@@ -16,7 +16,7 @@ from s2_timeline import length,sub,dot
 def read(root):
     lines=(root/'priliv.txt').read_text(encoding='ascii').splitlines()
     rows,width,dt,begin=map(float,lines[0].split())
-    assert (rows,width,dt,begin)==(13801,1278,.05,0)
+    assert (rows,width,dt,begin)==(13801,1311,.05,0)
     assert (rows-1)*dt+begin==690
     raw=np.fromfile(root/'priliv.bin','<f4').reshape(int(rows),int(width))
     assert np.isfinite(raw).all()
@@ -35,7 +35,7 @@ def read(root):
             assert np.sum(v[1:,3:]*v[:-1,3:],axis=1).min()>=-1.e-5
         if name.startswith('H|'):assert np.isin(v,[0,1]).all()
         if name.startswith('K|'):assert v.min()>=0
-    assert k==width and len(ch)==375
+    assert k==width and len(ch)==408
     center=ch['V|EarthRel'][:,:3]
     for key in ('T|DustHost_56','T|DustHost_57'):
         assert np.allclose(ch[key][:,:3],100.*center,atol=.18,rtol=1.e-6)
@@ -202,43 +202,10 @@ def controls(ch):
             assert np.allclose(v,a,rtol=3e-6,atol=1.e-5),(k,t,a,v)
 
 def geometry(ch):
-    from crust import surface
-    model=surface(o.GEOM)
-    count=sum(len(model[n+'_F']) for n in model['names'])
-    assert len(model['names'])==36 and count==165072
+    from TestFracture import check
     momentum=sum(np.array(o.DRIFT[i])*o.MASS[i] for i in range(3))
     assert np.linalg.norm(momentum)<1.e-6
-    print('Common mesh',count,'triangles in 36 bodies. Net separation impulse',np.round(momentum,7))
-    def height(i,t):
-        name='Body%d'%i if i<3 else 'Chunk%02d'%(i-2)
-        x=ch['T|'+name][round(t*20)].astype(float)
-        scale=ch['K|'+name][round(t*20),0]*50. if i<3 else o.RM
-        v=verts[i]
-        points=Rotation.from_quat(x[3:]).apply(v*scale)+x[:3]*.01
-        return np.linalg.norm(points-ch['V|EarthRel'][round(t*20),:3],axis=1)-o.RE
-    verts=[model[n+'_V'].astype(float)*[1,-1,1] for n in model['names']]
-    for i,t in enumerate(o.TIMES):
-        assert abs(height(i,t).min())<.025
-        assert height(i,t-.05).min()>.15 and height(i,t+.05).min()<-.15
-        # A tumbling edge can touch and rebound several seconds before
-        # the nominal impact. Test every sample on the approach, plus the
-        # complete penetration path up to the last visible row.
-        start=514*20
-        for j in range(start,round(t*20)):
-            assert height(i,j/20).min()>0.,('early contact',i,j/20)
-        for j in range(round(t*20)+1,round((t+descent.DUR[i])*20)):
-            assert height(i,j/20).min()<0.,('rebound',i,j/20)
-        assert height(i,t+descent.DUR[i]-.05).max()<0
-        print('Contact',i,'at',t,'s, clearance (km)',np.round([height(i,t+k).min() for k in (-.05,0,.05)],4))
-        assert ch['K|Body%d'%i][round(t*20)+10,0]>.99*o.RM/50.
-    for i,(start,normal,end) in descent.minor_hits().items():
-        name='H|Chunk%02d'%(i-2)
-        assert height(i,math.floor(start*20)/20).min()>-.02
-        assert height(i,math.ceil(start*20)/20).min()<.02
-        if end<=690:
-            assert height(i,end-.05).max()<0
-            assert not ch[name][round(end*20):].any()
-    print('Surface tests passed for all three bodies and',len(descent.minor_hits()),'smaller contacts')
+    check(ch)
 
 def transit(ch):
     # This mesh is expressed in metres in the foreground. Track its profile
