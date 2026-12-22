@@ -61,20 +61,36 @@ def emit(i,model):
         # the result in the frame translated with the parent of the ISMs.
         origin=np.array(d.swarm(start))-d.observer(start)
         parent_speed=np.array(d.UP)*37.
-        thrust=seed.uniform(46.,143.) if big else seed.uniform(21.,65.)
+        thrust=seed.uniform(46.,143.) if big else seed.uniform(61.,149.)
         plume=axis*.67+np.array(norm(offset))*.33
         if np.dot(plume,plume)<.045:plume=axis
         if not big:count=(count+1)//2
         for n in range(count):
             size=min(55.,rock*seed.uniform(.74,1.25)/(seed.random()**1.12+.13))*factor
             if 3<=j<=7 and n==0 and big:size=seed.uniform(42.,84.)*factor
-            size=min(size,132.*scale*factor)
+            if big:
+                size=min(size,132.*scale*factor)
+            else:
+                # Long, thin slabs shatter in a few seconds. Retain broad
+                # pieces of the original lip among the fine spall. Their
+                # radii follow the volume and the remaining cross-section.
+                large=n==0 and j in (1,2,3,4,5,6)
+                if large:size=seed.uniform(94.,166.)*factor
+                else:size*=1.33
+                size=min(size,234.*scale*factor)
             # Start just under the emitting face, with the innermost
             # portion advected forward while the last stones emerge.
             along=seed.uniform(-.22,.29)
             spread=seed.normal(0.,.16 if n%3 else .33,3)
             outgoing=plume*(1.+along)+spread
             speed0=speed+outgoing*thrust*seed.uniform(.62,1.44)
+            if not big and large:
+                up=np.array(norm(cm))
+                side=np.array(norm(np.cross(up,[.11,.76,.41])))
+                phi=2.399963*j+i
+                tangent=side*np.cos(phi)+np.cross(up,side)*np.sin(phi)
+                speed0+=tangent*seed.uniform(78.,144.)
+                speed0+=up*(seed.uniform(69.,121.)-min(0.,float(speed0@up)))
             dt=seed.uniform(0.,min(.18,life*.036))
             point=np.array(cm)+offset*scale+speed*dt
             point+=seed.normal(0.,min(31.,44.*scale),3)-axis*(size*1.38+seed.uniform(4.,14.))

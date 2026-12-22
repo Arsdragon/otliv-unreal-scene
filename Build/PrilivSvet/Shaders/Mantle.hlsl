@@ -123,6 +123,18 @@ float3 exposed(float3 p,float3 normal,float3 V,uint id){
  rgb+=float3(.093,.038,.019)*jet;
  rgb+=float3(1.54,.198,.018)*flow*(.27*vein+.18*pocket+.075*torn);
  rgb+=float3(1.76,.61,.086)*flow*vein*pocket;
+ // Radiance reflected at the two smaller, earlier contacts.
+ [branch] if(time>14.8&&time<31.5) {
+    float4 p0=time<22.?k[15]:k[10];
+    float3 dp0=float3(.8660254*p0.x-.5*p0.y,.5*p0.x+.8660254*p0.y,p0.z);
+    float3 dir0=normalize(float3(.96592583*dp0.x-.25881905*dp0.z,dp0.y,.25881905*dp0.x+.96592583*dp0.z));
+    float3 hotPoint=(k[5].w+68.)*dir0-delta;
+    float sep=length(hotPoint);
+    float falloff=rcp(1.+sep*sep*.000013);
+    float pulse=smoothstep(-.21,.31,p0.w)*(1.-smoothstep(.6,4.92,p0.w));
+    float facing=saturate(.18+dot(n,hotPoint/max(1.,sep)));
+    rgb+=float3(2.43,.491,.077)*falloff*pulse*(.071+.76*facing+.27*falloff);
+ }
  return rgb;
 }
 Out main(In f){

@@ -16,6 +16,85 @@ float3 world(float3 p) {
  float3 q=float3(.8660254*p.x-.50*p.y,.50*p.x+.8660254*p.y,p.z);
  return float3(.96592583*q.x-.25881905*q.z,q.y,.25881905*q.x+.96592583*q.z);
 }
+float4 h4(float4 q){
+ float4 a=frac(q*.1031);
+ a*=a+33.33;
+ return frac((a+a)*a);
+}
+float f3(float3 p){
+ float3 b=floor(p),a=frac(p);
+ a=a*a*(3-2*a);
+ float id=dot(b,float3(1,47,173));
+ float4 i=h4(id+float4(0,1,47,48));
+ float4 j=h4(id+float4(173,174,220,221));
+ i=lerp(i,j,a.z);
+ float2 q=lerp(i.xz,i.yw,a.x);
+ return lerp(q.x,q.y,a.y);
+}
+float3 rot(float3 v) {
+ return float3(.00*v.x+.80*v.y+.60*v.z, -.80*v.x+.36*v.y-.48*v.z, -.60*v.x-.48*v.y+.64*v.z);
+}
+float3 blackbody(float temp) {
+ float w=saturate(temp);
+ float3 coal=float3(.08,.012,.004)*saturate(w*4);
+ float3 lava=float3(1.1,.089,.006)*pow(w,2.4);
+ float3 ash=float3(2.7,.55,.035)*pow(w,6.);
+ float3 core=float3(10.,4.65,1.25)*pow(w,16.);
+ return coal+lava+ash+core;
+}
+// Two independent contact plumes for the slabs that broke free first.
+// These land between the three primary explosions. The emitting column
+// is much lower and lies completely inside the atmospheric mesh.
+float3 vapour(float3 ray,float4 earth,float3 axis,float age,float reach) {
+ float3 center=earth.xyz+axis*earth.w;
+ float closest=dot(center,ray);
+ float3 miss=closest*ray-center;
+ float d2=dot(miss,miss);
+ if(d2>240100.||closest<0.)return 0.;
+ float chord=sqrt(max(0.,240100.-d2));
+ float lo=max(0.,closest-chord);
+ float hi=min(reach,closest+chord);
+ if(lo>=hi)return 0.;
+ // Tilt the fastest jets up-range. Drift the hot fine material through
+ // the slower, darker ejecta, letting it cool from the rim inwards.
+ float3 x=normalize(cross(axis,float3(0,0,1.)));
+ float3 y=cross(axis,x);
+ float t=max(0.,age);
+ float launch=1.-exp2(-t*2.13);
+ float width=28.+131.*launch+22.*t;
+ float height=24.+165.*launch*(1.-smoothstep(.7,4.9,t));
+ float flash=smoothstep(-.09,.27,age)*(1.-smoothstep(1.1,5.8,t));
+ float3 glow=0.;
+ float dt=(hi-lo)/24.;
+ float3x3 frame=float3x3(x,y,axis);
+ float3 q=mul(frame,ray*(lo+.5*dt)-center);
+ float3 stepVec=mul(frame,ray*dt);
+ [loop] for(int j=0;j<24;++j,q+=stepVec){
+    float h=q.z+.5*dot(q.xy,q.xy)/earth.w;
+    float z=h/height;
+    if(z<-.2||z>1.6)continue;
+    float2 lateral=(q.xy-float2(.55,-.36)*h)/(width*(.81+.55*z));
+    float r=length(lateral);
+    if(r>=1.6)continue;
+    float3 p=q*.017-float3(.91,-.63,2.31)*t;
+    float rock=f3(p);
+    float layer=f3(rot(p)*2.37-t);
+    float grain=f3(rot(rot(p))*5.3);
+    float noise=.56*rock+.28*layer+.16*grain;
+    float branch=saturate(.15+(noise-.25)*1.52);
+    float roof=.68+.42*(rock-.49)+.41*(layer-.5);
+    float detail=saturate(1.81*(noise-.18)+.53*(grain-.47));
+    float body=1.-smoothstep(.41,1.38,abs(z)/max(.18,roof));
+    float envelope=body*(1.-smoothstep(.21,.74+.67*branch,r));
+    float rim=saturate(1.13-.38*z-.49*r);
+    float temp=flash*rim*(.52+.61*detail)*(1.-.44*smoothstep(.18,3.6,t));
+    float3 hot=blackbody(temp)*(.18+1.61*detail);
+    float3 aerosol=float3(.31,.076,.019)*branch*flash;
+    glow+=(hot+aerosol)*envelope*dt/max(87.,width);
+ }
+ return glow;
+}
+
 float4 main(In f):SV_Target {
  float3 ray=normalize(f.P.x*v[44].xyz+f.P.y*v[45].xyz+f.P.z*v[46].xyz+v[47].xyz);
  float4 E=k[5];
@@ -60,5 +139,22 @@ float4 main(In f):SV_Target {
  }
  rgb*=1.-.94*fade;
  rgb+=float3(.69,.167,.034)*heat*(upper*.69+edge*.19)*saturate(f.fog.w);
+ // At the smaller contacts the heated edge absorbs blue air too.
+ float timer=k[8].w;
+ [branch] if(timer>14.8&&timer<31.5){
+    float4 mark=timer<22.?k[15]:k[10];
+    float elapsed=mark.w;
+    if(elapsed>-.12&&elapsed<5.9){
+        float3 normal=normalize(world(mark.xyz));
+        float z=E.w*E.w-dot(p,p);
+        float reach=z>0.?t-sqrt(max(0.,z)):1.e6;
+        float3 splash=vapour(ray,E,normal,elapsed,reach);
+        float3 foot=E.xyz+normal*E.w;
+        float dist=length(foot-ray*dot(ray,foot));
+        float veil=(1.-smoothstep(130.,580.,dist))*smoothstep(-.12,.37,elapsed);
+        veil*=1.-smoothstep(1.07,5.41,elapsed);
+        rgb=rgb*(1.-.72*veil)/(1.+.93*splash.r)+splash*max(0.,f.fog.w)*1.36;
+    }
+ }
  return float4(min(v[358].zzz,rgb*v[160].z),0);
 }

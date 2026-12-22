@@ -69,6 +69,7 @@ def tracks(ch,index):
 
 def check(ch):
     shell()
+    small_contacts(ch)
     # The translucent slit pass and its light on solid rock use the same
     # launch times and a rotating frame. The old white flare mesh is gone.
     time=np.arange(0,len(ch['V|ImpactDir']))*.05
@@ -130,3 +131,30 @@ def check(ch):
             assert abs(run[-1]/20-stamp-3.4)<.16 and lower.min()<2.5
         clearance.append(lower.min())
     print('Minimum visible vertex altitude in km, all 36 bodies',round(min(clearance),6))
+
+def small_contacts(ch):
+    # Terrain, small fragments, dust and the reflected light must use
+    # exactly the same contact clocks even when jumping across chapters.
+    impacts=d.minor_hits()
+    assert set(plates.EJECTED)&impacts.keys()=={4,6}
+    for index,slot in ((4,5),(6,0)):
+        when,normal,_=impacts[index]
+        mid=round(when*20)
+        key='V|Imp'+str(slot)
+        local=orbit.tl.earth_local(normal)
+        live=ch[key][mid-5:mid+66]
+        assert np.max(abs(live[:,:3]-local))<.0001,(index,'plume normal')
+        assert abs(float(ch[key][mid,3]))<.025
+        assert np.min(np.diff(live[:,3]))>.02
+        assert np.min(np.diff(live[:,3]))<.06
+        for j in range(51,56):
+            name='DustHost_'+str(j)
+            size=ch['K|'+name][mid-4:mid+172,0]
+            assert size[0]<.01 and size[-1]<.01 and 177.<max(size)<415.
+            win=slice(mid+10,mid+63)
+            assert np.all(ch['H|'+name][win]==1.)
+            relative=ch['T|'+name][win,:3]*.01-ch['V|EarthRel'][win,:3]
+            alt=np.linalg.norm(relative,axis=1)-d.RE
+            assert alt.min()>0. and alt.max()<205.
+            assert np.linalg.norm(relative-np.asarray(normal)*d.RE,axis=1).max()<495.
+        print('Oblique impact',index,'at',round(when,3),'s, all five ejecta streams verified')

@@ -100,6 +100,8 @@ def dust(sv,t):
             q=o.z_to(norm(add(mul(normal,.66-s),tangent)))
             place(i,loc,rad,o.qmul(q,quat(0.,m*117.+dt*4.88,0.)))
         break
+    import ejecta_dust
+    ejecta_dust.fragments(place,t)
 
 def grade(sv,t,s):
     def set1(k,v):sv[k]=(v,)

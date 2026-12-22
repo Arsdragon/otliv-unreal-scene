@@ -258,6 +258,18 @@ Out main(In f) {
     col+=albedo*float3(2.09,.48,.126)*s*pressure*(.34+.83*rug);
  }
 
+ // Radiance reflected at the two smaller, earlier contacts.
+ [branch] if(t>14.8&&t<31.5) {
+    float4 p0=t<22.?k[15]:k[10];
+    float3 dp0=float3(.8660254*p0.x-.5*p0.y,.5*p0.x+.8660254*p0.y,p0.z);
+    float3 dir0=normalize(float3(.96592583*dp0.x-.25881905*dp0.z,dp0.y,.25881905*dp0.x+.96592583*dp0.z));
+    float3 hotPoint=(k[5].w+68.)*dir0-fromEarth;
+    float sep=length(hotPoint);
+    float falloff=rcp(1.+sep*sep*.000013);
+    float pulse=smoothstep(-.21,.31,p0.w)*(1.-smoothstep(.6,4.92,p0.w));
+    float facing=saturate(.18+dot(N,hotPoint/max(1.,sep)));
+    col+=float3(2.43,.491,.077)*falloff*pulse*(.071+.76*facing+.27*falloff);
+ }
  Out o;
  o.colour=float4(min(max(0,col)*v[160].z,v[358].zzz),0);
  o.a=o.b=o.c=0;
