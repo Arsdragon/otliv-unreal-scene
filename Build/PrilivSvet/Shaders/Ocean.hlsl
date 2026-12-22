@@ -121,7 +121,7 @@ for (int i = 0; i < 6; i++)
     float3 tg = normalize(normalize(Ml.xyz) - Ni * dot(normalize(Ml.xyz), Ni) + 1e-5);
     float ts = atan2(dot(N, tg), dot(N, Ni)); float tw = dot(N, normalize(cross(Ni, tg)));
     float sh = max(-age, 0.0) * 0.015;
-    if (dot(N, Ni) > 0.9)
+    if (ImpactDir.w<0. && dot(N, Ni) > 0.9)
     {
         float along = ts - sh;
         // The head has a smooth leading edge, a wider vapour envelope
@@ -161,6 +161,21 @@ for (int i = 0; i < 6; i++)
     float envelope=1.-smoothstep(rd*.27,rd*1.77,wake);
     float swirls=saturate(.23+1.26*(n3-.34)+.48*sector);
     dome=max(dome,envelope*swirls*saturate(age/2.8)*exp2(-age*.031));
+    // A luminous contact behind the low airborne curtain. Transport
+    // heat away from the leading edge at a finite speed on the sphere.
+    [branch] if(ImpactDir.w>14.&&age<31.&&a<.208){
+        float lift=1.-exp(-1.61*age);
+        float shockRadius=.012+.061*lift+.006*age;
+        float turbulence=.82+.32*puff+.15*n1;
+        float shell=a*turbulence+.006*(n3-.5);
+        float rock=1.-smoothstep(.013,.063,shell);
+        float wave=exp(-square((shell-shockRadius)/(.004+.005*lift)));
+        float fusion=exp(-max(0.,shell-.012)*39.)*smoothstep(.0,.21,age);
+        float fleck=saturate(.11+.83*puff+.64*(n2-.34));
+        addE+=float3(1.74,.52,.088)*wave*lift*exp2(-age*.54)*(.17+.83*sector);
+        addE+=float3(3.7,1.01,.186)*fusion*exp2(-age*.42)*(.12+.94*fleck);
+        addE+=float3(.84,.116,.018)*rock*lift*fleck*exp2(-age*.12);
+    }
     float transfer=smoothstep(0.,.095,age)*exp2(-age*4.5);
     float cone=exp(-square(a/(.0044*sz)));
     float spray=saturate(.61+puff*.52+.81*(n3-.53));

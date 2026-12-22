@@ -8,7 +8,6 @@ from bisect import bisect_right
 from math import exp
 import s2_timeline as tl
 import secondary
-from roche_clock import playback
 
 class Trails:
     def __init__(self,events,lead):
@@ -19,6 +18,13 @@ class Trails:
         self.slots=[]
         for j in range(len(order)):
             band=events[order.index(j)::len(order)]
+            if lead==4.:
+                # Keep the early glancing strikes on the shader channels
+                # used for reflected light. Reuse only after cooling.
+                band=[e for e in band if e[0]<410.]
+                later=[e for e in events if e[0]>=410.]
+                slots=(5,0,2,3,4,1,5,0,2,3,4,1,5,0,2)
+                band.extend(e for role,e in zip(slots,later,strict=True) if j==role)
             times=[e[0] for e in band]
             normals=[tl.earth_local(tl._hit_dir(a,b)) for t,a,b in band]
             assert all(b-a>lead+(.74 if lead==3 else 1.) for a,b in zip(times,times[1:]))
@@ -54,11 +60,8 @@ class Trails:
             sv[key+str(j)]=v+(w,)
 
 def schedule():
-    # Retain every real forward-facing contact, plus the separated strikes
-    # of the early bombardment. A few impacts occur within a second of
-    # another. The fine stream already covers those secondary splashes.
+    # The curtain carries its own smaller streaks. Each surface strike
+    # after the first main blast has an independent physical direction.
     remove=(345,353,366,377,388,400)
     impacts=[e for e in tl.IMPACTS if e[0] not in remove]
-    small=secondary.groups(impacts)
-    regular=[e for e in impacts if not secondary.key(playback(e[0]))]
-    return Trails(regular,4.),Trails(tl.METEORS,3.),small
+    return Trails(impacts,4.),Trails(tl.METEORS,3.),secondary.groups()

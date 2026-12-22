@@ -109,7 +109,7 @@ def controls(ch):
     assert all(value('X|fade',t)==1. for t in (0,2,4,5.95,670,690))
     for label,t,x in [('H|Moon',221,0),('X|hold',497.6,0),('X|tether',496,0),
         ('H|Body0',514,1),('H|Body2',556,1),('H|Body1',603,1),
-        ('H|Body0',553,0),('H|Body2',578,0),('H|Body1',626,0),
+        ('H|Body0',553,1),('H|Body2',578,1),('H|Body1',626,1),
         ('H|Hero',668,1),('X|title',680,0),('H|SuitP1',681,0)]:
         assert value(label,t)==x,(label,t,value(label,t))
     assert np.all(ch['X|title']==0.), 'Every row must leave the native title hidden'
@@ -121,12 +121,17 @@ def controls(ch):
     assert ch['X|white'][9*20:668*20].max()<=.14
     assert abs(np.diff(ch['X|white'][9*20:668*20,0])).max()<.05
     assert abs(np.diff(ch['X|bias'][9*20:668*20,0])).max()<.15
-    for i in range(5):
+    for span,i,tc,az,el,miss,width,sign,speed in cut.PASSES:
         actor='Boulder%d'%i
-        change=np.flatnonzero(np.diff(ch['H|'+actor][130:,0]))+130
-        for j in change:
-            k=ch['K|'+actor][j:j+2,0]
-            assert k.min()<.0001 and k.max()<.53,(actor,j/20,k)
+        rows=np.arange(round((tc-span)*20)+1,round((tc+span)*20))
+        assert (ch['H|'+actor][rows]==1.).all()
+        assert (ch['K|'+actor][rows]==width).all(),('scale drift',actor,tc)
+        edges=np.r_[rows[0]-1,rows[0],rows[-1],rows[-1]+1]
+        assert (ch['K|'+actor][edges]==width).all()
+        eye=ch['T|CAM'][edges,:3]
+        pos=ch['T|'+actor][edges,:3]
+        projected=1.45*width*1275.*100./np.linalg.norm(pos-eye,axis=1)
+        assert projected.max()<1.,(actor,tc,projected)
     assert list(ch)==cut.channel_order(ch)
     assert list(ch).index('H|SuitP1')<list(ch).index('H|S_sf_hand_grip_R')
     for name,lead in [('V|Imp',4),('V|Met',3)]:
@@ -252,6 +257,8 @@ def run(root):
     data=read(root)
     controls(data)
     geometry(data)
+    import TestReturns
+    TestReturns.check(data)
     transit(data)
     sound(root)
     print('Horizon timeline OK')

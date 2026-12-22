@@ -50,7 +50,9 @@ def source(name):
     if name in VERTEX:
         # As with fxc /D, the definition is applied before the file.
         define=('#define TUMBLE_PASS %d\n'%VERTEX[name][2]).encode('ascii')
-        return define+(ROOT/'Tumble.hlsl').read_bytes().replace(b'\r\n',b'\n')
+        main=(ROOT/'Tumble.hlsl').read_bytes()
+        table=(ROOT/'Returns.hlsl').read_bytes()
+        return (define+main.replace(b'#include "Returns.hlsl"',table)).replace(b'\r\n',b'\n')
     return (ROOT/(name+'.hlsl')).read_bytes().replace(b'\r\n',b'\n')
 
 def store(name,binary):

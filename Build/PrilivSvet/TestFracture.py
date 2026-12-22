@@ -60,11 +60,17 @@ def tracks(ch,index):
     at=lower.argmin()
     assert lower[at]>-.003,('submerged',key,run[at]/20,lower[at])
     assert np.linalg.norm(np.diff(rel,axis=0),axis=1).max()<32.,('teleport',key)
-    # Only spent fragments may vanish before the final white cut.
-    if run[-1]<669*20:
-        # Bound angular size at the narrowest framing (74 degrees at 1080p).
-        span=2.*radius[-1]*1275./np.linalg.norm(center[-1])
-        assert span<1.,(key,run[-1]/20,span)
+    # Every plate keeps its authored dimensions up to the contact
+    # midpoint. No easing, vanishing or re-use of a visible rigid body.
+    assert np.all(abs(size-orbit.RM)<.0002),('resized',key)
+    impact=spall.strike(index)
+    end=impact[0] if impact else spall.CUT
+    assert abs((run[-1]+.5)/20.-end)<1.e-5,(key,run[-1],end)
+    if impact:
+        c,q=spall.pose(index,end)
+        alt,n=spall.nearest(index,np.asarray(c),Rotation.from_quat(q))
+        assert abs(alt)<.001 and np.linalg.norm(np.subtract(n,impact[1]))<.00001
+        assert lower[-1]<14.,('vanished above Earth',index,lower[-1])
     return run,lower,rel,rot,size
 
 def check(ch):
@@ -126,25 +132,24 @@ def check(ch):
               'median increase of separation km',round(spread,1))
     for i in plates.EJECTED:
         run,lower,*_=tracks(ch,i)
-        if i in d.minor_hits():
-            stamp=d.minor_hits()[i][0]
-            assert abs(run[-1]/20-stamp-3.4)<.16 and lower.min()<2.5
+        if spall.strike(i):
+            stamp=spall.strike(i)[0]
+            assert abs((run[-1]+.5)/20-stamp)<.00001 and lower.min()<2.5
         clearance.append(lower.min())
     print('Minimum visible vertex altitude in km, all 36 bodies',round(min(clearance),6))
 
 def small_contacts(ch):
     # Terrain, small fragments, dust and the reflected light must use
     # exactly the same contact clocks even when jumping across chapters.
-    impacts=d.minor_hits()
-    assert set(plates.EJECTED)&impacts.keys()=={4,6}
+    assert {i for i in plates.EJECTED if spall.strike(i)}=={4,6}
     for index,slot in ((4,5),(6,0)):
-        when,normal,_=impacts[index]
-        mid=round(when*20)
+        when,normal,_=spall.strike(index)
+        mid=int(when*20)
         key='V|Imp'+str(slot)
         local=orbit.tl.earth_local(normal)
         live=ch[key][mid-5:mid+66]
         assert np.max(abs(live[:,:3]-local))<.0001,(index,'plume normal')
-        assert abs(float(ch[key][mid,3]))<.025
+        assert abs(float(ch[key][mid:mid+2,3].mean()))<.00001
         assert np.min(np.diff(live[:,3]))>.02
         assert np.min(np.diff(live[:,3]))<.06
         for j in range(51,56):

@@ -6,7 +6,7 @@ import fcl
 import numpy as np
 from scipy.spatial.transform import Rotation
 from Test import here,read,o
-import plates,spall
+import plates,spall,aftermath as aft
 
 def body(vertices,faces):
     bv=fcl.BVHModel()
@@ -45,7 +45,7 @@ def ground(data, i):
 
     A low vertex can miss a contact that falls partway across an edge or
     face. Transform the Earth centre to the unscaled local frame, so that
-    one FCL tree suffices even as an exposed rock loses mass.
+    one FCL tree suffices through the entire flight of each rock.
     """
     name=plates.tag(i)
     live=data['H|'+name][:,0]
@@ -97,6 +97,90 @@ def check_ground(data):
     print('Surface at 120 Hz, poses',sum(poses),'triangle queries',sum(tests),
           'min km',round(min(km),6),'maximum near-surface error in pixels',round(max(pixels),6))
 
+def check_returns(data,parents):
+    """Trace the pooled second fracture, from the first visible frame.
+
+    The two streams use different reference frames. Reconstruct the
+    vertex shader's pose against the exported SwarmHost and test the
+    actual low-bit positions used by every depth and colour pass.
+    """
+    p,_,_,idx=aft.streams()
+    tag=p.view('<u4')[:,0]&127
+    times=data['P|SwarmT'][:,0].astype(float)
+    observer=data['T|SwarmHost'][:,:3].astype(float)*.01
+    active=data['H|SwarmHost'][:,0]>0.
+    earth=data['V|EarthRel'][:,:3].astype(float)
+    taken=[]
+    tested=0
+    ground_checks=0
+    minimum=np.inf
+    closest=np.inf
+    probe=fcl.CollisionObject(fcl.Sphere(.0001))
+    request=fcl.DistanceRequest()
+    collide=fcl.CollisionRequest(num_max_contacts=1)
+    def overlap(a,q,v,b,r,w):
+        a.setTransform(fcl.Transform(q,v))
+        b.setTransform(fcl.Transform(r,w))
+        return fcl.collide(a,b,collide,fcl.CollisionResult())
+    for key,part in enumerate(aft.cells()):
+        ids=np.flatnonzero(tag==key)
+        v=p[ids].astype(float)*.01
+        faces=idx[tag[idx[:,0]]==key][:,[0,2,1]].astype(int)-ids.min()
+        radius=np.linalg.norm(v,axis=1).max()
+        model=body(v,faces)
+        # The constants are rounded to five decimals for fxc.
+        h,m,d,r=np.round(aft.uniforms(part),5).astype(np.float32).astype(float)
+        age=times-h[3]
+        show=(age>=-.00012)&active
+        rows=np.flatnonzero(show)
+        assert abs(rows[0]/20.-part.epoch-.025)<.0001
+        age=np.maximum(0.,age)
+        angle=d[3]*(age-3.8*(1.-np.exp(-age/3.8)))
+        pose=Rotation.from_rotvec(np.outer(angle,r[:3])).as_matrix()
+        cm=observer+h[:3]+np.outer(age,m[:3])-np.outer(aft.drop(age),d[:3])
+        closest=min(closest,np.linalg.norm(cm[show],axis=1).min()-radius)
+        # At 120 Hz include the switch itself, which is between two
+        # time samples in the actor data. Test full triangular surfaces.
+        hh=np.arange(round(part.epoch*120.),round(spall.CUT*120.))
+        lo=hh//6
+        u=(hh%6)[:,None]/6.
+        a=(hh-round(part.epoch*120.))/120.
+        host=observer-earth
+        x=host[lo]+(host[lo+1]-host[lo])*u+h[:3]+np.outer(a,m[:3])-np.outer(aft.drop(a),d[:3])
+        near=np.linalg.norm(x,axis=1)<o.RE+radius+1.
+        if near.any():
+            spin=d[3]*(a[near]-3.8*(1.-np.exp(-a[near]/3.8)))
+            site=Rotation.from_rotvec(np.outer(spin,r[:3])).inv().apply(-x[near])
+            for t,pt in zip(hh[near],site):
+                probe.setTranslation(pt)
+                height=fcl.distance(model,probe,request,fcl.DistanceResult())+.0001-o.RE
+                ground_checks+=1
+                minimum=min(minimum,height)
+                assert height>-.012,('secondary below surface',key,part.parent,t/120.,height)
+        # The parent ends exactly when its children take over. Test
+        # against all other primary slabs and all previous children.
+        for i,other in enumerate(parents):
+            j=rows[other.live[rows]]
+            delta=cm[j]-other.cm[j]
+            near=j[np.einsum('ij,ij->i',delta,delta)<(radius+other.radius[j])**2]
+            for a0 in near:
+                model.setTransform(fcl.Transform(pose[a0],cm[a0]))
+                tested+=1
+                assert not fcl.collide(other.mesh(a0),model,collide,fcl.CollisionResult()),(
+                    'parent vs secondary',i,key,part.parent,a0/20.)
+        for number,(target,other,rad,loc,spin) in enumerate(taken):
+            assert target.epoch<=part.epoch
+            delta=cm[rows]-loc[rows]
+            near=rows[np.einsum('ij,ij->i',delta,delta)<(radius+rad)**2]
+            for j in near:
+                tested+=1
+                assert not overlap(model,pose[j],cm[j],other,spin[j],loc[j]),(
+                    'secondary overlap',key,part.parent,number,target.parent,j/20.)
+        taken.append((part,model,radius,cm,pose))
+    assert minimum>-.012 and closest>1100.
+    print('Secondary solids',len(taken),'pair tests',tested,'120 Hz terrain tests',ground_checks,
+          'minimum surface km',round(minimum,6),'observer clearance km',round(closest,1))
+
 def check(data):
     check_ground(data)
     cells=[Fragment(i,data)for i in range(36)]
@@ -125,6 +209,7 @@ def check(data):
     print('Narrow-phase pairs checked after release',tested)
     print('Minimum bounding-sphere clearance from the observer in km',round(nearest,1))
     assert nearest>500
+    check_returns(data,cells)
     print('Separated meshes OK')
 
 if __name__=='__main__':

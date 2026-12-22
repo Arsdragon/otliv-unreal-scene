@@ -1,4 +1,4 @@
-"""Angular-size LODs of the two small debris fields in the DX11 path.
+"""Angular-size LODs and the secondary fracture bank in the DX11 path.
 Weld matching positions for reduction and separate the UV charts again
 after the edge collapses. The largest field keeps its original mesh.
 """
@@ -54,8 +54,9 @@ def compact(b,stem,target):
     return bytes(out)
 
 def debris(assets):
-    result={}
-    for j,target in ((1,362),(2,88)):
+    import aftermath
+    result={aftermath.KEY:aftermath.bank((assets/aftermath.KEY).read_bytes())}
+    for j,target in ((2,128),):
         stem='SM_FragHuge'+str(j)
         key=stem+'.uasset'
         result[key]=compact((assets/key).read_bytes(),stem,target)

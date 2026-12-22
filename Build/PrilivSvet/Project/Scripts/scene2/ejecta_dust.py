@@ -5,13 +5,14 @@ The five hosts are idle after the pre-impact vents have dissipated.
 """
 import math
 import descent
+import spall
 import roche_orbit as orbit
 from s2_timeline import quat,smooth,sub,cross,norm,mul,add,dot,length
 
 def fragments(place,t):
     if t<514. or t>551.:return
     for index in (4,6):
-        start,normal,_=descent.minor_hits()[index]
+        start,normal,_=spall.strike(index)
         age=t-start
         if not -.14<age<8.6:continue
         # Spread preferentially downrange of the actual incoming velocity.

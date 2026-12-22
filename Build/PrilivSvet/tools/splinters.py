@@ -19,18 +19,17 @@ SHEETS=((.007,.026,14,4.1),(.032,.088,13,5.4),(.091,.143,15,4.8),
         (.764,.835,7,5.3))
 BASE=7800
 
-def pose(i,t):
-    if i in spall.PARENT:return spall.eject(i,t)
-    return spall.secondary(i,t,d.minor_hits()[i])
-
 def emit(i,model):
     big=i in spall.PARENT
+    hit=spall.strike(i)
     if big:
-        delay,*_,life=spall.plan(i)
-        first=d.TIMES[spall.PARENT[i]]+delay
+        first=spall.plan(i)[1]
+        # Short-lived spall emission from a rigid surface. A returning
+        # surface stops emitting just before it hands over to its cells.
+        life=min(13.,hit[0]-first-.4) if hit else 13.
     else:
         life=3.4
-        first=d.minor_hits()[i][0]
+        first=hit[0]
     seed=np.random.default_rng(410731+i)
     center,points,_,volume=spall.shape(i)
     factor=(volume/.135)**(1./3.)
@@ -50,15 +49,20 @@ def emit(i,model):
         start=first+age
         # Each spray has a coherent central trajectory and a spread about it.
         lip=seed.dirichlet([1.4]*3)@points[f[k]]
-        cm,q,scale=pose(i,start)
-        left,ql,_=pose(i,start-.01)
-        right,qr,_=pose(i,start+.01)
+        if big:
+            cm,q=spall.pose(i,start)
+            left,ql=spall.pose(i,start-.01)
+            right,qr=spall.pose(i,start+.01)
+            speed=(np.array(right)-left)*50.+lip@(d.matrix(qr)-d.matrix(ql))*50.
+        else:
+            # A detached lip has already struck. Eject from the contact
+            # normal and keep the source pinned to the moving surface.
+            cm=np.array(hit[1])*d.RE
+            q=spall.pose(i,first)[1]
+            speed=np.array(hit[1])*48.
         frame=d.matrix(q)
         axis=normal[k]@frame
-        offset=lip@frame
-        speed=(np.array(right)-left)*50.+lip@(d.matrix(qr)-d.matrix(ql))*(50.*scale)
-        # No inward velocity from the shrinking visual remnant. Express
-        # the result in the frame translated with the parent of the ISMs.
+        offset=lip@frame if big else lip@frame*.15
         origin=np.array(d.swarm(start))-d.observer(start)
         parent_speed=np.array(d.UP)*37.
         thrust=seed.uniform(46.,143.) if big else seed.uniform(61.,149.)
@@ -69,15 +73,15 @@ def emit(i,model):
             size=min(55.,rock*seed.uniform(.74,1.25)/(seed.random()**1.12+.13))*factor
             if 3<=j<=7 and n==0 and big:size=seed.uniform(42.,84.)*factor
             if big:
-                size=min(size,132.*scale*factor)
+                size=min(size,132.*factor)
             else:
                 # Long, thin slabs shatter in a few seconds. Retain broad
                 # pieces of the original lip among the fine spall. Their
-                # radii follow the volume and the remaining cross-section.
+                # radii follow the volume of the source.
                 large=n==0 and j in (1,2,3,4,5,6)
                 if large:size=seed.uniform(94.,166.)*factor
                 else:size*=1.33
-                size=min(size,234.*scale*factor)
+                size=min(size,234.*factor)
             # Start just under the emitting face, with the innermost
             # portion advected forward while the last stones emerge.
             along=seed.uniform(-.22,.29)
@@ -92,8 +96,8 @@ def emit(i,model):
                 speed0+=tangent*seed.uniform(78.,144.)
                 speed0+=up*(seed.uniform(69.,121.)-min(0.,float(speed0@up)))
             dt=seed.uniform(0.,min(.18,life*.036))
-            point=np.array(cm)+offset*scale+speed*dt
-            point+=seed.normal(0.,min(31.,44.*scale),3)-axis*(size*1.38+seed.uniform(4.,14.))
+            point=np.array(cm)+offset+speed*dt
+            point+=seed.normal(0.,31.,3)-axis*(size*1.38+seed.uniform(4.,14.))
             if np.linalg.norm(point)<d.RE+size:
                 up=np.array(norm(point))
                 point=up*(d.RE+size)
@@ -110,7 +114,35 @@ def paths():
     for i in range(36):
         if i in spall.PARENT or i in d.minor_hits():
             yield from emit(i,mesh)
+    yield from impact_rocks()
+
+def impact_rocks():
+    # Oblique, expanding curtains centred on the leading triangle. These
+    # much smaller rocks separate from the same place as the new cuts.
+    for i in sorted(spall.PARENT):
+        hit=spall.strike(i)
+        if hit is None:continue
+        seed=np.random.default_rng(440731+i)
+        epoch,normal,_=hit
+        n=np.asarray(normal)
+        c=np.array(spall.pose(i,epoch)[0])
+        velocity=(c-spall.pose(i,epoch-.1)[0])*10.
+        x=np.array(norm(velocity-n*(velocity@n)))
+        y=np.cross(n,x)
+        for j in range(85):
+            a=2.399963*j+seed.normal(0.,.102)
+            along=x*(np.cos(a)+.27)+y*np.sin(a)
+            dist=seed.uniform(8.,96.)
+            dt=.0011*dist+seed.exponential(.22)
+            at=epoch+dt
+            source=np.array(d.swarm(at))-d.observer(at)
+            r=seed.uniform(4.,19.)*(2.17 if (j%10)==0 else 1.)
+            point=n*(d.RE+1.28*r+2.)+along*dist
+            v=along*seed.uniform(52.,215.)+n*seed.uniform(23.,195.)
+            dims=r*seed.uniform([.84,.50,.38],[1.,.94,.72])
+            yield point-source,v+np.array(d.UP)*37.,dims,at-383.
 
 def count():
     return (sum(s[2]for s in SHEETS)*len(spall.PARENT)+
+            85*sum(spall.strike(k) is not None for k in spall.PARENT)+
             sum((s[2]+1)//2 for s in SHEETS)*len(set(plates.EJECTED)&d.minor_hits().keys()))

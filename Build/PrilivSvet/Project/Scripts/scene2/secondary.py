@@ -1,22 +1,22 @@
 """Secondary impacts on the dark hemisphere, between the major debris flows."""
 from math import sin,cos,exp,pi
 from s2_timeline import mul,add,norm,cross,smooth,quat
-from roche_clock import playback
 import roche_orbit as o
 from descent import observer
-import s2_timeline as tl
 from priliv_light import ember
 
-def key(time):
-    return 574.<time<600. or 614.<time<635.
-def groups(events):
-    chosen=[(playback(s),tl._hit_dir(a,b)) for s,a,b in events if key(playback(s))]
-    assert len(chosen)==6,chosen
-    return [(time,n,i%3,(.59,1.09,.79,.51,1.02,.61)[i],i>=3)
-            for i,(time,n) in enumerate(chosen)]
+def groups():
+    import spall
+    # Use idle plume actors in the three quiet gaps. Each arc is pinned
+    # to the same contact as the derived fragment trajectories and light.
+    chosen=[]
+    for i,index in enumerate((30,32,26,24,31,27)):
+        t,normal,_=spall.strike(index)
+        chosen.append((t,normal,i%2,(.73,.94,.99,.83,.64,.72)[i]))
+    return chosen
 
 def passby(sv,t,events):
-    if t<570. or t>646.:return sv
+    if t<570. or t>668.5:return sv
     # Only take over cooled jets and spent dust sources from the previous
     # primary. Leave a dark key on both sides of every assignment.
     def place(i,x,q,size):
@@ -25,7 +25,7 @@ def passby(sv,t,events):
         sv['T|'+k]=mul(x,100.)+q
         sv['H|'+k]=(float(size>.08),)
         sv['K|'+k]=(max(.001,size),)
-    for stamp,d,i,scale,late in events:
+    for stamp,d,i,scale in events:
         elapsed=t-stamp
         if elapsed<-.15 or elapsed>17.2:continue
         m=i+1
@@ -39,7 +39,7 @@ def passby(sv,t,events):
             ember(sv,m,add(observer(t),mul(d,o.RE+10)),rad*(1-smooth(4.,7.3,a)))
         # A plume built on the normal of the terrain. The underlying
         # atmosphere is swept sideways by the tangential impact velocity.
-        start=max(stamp+.12,616.48 if late else 575.65)
+        start=stamp+.12
         elapsed=t-start
         if not -.14<=elapsed<11.22:continue
         a=max(0.,elapsed)

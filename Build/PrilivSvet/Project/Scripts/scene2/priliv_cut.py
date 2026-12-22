@@ -87,16 +87,19 @@ tl.METEORS.sort()
 # Replace the notional strikes with the mesh contact normals. Keep the
 # separate shower before the first large mass touches the atmosphere.
 import descent
+import spall
 def landings():
     events=[e for e in tl.IMPACTS if e[0]<410.]
     for i in (2,1):
         h=descent.contacts()[i][1]
         events.append((old(orbit.TIMES[i]),)+tl.azel((-h[0],h[1],h[2])))
-    for t,h,_ in sorted(descent.minor_hits().values()):
-        if t>=668.7 or h[0]>-.49:continue
-        events.append((old(t),)+tl.azel((-h[0],h[1],h[2])))
-    # Four smaller arrivals between curtains, not part of the 36-piece mesh.
-    events.extend([(452.,28.,9.),(468.,-8.,21.),(492.,21.,-20.),(499.,4.,-16.)])
+    # Body numbers 10..35 are now members of the primary masses. Never
+    # leave a mark at a defunct trajectory from the original chip pool.
+    for i in range(36):
+        now=spall.strike(i)
+        if now:
+            t,h,_=now
+            events.append((old(t),)+tl.azel((-h[0],h[1],h[2])))
     return sorted(events)
 tl.IMPACTS=landings()
 import trails
@@ -122,22 +125,33 @@ FLIGHTS=[(0,397,-29,23,850,80,1,.53),(1,410,-14,-1,620,48,-1,.76),
  (2,580,-6,6,90,4,-1,.46),(3,597,-9,14,600,39,1,.62),
  (4,614,-9,10,250,14,-1,.75),(1,625,-3,6,185,17,1,.64),
  (3,627,9,0,110,6,1,.72),(0,639,-7,0,260,16,-1,.9)]
+# Each slot belongs to a new stone only after the previous flight has
+# receded below one pixel at the narrowest FOV. Allow two hidden keys on
+# each side of a slot handoff. At close range the passage is rectilinear.
+def window(i,tc):
+    same=[time for slot,time,*_ in FLIGHTS if slot==i and time!=tc]
+    return min(30.,tc-382.,min(abs(t-tc) for t in same)*.5-.25)
+
+PASSES=[(window(i,tc),i,tc,az,el,miss,width,sign,speed)
+        for i,tc,az,el,miss,width,sign,speed in FLIGHTS]
+
 def flybys(sv,t):
     for i in range(5):sv['H|Boulder%d'%i]=(0.,)
-    for i,tc,az,el,miss,width,sign,speed in FLIGHTS:
-        u=(t-tc)*speed
-        # UE interpolates T and K even between a visible and a hidden
-        # row. Never blend the fly-by with its retired orbital transform.
-        if abs(u)>5.5+.11*speed:continue
+    for span,i,tc,az,el,miss,width,sign,speed in PASSES:
+        dt=t-tc
+        if abs(dt)>span+.12:continue
         tag='Boulder%d'%i
         forward=dirv(az,el)
         right=dirv(az+90,0)
         tangent=norm(add(mul(right,sign),mul(tl.cross(forward,right),.28*sin(tc))))
-        offset=mul(add(forward,mul(tangent,u)),miss*100)
-        pos=add(sv['T|CAM'][:3],offset)
-        sv['T|'+tag]=pos+quat(15*u+tc,tc*.87+31*u,23*u)
-        sv['K|'+tag]=(max(.00001,width*(1-smooth(4,5.5,abs(u)))),)
-        sv['H|'+tag]=(float(abs(u)<5.5),)
+        # Compress distant travel in time. Pass the eye at the authored
+        # transverse velocity, then keep moving on the very same bearing.
+        u=dt*speed
+        distance=miss*u+width*3150.*(dt/span)**5
+        offset=add(mul(forward,miss*100.),mul(tangent,distance*100.))
+        sv['T|'+tag]=add(sv['T|CAM'][:3],offset)+quat(15*u+tc,tc*.87+31*u,23*u)
+        sv['K|'+tag]=(float(width),)
+        sv['H|'+tag]=(float(abs(dt)<span),)
 
 import handrail
 su=tl.SU

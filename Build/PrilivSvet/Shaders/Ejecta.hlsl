@@ -53,6 +53,68 @@ float3 bounce(float3 delta,float3 N,float3 normal,float age,float grain,float3 r
  light+=float3(12.,5.,.8)*melt*melt;
  return light;
 }
+// Smooth value noise in the pre-impact rest frame. All the new
+// surfaces share this domain, even after their pivots have separated.
+float grain3(float3 p){
+ float3 u=frac(p);
+ p=floor(p);
+ u=u*u*(3.-2.*u);
+ float4 h=dot(p,float3(1.,137.,59.))+float4(0.,1.,137.,138.);
+ float4 a=frac(h*.1031),b=frac((h+59.)*.1031);
+ a*=a+33.33; b*=b+33.33;
+ a=frac(a*(a+a)); b=frac(b*(b+b));
+ float4 c=lerp(a,b,u.z);
+ return lerp(lerp(c.x,c.y,u.x),lerp(c.z,c.w,u.x),u.y);
+}
+float3 rotateChart(float3 p){
+ return float3(.80*p.y+.60*p.z,-.80*p.x+.36*p.y-.48*p.z,-.60*p.x-.48*p.y+.64*p.z);
+}
+float3 splinter(float3 rest,float3 p,float3 G,float3 V,float3 L,float3 delta,float3 sun,float life,float2 source){
+ float3 dx=ddx(p),dy=ddy(p);
+ float3 plane=cross(dx,dy);
+ plane*=rsqrt(max(1.e-18,dot(plane,plane)));
+ plane*=dot(plane,V)<0.?-1.:1.;
+ G=dot(G,plane)<0.?-G:G;
+ float3 N=normalize(lerp(plane,G,.37));
+ float3 chart=rest*.0141;
+ float strata=grain3(chart);
+ float band=grain3(rotateChart(chart)*2.37+strata*.73);
+ float chips=grain3(chart*5.43+band*.66);
+ float sand=grain3(rotateChart(chart)*12.1+chips*.67);
+ float fine=grain3(chart*27.4+strata*.51);
+ float relief=.42*strata+.26*band+.17*chips+.10*sand+.05*fine;
+ float seam=abs(.58*strata+.27*band+.15*chips-.51);
+ float cut=1.-smoothstep(.001,.014+fwidth(seam)*.25,seam);
+ float grit=saturate(.45+(relief-.5)*2.6+.44*(sand-.5)+.51*(fine-.5));
+ float cavity=saturate(.38+(relief-.52)*2.5);
+ float3 a=cross(dy,N),b=cross(N,dx);
+ float det=dot(dx,a);
+ float3 grad=(a*ddx(relief)+b*ddy(relief))*sign(det);
+ float3 n=normalize(N-grad*(12.8/max(.0001,abs(det))));
+ float3 rock=lerp(float3(.023,.024,.033),float3(.146,.144,.146),grit)*(.97-.52*cavity)*(.91-.53*cut);
+ float lit=saturate(dot(n,L))*smoothstep(-.14,.23,dot(plane,L));
+ float nl=saturate(.21-.81*dot(normalize(delta),n));
+ float edge=pow(saturate(1.-dot(n,V)),3.);
+ float3 sky=float3(.048,.086,.159)+k[7].rgb*k[7].w*(.19+.86*nl);
+ float3 rgb=rock*(sky+sun*lit);
+ rgb+=float3(.069,.091,.131)*edge*(.25+.75*lit)*(1.-cavity);
+ // Keep a dark crust between molten seams. A front sweeps out from
+ // the contact, then cracks cool faster than warm buried material.
+ float zone=exp2(-max(0.,source.x)*.005-source.y*.00098);
+ float front=smoothstep(-.12,.16,life-source.y*.00095);
+ float hot=exp2(-life*.51)*zone;
+ float echo=exp2(-life*.16)*zone;
+ float melt=pow(saturate((band-.36)*1.43+.27*chips+.16*fine),2.);
+ float fleck=(.82*cut+.43*pow(cavity,3.)+.041)*melt;
+ float window=front*(.13+.87*zone);
+ float pulse=window*exp2(-life*(.40+.74*chips));
+ rgb+=float3(2.22,.343,.046)*fleck*pulse+float3(.54,.076,.015)*fleck*echo;
+ rgb+=float3(4.13,.98,.27)*rock*(.07+.93*nl)*hot;
+ float alt=max(0.,length(delta)-k[5].w);
+ float air=exp2(-alt*.0061)*(.075+.91*nl);
+ rgb+=float3(.129,.023,.005)*air*(.24+1.26*grit);
+ return rgb;
+}
 Out main(In f){
  float4 ws=f.P.x*v[44]+f.P.y*v[45]+f.P.z*v[46]+v[47];
  float3 p=.01*ws.xyz/max(1.e-12,ws.w);
@@ -73,12 +135,13 @@ Out main(In f){
  float rim=pow(1.-saturate(dot(N,V)),3.);
  rgb+=rim*(.035*sky+.044*sun*saturate(dot(N,L)+.075))*ao;
  // Instance index is constant throughout each flight, including in pause.
- uint u=uint(f.id)*747796405u+2891336453u;
+ bool solid=f.UV.w<0.;
+ uint u=(solid?uint(-f.UV.w):uint(f.id))*747796405u+2891336453u;
  u=((u>>((u>>28)+4u))^u)*277803737u;
  float grain=smoothstep(.54,1.,float(((u>>22)^u)&65535u)/65535.);
  float age=k[8].w;
  float life=max(0.,f.UV.z);
- float remaining=max(0.,f.UV.w);
+ float remaining=solid?512.:max(0.,f.UV.w);
  float mineral=saturate(.46+.92*(orm.Sample(so,uv).g-.48)+.67*xy.x-.47*xy.y);
  // Broken edges cool much faster in the first few seconds of flight.
  float retained=exp2(-life*(.24+.47*mineral));
@@ -101,7 +164,7 @@ Out main(In f){
         rgb+=float3(1.78,.314,.027)*cover*strength*grain*(.21+.89*mineral);
     }
  }
- // A brief aerodynamic orange rim precedes the last surface crossing.
+ // A brief aerodynamic orange rim precedes the first surface contact.
  float entry=(1.-smoothstep(.025,1.22,remaining))*(1.-smoothstep(12.,161.,length(delta)-k[5].w));
  rgb+=float3(.84,.141,.019)*entry*(.19+grain)*(.21+.76*rim+.69*mineral);
  // Incandescent splinters leave the fissure on a much shorter cooling
@@ -121,6 +184,11 @@ Out main(In f){
  rgb+=bounce(delta,N,k[8].xyz,age,grain,rock);
  rgb+=bounce(delta,N,k[16].xyz,age-42.,grain,rock);
  rgb+=bounce(delta,N,k[17].xyz,age-89.,grain,rock);
+ // Use the actual volume chart for macroscopic rocks. A uniform
+ // temperature pulse across a whole slab would erase all surface detail.
+ [flatten] if(solid){
+    rgb=splinter(f.W,p,G,V,L,delta,sun,life,f.UV.xy);
+ }
  Out o;
  o.colour=float4(min(v[358].zzz,max(0.,rgb)*v[160].z),0.);
  o.a=o.b=o.c=0;

@@ -99,6 +99,10 @@ float3 move(float3 pos,uint base) {
                dot(float4(pos,1),primitives[base+15]),
                dot(float4(pos,1),primitives[base+16]));
 }
+#include "Returns.hlsl"
+// The five material floats stay in their cooked layout. A negative
+// duration selects the second cut mesh in the middle instance slot.
+float fall(float t) {return 3.1*t*t/(1.+t/48.);}
 Out main(In input) {
  Out o=(Out)0;
  uint instance,flags;
@@ -129,14 +133,15 @@ Out main(In input) {
  float launch=custom[field+1].x;
  float age=k[2].z-launch;
  float left=flight.w-age;
- [branch] if(age<=0.||left<=0.)return o;
+ bool returned=flight.w<0.;
+ [branch] if(!returned&&(age<0.||left<=0.))return o;
  Rigid r=basis(instances[start+stride]);
  float3 relative=asfloat(instances[start+2*stride].xyz);
  float3 high=primitives[ref+1].xyz;
  float3 center=relative+((high+v[88].xyz)+v[89].xyz);
  float3 extent=abs(r.scale);
  float radius=max(extent.x,max(extent.y,extent.z));
- Spin spin=rotation(flight.xyz,launch,radius,age);
+ Spin spin;
  uint mask=asuint(primitives[ref].x);
  bool dynamic=(flags&1u)&&(mask&32768u);
  float3 raw=input.p.xyz;
@@ -145,14 +150,30 @@ Out main(In input) {
     raw=float3(coords[a],coords[a+1],coords[a+2]);
  }
  float3 localPoint=transform(r,raw);
- float3 drift=flight.xyz*(age*100.);
- // Only the last disintegrating fraction of a grazing pebble erodes.
- // The large separate bodies are driven independently by spall.py.
- float erosion=smoothstep(0.,min(.075,.25*flight.w),age)*
-               smoothstep(0.,min(.37,.51*flight.w),left);
- float3 delta=turn(spin,localPoint)*erosion-localPoint+drift;
- float limit=primitives[ref+32].x;
- delta=limit>0.?clamp(delta,-limit,limit):delta;
+ float3 drift;
+ float3 rest=0.;
+ [branch] if(returned){
+    uint index=asuint(raw.x)&127u;
+    uint row=4u*min(index,88u);
+    float4 home=Returns[row];
+    rest=raw*.01+home.xyz;
+    age=k[2].z-home.w;
+    [branch] if(age<-.00012)return o;
+    age=max(0.,age);
+    float4 vertical=Returns[row+2u];
+    spin.axis=Returns[row+3u].xyz;
+    float angle=vertical.w*(age-3.8*(1.-exp(-age/3.8)));
+    sincos(angle,spin.si,spin.co);
+    drift=100.*(home.xyz+Returns[row+1u].xyz*age-vertical.xyz*fall(age));
+    left=-2.-float(index);
+ }else{
+    // A particle has one shape for its entire life. Its local Z records
+    // the radial direction of the release, before the free rotation.
+    spin=rotation(flight.xyz,launch,radius,age);
+    float u=max(0.,min(age,k[2].z-131.));
+    drift=100.*(flight.xyz*age-normalize(r.row2)*fall(u));
+ }
+ float3 delta=turn(spin,localPoint)-localPoint+drift;
  float3 original=center+transform(r,input.p.xyz);
  precise float3 pos=original+(dynamic?delta:0.);
  if(mask&0x40000000u)pos=pos.x*v[64].xyz+pos.y*v[65].xyz+pos.z*v[66].xyz;
@@ -169,7 +190,7 @@ Out main(In input) {
  o.normal=float4(dynamic?turn(spin,N):N,normal.w*((options&1u)?-1.:1.));
  o.uv=float4(atlas[j*local[0].y],age,left);
  o.id=instance;
- o.original=original;
+ o.original=returned?rest:original;
 #elif TUMBLE_PASS==2
  // Keep UE's history transform, including instance-local motion. The
  // release clock is scene time, unchanged across passes of the same frame.
@@ -188,8 +209,7 @@ Out main(In input) {
     offset=move(relative+transform(r,prior),ref)-then;
  }
  float3 history=then+((high+v[123].xyz)+v[124].xyz)+offset;
- float3 oldDelta=turn(spin,offset)*erosion-offset+drift;
- if(limit>0.)oldDelta=clamp(oldDelta,-limit,limit);
+ float3 oldDelta=turn(spin,offset)-offset+drift;
  history+=dynamic?oldDelta:0.;
  if(mask&0x40000000u)history=history.x*v[68].xyz+history.y*v[69].xyz+history.z*v[70].xyz;
  o.previous=project(history,98u);

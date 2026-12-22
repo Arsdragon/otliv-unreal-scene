@@ -139,19 +139,24 @@ float4 main(In f):SV_Target {
  }
  rgb*=1.-.94*fade;
  rgb+=float3(.69,.167,.034)*heat*(upper*.69+edge*.19)*saturate(f.fog.w);
- // At the smaller contacts the heated edge absorbs blue air too.
+ // Real secondary strikes. The plume base stays at the physical
+ // support point when the viewer turns away from the main event.
  float timer=k[8].w;
- [branch] if(timer>14.8&&timer<31.5){
-    float4 mark=timer<22.?k[15]:k[10];
-    float elapsed=mark.w;
-    if(elapsed>-.12&&elapsed<5.9){
+ [branch] if(timer>14.8&&timer<145.){
+    float z=E.w*E.w-dot(p,p);
+    float reach=z>0.?t-sqrt(max(0.,z)):1.e6;
+    [loop] for(int j=0;j<6;++j){
+        float4 mark=k[10+j];
+        float elapsed=mark.w;
+        if(elapsed<0.||elapsed>6.1||dot(mark.xyz,mark.xyz)>2.)continue;
         float3 normal=normalize(world(mark.xyz));
-        float z=E.w*E.w-dot(p,p);
-        float reach=z>0.?t-sqrt(max(0.,z)):1.e6;
-        float3 splash=vapour(ray,E,normal,elapsed,reach);
         float3 foot=E.xyz+normal*E.w;
-        float dist=length(foot-ray*dot(ray,foot));
-        float veil=(1.-smoothstep(130.,580.,dist))*smoothstep(-.12,.37,elapsed);
+        float along=dot(foot,ray);
+        float3 delta=foot-ray*along;
+        float sep=dot(delta,delta);
+        if(along>reach+485.||along<0.||sep>490000.)continue;
+        float3 splash=vapour(ray,E,normal,elapsed,reach);
+        float veil=(1.-smoothstep(130.,580.,sqrt(sep)))*smoothstep(0.,.37,elapsed);
         veil*=1.-smoothstep(1.07,5.41,elapsed);
         rgb=rgb*(1.-.72*veil)/(1.+.93*splash.r)+splash*max(0.,f.fog.w)*1.36;
     }

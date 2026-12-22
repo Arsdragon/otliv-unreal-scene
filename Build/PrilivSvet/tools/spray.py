@@ -9,6 +9,7 @@ from scipy.spatial import cKDTree
 import roche_orbit as o
 import descent
 import splinters
+import rubble
 from s2_timeline import norm, qrot,sub,dot,cross,add,mul,length
 
 def field():
@@ -159,59 +160,30 @@ def field():
         dims.append(dim);delays.append(launched)
     total=len(centres)
     assert total==splinters.BASE+splinters.count()
-    cen=np.array(centres);v=np.array(speeds)
-    delays=np.array(delays)
-    life=np.full(total,1.e6)
-    extent=np.array(dims)
-    near=np.full(total,1.e10)
-    last=np.full(total,100.)
-    for second in np.arange(-55.,307.,.5):
-        active=(delays<=second)&(life>1.e5)
-        x=cen+v*(second-delays)[:,None]+descent.swarm(second+383.)
-        ds=np.sqrt(np.sum(x*x,axis=1))
-        near=np.where(active,np.minimum(near,ds),near)
-        x-=np.array(descent.observer(second+383.))
-        # Keep the trailing edge visible as each stone passes through the surface.
-        h=np.sqrt((x*x).sum(1))-o.RE+.43*extent[:,0]
-        strike=active&(h<0.)
-        blend=last[strike]/np.maximum(.001,last[strike]-h[strike])
-        life[strike]=np.maximum(.05,second-delays[strike]-.5+.5*np.clip(blend,0.,1.))
-        last=np.maximum(0.,h)
-    # No accidental intersections with the visor. Assign the original
-    # full-detail mesh to the largest angular silhouettes in the entire take.
-    cap=np.where(np.arange(total)<splinters.BASE,.019,.042)
-    extent=np.minimum(extent,(near*cap)[:,None])
-    assert np.isfinite(extent).all() and np.min(extent)>0.
-    print(splinters.count(),'secondary splinters, nearest centre in km',
-          round(float(near[splinters.BASE:].min()),1))
-    angle=extent[:,0]/near
-    order=np.argsort(-angle,kind='stable')
-    mats=np.zeros((total,4,4),dtype='<f8')
-    mats[:,3,:3]=cen*100
-    mats[:,3,3]=1
-    mats[:,:3,:3]=Rotation.random(total,random_state=rng).as_matrix()*extent[:,:,None]
-    params=np.column_stack((v,life,delays)).astype('<f4')
-    print(total,'particles,',sum(life<1.e5),'surface interceptions. Nearest, km',np.round(near.min(),1))
-    print('Angular diameter caps at 1920 px',np.round(angle[order[[0,360,2040]]]*1920,2))
-    return fans,mats[order],params[order]
+    mats,params=rubble.solve(centres,speeds,dims,delays,rng)
+    return fans,mats,params
 
 def write_field(b,mats,params):
-    assert len(mats)==len(params)==splinters.BASE+splinters.count()
+    assert len(mats)==len(params)>=splinters.BASE+splinters.count()
     start=unpack_from('<I',b,4)[0]
     out=bytearray(b[:start])
     # The three mesh slots in L_Priliv are Huge0, Huge1 and Huge2.
-    groups={-189:slice(None,360),-190:slice(360,2040),-191:slice(2040,None)}
+    # A single hand-off mesh, marked by a negative duration. All of its
+    # vertices participate in the same view, depth and velocity passes.
+    blocks={-189:(mats[:rubble.DETAIL],params[:rubble.DETAIL]),
+            -190:(np.eye(4,dtype='<f8')[None],np.array([[0.,0.,0.,-1.,0.]],'<f4')),
+            -191:(mats[rubble.DETAIL:],params[rubble.DETAIL:])}
     for i,n,o,s,parent,cls,entry in sorted(exports(b,names(b)),key=lambda r:r[2]):
         part=b[o:o+s]
         if n.startswith('InstancedStaticMesh'):
             assert s==128457 and unpack_from('<II',part,0x10d)==(128,866)
             assert unpack_from('<II',part,0x1b215)==(4,4330)
             ref=unpack_from('<i',part,219)[0]
-            sel=groups.pop(ref)
-            count=len(mats[sel])
-            part=part[:0x111]+pk('<I',count)+mats[sel].tobytes()+pk('<II',4,count*5)+params[sel].tobytes()+part[-4:]
+            matrix,flight=blocks.pop(ref)
+            count=len(matrix)
+            part=part[:0x111]+pk('<I',count)+matrix.tobytes()+pk('<II',4,count*5)+flight.tobytes()+part[-4:]
             assert len(part)==s+(count-866)*148
         pack_into('<QQ',out,entry,len(out)-start,len(part))
         out.extend(part)
-    assert not groups
+    assert not blocks
     return out
