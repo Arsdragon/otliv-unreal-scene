@@ -12,6 +12,9 @@ from struct import pack_into,pack,unpack_from
 from typing import NamedTuple
 import numpy as np
 from scipy.spatial.transform import Rotation
+if __name__=='__main__':
+    import sys
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'Project/Scripts/scene2'))
 import descent
 import plates
 import spall
