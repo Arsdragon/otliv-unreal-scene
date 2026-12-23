@@ -100,7 +100,7 @@ float3 move(float3 pos,uint base) {
                dot(float4(pos,1),primitives[base+16]));
 }
 #include "Returns.hlsl"
-// The five material floats stay in their cooked layout. A negative
+// Two aligned float4s store flight and gravity data. A negative
 // duration selects the second cut mesh in the middle instance slot.
 float fall(float t) {return 3.1*t*t/(1.+t/48.);}
 Out main(In input) {
@@ -122,7 +122,7 @@ Out main(In input) {
  // Inactive instances generate no primitives in any of the passes.
  o.pos=float4(0.,0.,0.,1.);
  o.clip=-1.;
- [branch] if(key==0xfffffu||(options&1024u)||!(options&4u)||(header.y>>24)<5u)return o;
+ [branch] if(key==0xfffffu||(options&1024u)||!(options&4u)||(header.y>>24)<8u)return o;
  uint ref=key*44u;
  uint layout=asuint(primitives[ref+29].w);
  uint base=asuint(primitives[ref+28].w)+(header.y&0xffffffu)*(layout&0xffffffu);
@@ -130,7 +130,8 @@ Out main(In input) {
  uint field=motion+((options&8u)?2u:0u)+((options&512u)?1u:0u)+
             ((options&32u)?1u:0u)+((options&256u)?(layout>>24):0u);
  float4 flight=custom[field];
- float launch=custom[field+1].x;
+ float4 release=custom[field+1];
+ float launch=release.x;
  float age=k[2].z-launch;
  float left=flight.w-age;
  bool returned=flight.w<0.;
@@ -167,11 +168,13 @@ Out main(In input) {
     drift=100.*(home.xyz+Returns[row+1u].xyz*age-vertical.xyz*fall(age));
     left=-2.-float(index);
  }else{
-    // A particle has one shape for its entire life. Its local Z records
-    // the radial direction of the release, before the free rotation.
+    // Lunar debris starts its descent on the compressed gravity clock.
+    // Rebounds (length 2) feel ground gravity from their own launch.
     spin=rotation(flight.xyz,launch,radius,age);
-    float u=max(0.,min(age,k[2].z-131.));
-    drift=100.*(flight.xyz*age-normalize(r.row2)*fall(u));
+    bool rebound=dot(release.yzw,release.yzw)>2.;
+    float u=rebound?age:max(0.,min(age,k[2].z-131.));
+    float3 gravity=release.yzw*(rebound?.5:1.);
+    drift=100.*(flight.xyz*age-gravity*fall(u));
  }
  float3 delta=turn(spin,localPoint)-localPoint+drift;
  float3 original=center+transform(r,input.p.xyz);

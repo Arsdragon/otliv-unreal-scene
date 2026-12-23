@@ -66,7 +66,7 @@ def pack(target, files):
             for member, source in sorted(files.items()):
                 if source.is_symlink() or not source.is_file():
                     raise ValueError('Expected an ordinary file ' + member)
-                entry = ZipInfo(member, date_time=(2026, 12, 22, 0, 0, 0))
+                entry = ZipInfo(member, date_time=(2026, 12, 23, 0, 0, 0))
                 entry.compress_type = ZIP_DEFLATED
                 entry.create_system = 0
                 entry.external_attr = 0x20

@@ -80,6 +80,8 @@ def main():
             export(data)
         import Test
         Test.run(data)
+        import TestRubble
+        TestRubble.check(Test.read(data),*TestRubble.unpack(TestRubble.level(packed)))
         from TestArrival import check
         check(data)
         arc=packed/'Scenes-Windows.pak'

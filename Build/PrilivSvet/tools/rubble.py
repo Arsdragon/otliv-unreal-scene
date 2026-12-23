@@ -1,6 +1,6 @@
-"""Offline ballistic solution for the five-float UE instance stream.
+"""Offline ballistic solution for the eight-float UE instance stream.
 
-Use local +Z to store the radial direction before spin. The two convex
+Store the radial direction separately from the quantised spin basis. The two convex
 support sets in support.json are from the full rock mesh and the reduced
 128-triangle mesh, in metres. The Earth-relative curve, spin seed, launch
 epoch and support contact agree with the SM5 pass in Tumble.hlsl.
@@ -50,10 +50,95 @@ def spin(velocity,delay,radius):
     coord=np.stack((state,state>>9,state>>18),axis=1)&511
     return unit(coord-255.5),(.117+.0202*(state>>27))/np.sqrt(1.+radius*.047)
 
-def trajectory(t,c,v,launch,normal):
+def trajectory(t,c,v,launch,normal,rebound=False):
     age=(np.asarray(t)-launch)[:,None]
-    elapsed=np.clip((np.asarray(t)-np.maximum(launch,131.))[:,None],0.,None)
+    elapsed=np.maximum(0.,age) if rebound else np.maximum(0.,(np.asarray(t)-np.maximum(launch,131.))[:,None])
     return c+v*age+offsets(t)[0]-normal*drop(elapsed)
+
+def receding(point,v,gravity,age):
+    """Sufficient condition for a clear outgoing trajectory after the cut.
+
+    For t >= 0 from the final visible position P, the analytic motion is
+        X(t) = P + W*t + (Q/H)*G*t/(H+t).
+    Multiply dot(X,X') by (H+t)^3. If every coefficient is positive
+    the stone is already outbound, keeps moving away and never turns.
+    """
+    h=48.+age
+    q=148.8*48.**2
+    w=v-DRIFT-148.8*gravity
+    def dot(a,b):
+        return np.einsum('ij,ij->i',a,b)
+    pw=dot(point,w)
+    pg=dot(point,gravity)
+    wg=dot(w,gravity)
+    ww=dot(w,w)
+    c0=pw+q*pg/(h*h)
+    c1=3.*h*h*pw+h**3*ww+2.*q*h*wg+q*pg+q*q*dot(gravity,gravity)/h
+    c2=3.*h*pw+3.*h*h*ww+3.*q*wg
+    c3=pw+3.*h*ww+(q/h)*wg
+    return (c0>0.)&(c1>0.)&(c2>0.)&(c3>0.)&(ww>.01)
+
+def field(ref):
+    # Gravity at the start of a sub-arc, before the altitude taper in
+    # drop(). The high spray should not feel full surface acceleration.
+    frac=d.RE/np.maximum(d.RE,np.linalg.norm(ref,axis=1))
+    return (unit(ref)*frac[:,None]**2).astype('<f4').astype(float)
+
+def choose(c,v,radius,launch,begin,first):
+    """Select initial velocities once, before LOD or collision queries.
+    Where a return would miss the end of the shot, prefer a shorter
+    arc or a clear fly-out. Never retime or steer an airborne piece.
+    """
+    floor=offsets(begin)[0]
+    finish=offsets(LAST)[0]
+    a=LAST-begin
+    home=c+floor
+    x0=c+finish
+    count=0
+    active=np.arange(len(v))
+    # Stable per-group variations avoid synchronising impacts to a cue.
+    random=np.random.default_rng(7223 if first else 1437)
+    duration=random.uniform(.56,.94,len(v))
+    test=begin+duration*a
+    bias=unit(random.normal(size=v.shape))
+    upward=unit(home+(begin-launch)[:,None]*v)
+    for step in range(40):
+        ref=home[active]+(begin[active]-launch[active])[:,None]*v[active]
+        g=field(ref)
+        dst=x0[active]+(LAST-launch[active])[:,None]*v[active]-g*drop(a[active])[:,None]
+        depth=np.linalg.norm(dst,axis=1)-d.RE
+        clearance=1.25*radius[active]+.25
+        free=(depth>clearance)&receding(dst,v[active],g,a[active])
+        safe=free|(depth<-clearance)
+        if safe.all():break
+        active=active[~safe]
+        if step==0:
+            count=len(active)
+            original=v.copy()
+        i=active
+        # Sample both the short, low arc and the outward cone. The
+        # former works well for late low-energy ejecta close to Earth.
+        axis=upward[i]
+        tangent=unit(np.cross(axis,bias[i]))
+        if step==0:
+            t=test[i]
+            dest=c[i]+offsets(t)[0]+(t-launch[i])[:,None]*v[i]-g[~safe]*drop(t-begin[i])[:,None]
+            shift=unit(dest)*(d.RE-1.33*radius[i]-12.)[:,None]-dest
+            dv=shift/(t-launch[i])[:,None]
+            projection=np.sum(dv*axis,axis=1)
+            # Do not launch late pieces down into their source surface.
+            allowed=((original[i]-DRIFT)*axis).sum(1)+projection>7.
+            aim=(np.linalg.norm(dv,axis=1)<66.)&allowed
+            v[i]=original[i]+np.where(aim[:,None],dv,axis*8.5)
+        else:
+            phase=(step%4)*np.pi*.5
+            move=axis*(.47+.53*np.cos(phase))+tangent*(.84*np.sin(phase))
+            boost=7.+(step//4)**1.7*6.2
+            v[i]=original[i]+boost*move
+        v[i]=v[i].astype('<f4')
+    else:raise AssertionError(('late debris',len(active)))
+    print('Retuned initial throws',count,'of',len(v))
+    return field(home+(begin-launch)[:,None]*v)
 
 def emit(centres,speeds,dims,delays,rng,first):
     c=np.array(centres,dtype=float)
@@ -61,19 +146,20 @@ def emit(centres,speeds,dims,delays,rng,first):
     dims=np.array(dims,dtype=float)
     launch=np.array(delays,dtype='<f4').astype(float)
     n=len(c)
-    begin=np.maximum(launch,131.)
+    begin=np.maximum(launch,131.) if first else launch
     ref=c+v*(begin-launch)[:,None]+offsets(begin)[0]
     z=unit(ref)
     # A release at the surface starts clear of the rock's full swept
     # sphere. This matters for the low spray close to a ground plume.
     clearance=d.RE+1.25*dims.max(1)+.6-np.linalg.norm(ref,axis=1)
-    c+=z*np.where(launch>=131.,np.maximum(0.,clearance),0.)[:,None]
-    axes=random_roll(z,rng)
+    c+=z*np.where((launch>=131.)|(not first),np.maximum(0.,clearance),0.)[:,None]
+    z=choose(c,v,dims.max(1),launch,begin,first)
+    axes=random_roll(unit(z),rng)
     # Estimate angular sizes ONCE at authoring time. No runtime LOD swap,
     # scale track, erosion or dissolve is ever applied to a moving stone.
     near=np.full(n,1.e9)
     for t in np.arange(np.floor(launch.min()),LAST+STEP,STEP):
-        x=trajectory(t,c,v,launch,z)
+        x=trajectory(t,c,v,launch,z,not first)
         lens=x+offsets(t)[1]
         near=np.where(t>=launch,np.minimum(near,np.einsum('ij,ij->i',lens,lens)),near)
     near=np.sqrt(near)
@@ -87,8 +173,8 @@ def emit(centres,speeds,dims,delays,rng,first):
     basis=axes*dims[:,:,None]
     axis,speed=spin(v,launch,radius)
 
-    def altitude(indices,t):
-        x=trajectory(t,c[indices],v[indices],launch[indices],z[indices])
+    def altitude(indices,t,contact=False):
+        x=trajectory(t,c[indices],v[indices],launch[indices],z[indices],not first)
         angle=(speed[indices]*(launch[indices]-t))[:,None]
         ax=axis[indices]
         # Local support query in the inverse spin frame.
@@ -96,11 +182,23 @@ def emit(centres,speeds,dims,delays,rng,first):
         local=co*x+np.sin(angle)*np.cross(ax,x)+(1.-co)*ax*np.sum(ax*x,1)[:,None]
         line=np.einsum('ij,ikj->ik',local,basis[indices])
         base=np.einsum('ij,ij->i',x,x)
+        if contact:leading=np.empty_like(x)
         for high,hull in ((True,HULL[0]),(False,HULL[1])):
             pick=np.flatnonzero(detail[indices]==high)
             if not len(pick):continue
             h=2.*(line[pick]@hull.T)+(dims[indices[pick]]**2)@(hull*hull).T
-            base[pick]+=np.min(h,axis=1)
+            best=h.argmin(1)
+            base[pick]+=h[np.arange(len(pick)),best]
+            if contact:
+                leading[pick]=np.einsum('ij,ijk->ik',hull[best],basis[indices[pick]])
+        if contact:
+            # Forward Rodrigues rotation of the same support vertex, at
+            # the exact instant the contact becomes visible in the VS.
+            rim=co*leading-np.sin(angle)*np.cross(ax,leading)
+            rim+=(1.-co)*ax*np.sum(ax*leading,axis=1)[:,None]
+            site=x+rim
+            assert np.max(np.abs(np.linalg.norm(site,axis=1)-d.RE))<.02
+            return site
         return np.sqrt(base)-d.RE
 
     # Find a bracket on the curved Earth. Only the narrow altitude band
@@ -109,7 +207,8 @@ def emit(centres,speeds,dims,delays,rng,first):
     active=np.arange(n)
     for t in np.arange(np.floor(launch.min()),LAST+STEP,STEP):
         if not len(active):break
-        vpos=trajectory(t,c[active],v[active],launch[active],z[active])
+        t=min(t,LAST)
+        vpos=trajectory(t,c[active],v[active],launch[active],z[active],not first)
         r2=np.einsum('ij,ij->i',vpos,vpos)
         close=active[(t>=launch[active])&(r2<(d.RE+1.25*radius[active])**2)]
         if not len(close):continue
@@ -138,30 +237,44 @@ def emit(centres,speeds,dims,delays,rng,first):
     mats[:,3,:3]=c*100.
     mats[:,3,3]=1.
     mats[:,:3,:3]=basis
-    params=np.column_stack((v,life,launch)).astype('<f4')
+    # Two float4s per stone. Keep the gravity vector independent of
+    # the compressed GPUScene scale and of a reflected local Z axis.
+    params=np.column_stack((v,life,launch,z if first else 2.*z)).astype('<f4')
     bounce=[]
     if first:
         # Resolve the most legible small impacts into a fan of independent
         # secondary stones. The fan starts at the real point on the sphere.
         x=trajectory(end,c[who],v[who],launch[who],z[who])
-        site=unit(x)
-        angular=radius[who]/np.linalg.norm(x+offsets(end)[1],axis=1)
-        slots=np.argsort(-angular,kind='stable')[:240]
-        for j in slots:
-            if angular[j]<.001 or end[j]>LAST-.2:continue
+        surface=altitude(who,end,True)
+        site=unit(surface)
+        angular=radius[who]/np.linalg.norm(surface+offsets(end)[1],axis=1)
+        # Reserve more chips for the most legible contacts. A new fan
+        # is born at the leading vertex, with a component of the incident
+        # tangent including the velocity of the rotating rim.
+        host=offsets(end)[0]
+        drift=(offsets(end+.001)[0]-offsets(end-.001)[0])*500.
+        elapsed=np.maximum(0.,end-np.maximum(131.,launch[who]))
+        down=148.8*(1.-1./(1.+elapsed/48.)**2)
+        omega=axis[who]*speed[who,None]
+        incoming=v[who]+drift+np.cross(omega,surface-x)-down[:,None]*z[who]
+        for j in np.argsort(-angular,kind='stable'):
+            if angular[j]<.00465:break
+            if end[j]>LAST-.15:continue
             i=who[j]
             normal=site[j]
-            host=offsets(end[j])[0]
-            forward=v[i]-DRIFT
+            forward=incoming[j]
             side=unit(forward-normal*(forward@normal))
             cross=np.cross(normal,side)
-            for part in range(7):
+            count=7 if angular[j]>.010 else (5 if angular[j]>.007 else 3)
+            for part in range(count):
                 phi=part*2.399963+rng.uniform(-.39,.39)
                 a=side*(np.cos(phi)+.54)+cross*np.sin(phi)
-                speed=DRIFT+normal*rng.uniform(20.,117.)+a*rng.uniform(28.,141.)
+                motion=normal*rng.uniform(21.,116.)+a*rng.uniform(28.,141.)
                 r=radius[i]*rng.uniform(.10,.41)
-                point=normal*(d.RE+1.36*r+2.0)-host
-                bounce.append((point,speed,r*np.array([1.,.74,.56]),end[j]))
+                point=normal*(d.RE+1.36*r+1.5)-host[j]
+                bounce.append((point,motion-drift[j],r*np.array([1.,.74,.56]),end[j]))
+        print('Impact fans',int(((angular>=.00465)&(end<=LAST-.15)).sum()),
+              'children',len(bounce),'maximum contact offset km',round(np.linalg.norm(surface-x,axis=1).max(),3))
     return mats[priority],params[priority],bounce
 
 def solve(centres,speeds,dims,delays,rng):

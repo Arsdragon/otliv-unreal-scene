@@ -6,6 +6,7 @@ import fcl
 import numpy as np
 from scipy.spatial.transform import Rotation
 from Test import here,read,o
+sys.path.insert(0,str(here/'tools'))
 import plates,spall,aftermath as aft
 
 def body(vertices,faces):

@@ -171,7 +171,7 @@ def write_field(b,mats,params):
     # A single hand-off mesh, marked by a negative duration. All of its
     # vertices participate in the same view, depth and velocity passes.
     blocks={-189:(mats[:rubble.DETAIL],params[:rubble.DETAIL]),
-            -190:(np.eye(4,dtype='<f8')[None],np.array([[0.,0.,0.,-1.,0.]],'<f4')),
+            -190:(np.eye(4,dtype='<f8')[None],np.array([[0.,0.,0.,-1.,0.,0.,0.,0.]],'<f4')),
             -191:(mats[rubble.DETAIL:],params[rubble.DETAIL:])}
     for i,n,o,s,parent,cls,entry in sorted(exports(b,names(b)),key=lambda r:r[2]):
         part=b[o:o+s]
@@ -181,8 +181,12 @@ def write_field(b,mats,params):
             ref=unpack_from('<i',part,219)[0]
             matrix,flight=blocks.pop(ref)
             count=len(matrix)
-            part=part[:0x111]+pk('<I',count)+matrix.tobytes()+pk('<II',4,count*5)+flight.tobytes()+part[-4:]
-            assert len(part)==s+(count-866)*148
+            # NumCustomDataFloats and the flat array must agree. Eight
+            # values still occupy two GPUScene float4s per instance.
+            assert unpack_from('<I',part,16)[0]==5 and flight.shape==(count,8)
+            header=part[:16]+pk('<I',8)+part[20:0x111]
+            part=header+pk('<I',count)+matrix.tobytes()+pk('<II',4,count*8)+flight.tobytes()+part[-4:]
+            assert len(part)==s-866*148+count*160
         pack_into('<QQ',out,entry,len(out)-start,len(part))
         out.extend(part)
     assert not blocks
