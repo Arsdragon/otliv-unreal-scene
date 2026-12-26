@@ -1,34 +1,38 @@
 # Падение Луны · Горизонт
 
-**[Скачать игру для Windows x64 · 688 МБ](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-Win64.zip)** · [Обновление · 60,6 МБ](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-Update.zip) · [Все файлы 1.4](https://github.com/Arsdragon/otliv-unreal-scene/releases/tag/v1.4-scene2-horizon)
+**[Скачать игру для Windows x64 · 691 МБ](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-Win64.zip)** · [Обновление · 63,4 МБ](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-Update.zip) · [Все файлы 1.5](https://github.com/Arsdragon/otliv-unreal-scene/releases/tag/v1.5-scene2-horizon)
 
-**Горизонт 1.4** · 11 минут 30 секунд · Unreal Engine 5.8.4
+**Горизонт 1.5** · 11 минут 30 секунд · Unreal Engine 5.8.4
 
-Вы снаружи станции «Маяк». Луна закрывает Солнце. По коре бегут трещины, из них вырываются пыль и камни. Когда страховочный фал рвётся, вы видите, как над Землёй разваливаются три огромные глыбы.
+Вы снаружи станции «Маяк». Луна заслоняет Солнце, а вдоль трещин в коре взмывают пыль и камни. После обрыва страховочного фала можно поворачиваться вслед за обломками и смотреть, как они падают на Землю или уходят в космос.
 
-| [02:34 · Руки на поручне](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-02m34.png) | [06:25 · Раскол коры](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-06m25.png) | [08:40 · Луна и шаттл](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-08m40.png) |
+| [06:25 · Трещины в коре](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-06m25.png) | [08:40 · Шаттл у места удара](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-08m40.png) | [09:21 · Удар на ночной стороне](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-09m21.png) |
 | --- | --- | --- |
-| ![Две перчатки на дуге поручня под Луной](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-02m34.png) | ![Раскалённые трещины на Луне](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-06m25.png) | ![Пролёт шаттла перед расколотой Луной](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-08m40.png) |
+| ![06:25 · Трещины в коре](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-06m25.png) | ![08:40 · Шаттл у места удара](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-08m40.png) | ![09:21 · Удар на ночной стороне](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-09m21.png) |
 
-- **Поворот к Луне.** Обе перчатки охватывают изогнутый поручень. При повороте корпуса космонавт поочерёдно переносит вес с руки на руку. Кисти отпускают поручень в момент обрыва фала.
-- **Распад коры до столкновения.** Вдоль трещин открываются 19 участков выброса. Пыль расширяется в вакууме, раскалённая крошка остывает, а край Луны скрывает струи с обратной стороны. На теневой стороне виден свет внутри разломов.
-- **Три удара.** При первом касании глыба раскалывается на 11 частей, при втором на 8, при третьем на 10. Части вращаются вокруг собственных центров и разлетаются над облаками. От них откалываются ещё 3 397 мелких камней. Две плиты из ранней волны поднимают отдельные облака обломков.
+### Как разлетаются осколки
 
-| [08:48 · Разлёт над облаками](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-08m48.png) | [09:21 · Ночная сторона](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-09m21.png) | [10:10 · Третий удар](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-10m10.png) |
+- **Размер камня сохраняется.** Удаляющийся обломок занимает всё меньше места в кадре за счёт расстояния до наблюдателя. Его можно сопровождать камерой.
+- **Удар начинается с касания поверхности.** Крупная плита раскалывается по форме исходной породы. Новые части получают собственные оси вращения. Горячие прожилки остывают, а камни продолжают полёт.
+- **Волна и пыль следуют за ударом.** В месте касания вспыхивает выброс, над краем Земли поднимается пар. У заметных ударов мелких камней есть своя россыпь.
+
+**Чтобы увидеть новый раскол**, откройте в `Chapters.exe` главу «Главный удар» с 08:28. Для общего плана выберите 106°. К 08:49 повернитесь вправо и немного вниз. В 09:06 обломки расходятся почти прямо перед наблюдателем.
+
+| [08:49 · Плита у края Земли](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-08m49.png) | [08:50 · После касания](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-08m50.png) | [09:07 · Вторичный разлёт](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-09m07.png) |
 | --- | --- | --- |
-| ![Разделение крупных фрагментов над Землёй](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-08m48.png) | ![Обломки после второго удара](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-09m21.png) | ![Третья глыба распадается у горизонта](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-10m10.png) |
+| ![08:49 · Плита у края Земли](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-08m49.png) | ![08:50 · После касания](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-08m50.png) | ![09:07 · Вторичный разлёт](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-09m07.png) |
 
-**Обновление с предыдущих версий второй сцены, включая 1.3.** Закройте игру. Распакуйте `Priliv-Horizon-Update.zip` в папку, где лежит `Scenes.exe`. Подтвердите замену файлов. Установите все девять файлов вместе. В полную сборку обновление уже входит.
+**Обновление с 1.4 и более ранних выпусков второй сцены.** Закройте игру. Распакуйте `Priliv-Horizon-Update.zip` в папку с `Scenes.exe`, разрешите объединение папок и замену файлов. Оставьте на месте исходный `Scenes-Windows.ucas` и папку `Takes`. В полную сборку обновление уже входит.
 
 **SHA-256 полной сборки для Windows x64**
 
-`85d5e5d7cf1e8e6f47010c3d4f99f28765c487aed928bd6c707d9f2ae5bc4516`
+`196b053f46d41b83cf8b9e8231c7ab965dce38295b9809855f08fe588ca49686`
 
-[SHA-256 архивов](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-SHA256.txt) · [Исходники и таблицы сцены](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-Source.zip) · [Материалы для YouTube](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-YouTube.zip) · [Выбор главы](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-Chapters.png)
+[Выбор главы](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-Chapters.png) · [Для монтажа на YouTube](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-YouTube.zip) · [Исходники и рассчитанные таблицы](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-Source.zip) · [Контрольные суммы SHA-256](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-SHA256.txt)
 
 ## Как играть
 
-В полной сборке распакуйте каталог `Priliv` целиком и откройте **Priliv.exe**. Для выбора одного из 18 стартов и угла обзора в 74°, 93° или 106° запустите **Chapters.exe**. Для съёмки удара выберите «Главный удар» с 08:28 и 93°. Стартовая заставка и финальные титры отключены. [Подробности управления](ПРИЛИВ.txt).
+В полной сборке распакуйте каталог `Priliv` целиком и откройте **Priliv.exe**. Для выбора одного из 18 стартов и угла обзора в 74°, 93° или 106° запустите **Chapters.exe**. Для съёмки разлёта начните с «Главного удара» на 08:28 и угла 106°. Стартовая заставка и финальные титры отключены. [Подробности управления](ПРИЛИВ.txt).
 
 При старте через **Chapters.exe** выберите действие после финала мышью или клавишей Tab. Режим «К главам» сохраняет выбор главы и угол обзора для следующего дубля. Режим «Чёрный экран» удобен для записи всего рабочего стола. Остановите запись до нажатия Alt + F4. В меню нажмите Enter для повтора или Esc для выхода.
 
@@ -88,12 +92,19 @@ python PackSvet.py /path/to/Windows ./SvetPaks ./Dist
 | `plates.py`, `spall.py` | Разрез коры на 36 замкнутых тел, контакт и разлёт |
 | `tools/vents.py`, `ejecta_dust.py` | Струи из трещин и пыль при касании отдельных плит |
 | `tools/splinters.py`, `Shaders/Tumble.hlsl` | Координаты отрыва, скорости камней, вращение и движение |
+| `tools/aftermath.py`, `Shaders/Returns.hlsl` | Повторный разрез участков и параметры движения в момент удара |
+| `tools/rubble.py`, `tools/support.json` | Гравитация, точки касания и выбросы мелких камней |
+| `TestReturns.py`, `TestRubble.py` | Проверка контура при расколе, времени удара и траекторий поля крошки |
 | `TestGrip.py`, `TestFracture.py` | Проверка контакта с поручнем и раскола глыб в составе `Test.py` |
 | `Launcher` | Два загрузчика Win64 и 18 кадров из игры |
 
 ## Как устроено разрушение
 
-Семь плит покидают Луну при сближении. Остальные 29 частей сначала движутся тремя группами. Границы срезов геометрически совпадают. По мере контакта с Землёй первыми расходятся края, ближайшие к поверхности. Положение, поворот и размер каждой части задают отдельные каналы в таблице сцены. Мелкие обломки получают скорость точки отрыва с учётом вращения исходной глыбы. Для цвета, глубины и векторов движения используется одна формула полёта.
+Семь плит отделяются при сближении. Остальные 29 частей сначала движутся тремя группами по 11, 8 и 10 тел. После первого касания они получают независимые траектории. Из 36 обломков 13 задевают Землю ещё раз и разбиваются на 89 частей. Остальные 23 проходят мимо. При переходе на второй набор тел сохраняются геометрия и суммарный объём исходной глыбы.
+
+В поле крошки 15 071 камень, включая 2 939 вторичных. До затемнения 5 670 камней достигают поверхности, а 9 401 уходит от Земли. Для 643 заметных ударов место выброса соответствует первой точке касания вращающейся породы. Крупные тела проверяются по треугольникам, мелкие по вершинам выпуклой оболочки. Плотность сетки для каждого камня выбирается один раз при подготовке уровня.
+
+Время и масштаб сближения сжаты для съёмки. Для отколовшихся частей основных глыб используется численное интегрирование движения в центральном поле. Траектории крошки рассчитываются аналитически с убывающим ускорением. Повторные столкновения крупных тел с Землёй делят породу на меньшие фрагменты. Сцена воспроизводится по общим часам при переходе к любой главе. Разлёт постановочный, без игровой механики изменения орбит.
 
 Для изменения мест выбросов обновите `roche_dust.json` и `SITES` в `tools/vents.py`. Выполните `python tools/vents.py`, затем пересоберите материалы `Lunar` и `Impact`. Оба шейдера должны использовать одинаковые координаты, оси разлома и время старта. Сборщик сверяет оба массива с исходными данными.
 
@@ -106,6 +117,17 @@ python PackSvet.py /path/to/Windows ./SvetPaks ./Dist
 ```bat
 fxc /T ps_5_0 /E main /O3 /Qstrip_reflect /Qstrip_debug /Qstrip_priv /Fo Impact.cso Shaders\Impact.hlsl
 python tools\materials.py Impact Impact.cso
+```
+
+Если изменились скорости, разрезы или геометрия вернувшихся плит, запустите `python tools/aftermath.py`. После обновления `Shaders/Returns.hlsl` пересоберите все три варианта вершинного шейдера. Скомпилированные данные и исходники должны соответствовать друг другу.
+
+```bat
+fxc /T vs_5_0 /E main /D TUMBLE_PASS=0 /O3 /Qstrip_reflect /Qstrip_debug /Qstrip_priv /Fo Tumble.cso Shaders\Tumble.hlsl
+fxc /T vs_5_0 /E main /D TUMBLE_PASS=1 /O3 /Qstrip_reflect /Qstrip_debug /Qstrip_priv /Fo Depth.cso Shaders\Tumble.hlsl
+fxc /T vs_5_0 /E main /D TUMBLE_PASS=2 /O3 /Qstrip_reflect /Qstrip_debug /Qstrip_priv /Fo Motion.cso Shaders\Tumble.hlsl
+python tools\materials.py Tumble Tumble.cso
+python tools\materials.py TumbleDepth Depth.cso
+python tools\materials.py TumbleMotion Motion.cso
 ```
 
 ## Тесты
@@ -121,7 +143,10 @@ python Project/Scripts/scene2/priliv_cut.py
 python Test.py
 python TestArrival.py
 python VerifyPartition.py /path/to/Windows/Scenes/Content/Paks ./SvetPaks
+python TestRubble.py ./Project/Content/Scene2/Data ./SvetPaks
 ```
+
+`BuildSvet.py` запускает `TestRubble.py` на упакованном уровне. Тест считывает движения из данных экземпляров, проверяет приближение к поверхности с частотой 120 Гц и направление полёта перед финальной вспышкой.
 
 В `Test.py` входят проверки позы рук, геометрии лунной коры и разлёта обломков. После экспорта можно использовать ключ `--prebaked` сборщика. Экспорт содержит 13 801 строку, 1 311 столбцов и 408 каналов. В ZIP с исходниками есть готовые таблицы. В Git хранятся генераторы. Содержимое `Project/Content/Scene2/Data` можно получить первой командой выше.
 

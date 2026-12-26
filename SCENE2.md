@@ -1,48 +1,53 @@
 # Сцена 2 · Падение Луны · Горизонт
 
-**[Скачать игру для Windows x64 · 688 МБ](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-Win64.zip)** · [Обновление · 60,6 МБ](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-Update.zip) · [Все файлы 1.4](https://github.com/Arsdragon/otliv-unreal-scene/releases/tag/v1.4-scene2-horizon)
+**[Скачать игру для Windows x64 · 691 МБ](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-Win64.zip)** · [Обновление · 63,4 МБ](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-Update.zip) · [Все файлы 1.5](https://github.com/Arsdragon/otliv-unreal-scene/releases/tag/v1.5-scene2-horizon)
 
-**Горизонт 1.4** · 11 минут 30 секунд · Unreal Engine 5.8.4
+**Горизонт 1.5** · 11 минут 30 секунд · Unreal Engine 5.8.4
 
-Вы снаружи станции «Маяк». Луна закрывает Солнце. По коре бегут трещины, из них вырываются пыль и камни. Когда страховочный фал рвётся, вы видите, как над Землёй разваливаются три огромные глыбы.
+Вы снаружи станции «Маяк». Луна заслоняет Солнце, а вдоль трещин в коре взмывают пыль и камни. После обрыва страховочного фала можно поворачиваться вслед за обломками и смотреть, как они падают на Землю или уходят в космос.
 
-| [02:34 · Руки на поручне](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-02m34.png) | [06:25 · Раскол коры](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-06m25.png) | [08:40 · Луна и шаттл](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-08m40.png) |
+| [06:25 · Трещины в коре](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-06m25.png) | [08:40 · Шаттл у места удара](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-08m40.png) | [09:21 · Удар на ночной стороне](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-09m21.png) |
 | --- | --- | --- |
-| ![Две перчатки на дуге поручня под Луной](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-02m34.png) | ![Раскалённые трещины на Луне](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-06m25.png) | ![Пролёт шаттла перед расколотой Луной](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-08m40.png) |
+| ![06:25 · Трещины в коре](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-06m25.png) | ![08:40 · Шаттл у места удара](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-08m40.png) | ![09:21 · Удар на ночной стороне](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-09m21.png) |
 
-**Новая установка.** Распакуйте весь архив в отдельную папку и запустите `Priliv/Priliv.exe`. Для обзора двигайте мышью. Если оставить мышь в покое, камера проследит за Луной. В `Chapters.exe` доступны 18 глав и три угла обзора — 74°, 93° и 106°.
+**Новая установка.** Распакуйте папку `Priliv` целиком. Запустите `Priliv.exe` и двигайте мышью, чтобы осмотреться. Через `Chapters.exe` можно начать с любой из 18 глав. Файл `Scenes.exe` открывает первую сцену «Отлив».
 
-**Обновление с предыдущих версий второй сцены, включая 1.3.** Закройте игру. Распакуйте `Priliv-Horizon-Update.zip` в папку, где лежит `Scenes.exe`. Подтвердите замену файлов. Установите все девять файлов вместе. В полную сборку обновление уже входит.
+**Обновление с 1.4 и более ранних выпусков второй сцены.** Закройте игру. Распакуйте `Priliv-Horizon-Update.zip` в папку с `Scenes.exe`, разрешите объединение папок и замену файлов. Оставьте на месте исходный `Scenes-Windows.ucas` и папку `Takes`. В полную сборку обновление уже входит.
 
-### Что изменилось в 1.4
+### Как разлетаются осколки
 
-- **Поворот к Луне.** Обе перчатки охватывают изогнутый поручень. При повороте корпуса космонавт поочерёдно переносит вес с руки на руку. Кисти отпускают поручень в момент обрыва фала.
-- **Распад коры до столкновения.** Вдоль трещин открываются 19 участков выброса. Пыль расширяется в вакууме, раскалённая крошка остывает, а край Луны скрывает струи с обратной стороны. На теневой стороне виден свет внутри разломов.
-- **Три удара.** При первом касании глыба раскалывается на 11 частей, при втором на 8, при третьем на 10. Части вращаются вокруг собственных центров и разлетаются над облаками. От них откалываются ещё 3 397 мелких камней. Две плиты из ранней волны поднимают отдельные облака обломков.
+- **Размер камня сохраняется.** Удаляющийся обломок занимает всё меньше места в кадре за счёт расстояния до наблюдателя. Его можно сопровождать камерой.
+- **Удар начинается с касания поверхности.** Крупная плита раскалывается по форме исходной породы. Новые части получают собственные оси вращения. Горячие прожилки остывают, а камни продолжают полёт.
+- **Волна и пыль следуют за ударом.** В месте касания вспыхивает выброс, над краем Земли поднимается пар. У заметных ударов мелких камней есть своя россыпь.
 
-| [08:48 · Разлёт над облаками](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-08m48.png) | [09:21 · Ночная сторона](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-09m21.png) | [10:10 · Третий удар](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-10m10.png) |
+**Чтобы увидеть новый раскол**, откройте в `Chapters.exe` главу «Главный удар» с 08:28. Для общего плана выберите 106°. Для крупного плана выберите 74° и после первого удара поверните камеру вправо и немного вниз. В 08:49 над краем Земли, правее центра кадра, появится светлая плита. Следите за ней ещё две секунды, чтобы увидеть, как части разлетаются и вращаются. В 09:06 следующий раскол произойдёт почти прямо перед наблюдателем.
+
+| [08:49 · Плита у края Земли](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-08m49.png) | [08:50 · После касания](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-08m50.png) | [09:07 · Вторичный разлёт](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-09m07.png) |
 | --- | --- | --- |
-| ![Разделение крупных фрагментов над Землёй](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-08m48.png) | ![Обломки после второго удара](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-09m21.png) | ![Третья глыба распадается у горизонта](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-10m10.png) |
+| ![08:49 · Плита у края Земли](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-08m49.png) | ![08:50 · После касания](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-08m50.png) | ![09:07 · Вторичный разлёт](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-09m07.png) |
 
-### С чего начать съёмку
+### Где начать запись
 
 | Старт в `Chapters.exe` | Что попадёт в кадр |
 | --- | --- |
-| 02:18 · Поворот к Луне | Около 02:34 опустите взгляд, чтобы видеть обе руки на поручне. |
-| 05:16 · Первые разломы | На освещённом краю появляется первая струя пыли. |
-| 06:17 · Разрушение коры | С 06:23 трещины быстро расходятся. На тёмной стороне вспыхивает раскалённая порода. |
-| 08:28 · Главный удар | В 08:34 происходит касание. В 08:40 в кадр входит шаттл. Для общего плана оставьте 93°. |
-| 09:09 · Второй удар | В 09:16 вторая глыба ударяется о ночную сторону Земли. |
-| 09:55 · Третий удар | В 10:03 последняя глыба раскалывается над освещёнными облаками. |
-| 10:44 · Последний осколок | После встречного пролёта остаётся вид на Землю. К 11:30 экран гаснет. |
+| 02:18 · Поворот к Луне | Около 02:34 посмотрите на перчатки и поручень. |
+| 05:16 · Первые разломы | На освещённой стороне поднимается пыль. |
+| 06:17 · Разрушение коры | С 06:23 раскалённая порода вылетает из трещин. |
+| 08:28 · Главный удар | В 08:34 Луна касается Земли. Над облаками проходит шаттл, в 08:49 справа дробится первая вернувшаяся плита. |
+| 08:52 · Фронт волны | С 08:59 по 09:07 за краем Земли и на переднем плане видна серия столкновений. |
+| 09:09 · Второй удар | В 09:16 вторая глыба падает на ночную сторону. В 09:34 ещё одна плита раскалывается у горизонта. |
+| 09:55 · Третий удар | В 10:03 третья глыба задевает освещённую кромку Земли. В 10:29 и 10:33 посмотрите влево. |
+| 10:44 · Последний осколок | Последние выбросы, пролёт перед шлемом и вид на Землю. В 11:30 экран гаснет. |
 
-[05:47 · Новая трещина](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-05m47.png) · [06:29 · Выброс породы](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-06m29.png) · [11:08 · Последний осколок](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-11m08.png) · [11:21 · После удара](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-11m21.png)
+[02:34 · Руки на поручне](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-02m34.png) · [05:47 · Новый разлом](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-05m47.png) · [06:29 · Выброс породы](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-06m29.png) · [08:48 · Над облаками](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-08m48.png) · [10:10 · Третья глыба](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-10m10.png) · [11:08 · Последний осколок](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-11m08.png) · [11:21 · Земля](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-11m21.png)
 
-`Priliv.exe` сразу открывает сцену. Стартовой заставки и финальных титров нет. Для записи откройте `Chapters.exe`. После финала можно вернуться к выбору главы, выйти из игры или оставить чёрный экран до Alt + F4. Журналы хранятся в `Takes`. По ним `YouTube/Priliv-Horizon-Sync.html` подстраивает субтитры и метки глав под конкретный дубль. Файлы работают без подключения к интернету.
+Стартовой заставки и титров нет. Без движения мыши кадр ведёт постановочная камера. В меню клавиша Tab меняет действие после финала. Можно остаться на чёрном экране, вернуться к главам или выйти из игры.
 
-**Перед записью.** Хронометраж 11:30 рассчитан по часам сцены. Если отрисовка кадра занимает больше четверти секунды, ход событий замедляется. Для пробы откройте «Главный удар» на 08:28 при 1920 × 1080. При сильных рывках попробуйте 1280 × 720. Для монтажа запишите полный проход и подстройте метки по его журналу.
+В папке `YouTube` лежат русские субтитры SRT, 24 метки для монтажа и `Priliv-Horizon-Sync.html`. Откройте страницу и выберите журнал из `Takes`, чтобы подстроить метки под свою запись. Все вычисления выполняются на компьютере. Для записи видео понадобится программа захвата.
 
-[Выбор главы](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-Chapters.png) · [Материалы для YouTube](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-YouTube.zip) · [Исходники и таблицы сцены](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-Source.zip) · [Как собрать проект](Build/PrilivSvet/README.md) · [SHA-256 архивов](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.4-scene2-horizon/Priliv-Horizon-SHA256.txt)
+Для запуска нужны Windows 10 или 11 x64 и поддержка DirectX 11. В сцене есть яркие вспышки и вращение камеры. Хронометраж указан по часам сцены. Если кадр занимает более 0,25 секунды, движение замедляется. Перед записью проверьте «Главный удар» в выбранном разрешении.
+
+[Выбор главы](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-Chapters.png) · [Для монтажа на YouTube](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-YouTube.zip) · [Исходники и рассчитанные таблицы](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-Source.zip) · [Контрольные суммы SHA-256](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-SHA256.txt)
 
 Ниже сохранён исходный замысел проекта. В версии «Горизонт» изменены хронометраж, траектории и визуальные эффекты. [Актуальные метки событий и управление](Build/PrilivSvet/ПРИЛИВ.txt).
 
