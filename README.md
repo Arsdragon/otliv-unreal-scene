@@ -8,6 +8,18 @@
 
 Вы снаружи станции «Маяк». Луна заслоняет Солнце, а вдоль трещин в коре взмывают пыль и камни. После обрыва страховочного фала можно поворачиваться вслед за обломками и смотреть, как они падают на Землю или уходят в космос.
 
+### Исходники «Горизонта» 1.5
+
+| Что нужно | Где взять |
+|---|---|
+| Изучить код на GitHub | [Код второй сцены](Build/PrilivSvet) · [Сценарий и движение](Build/PrilivSvet/Project/Scripts/scene2) · [Шейдеры](Build/PrilivSvet/Shaders) · [Меню и запуск](Build/PrilivSvet/Launcher) |
+| Собрать версию 1.5 с готовыми таблицами | [Скачать исходники сцены · ZIP, 32,3 МБ](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-Source.zip) |
+| Открыть обе сцены в Unreal Engine 5.8 | [Скачать весь проект · ZIP, 1,33 ГБ](https://github.com/Arsdragon/otliv-unreal-scene/archive/refs/tags/v1.5-scene2-horizon.zip) · [Project/Scenes.uproject](Project/Scenes.uproject) |
+
+Для сборки «Горизонта» нужна [чистая сборка Windows 1.0](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.0-scene2/Otliv-Priliv-Windows-v1.0.zip). В компактный ZIP входят исходники из `Build/PrilivSvet` и три готовые таблицы для `BuildSvet.py --prebaked`. При сборке из репозитория запустите [сборщик без этого флага](Build/PrilivSvet/README.md#сборка), чтобы пересчитать таблицы.
+
+### Кадры и запуск
+
 | [06:25 · Трещины в коре](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-06m25.png) | [08:40 · Шаттл у места удара](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-08m40.png) | [09:21 · Удар на ночной стороне](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-09m21.png) |
 | --- | --- | --- |
 | ![06:25 · Трещины в коре](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-06m25.png) | ![08:40 · Шаттл у места удара](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-08m40.png) | ![09:21 · Удар на ночной стороне](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-09m21.png) |
@@ -18,7 +30,7 @@
 
 **Чтобы увидеть новый раскол**, откройте в `Chapters.exe` главу «Главный удар» с 08:28. Для общего плана выберите 106°. Для крупного плана выберите 74° и после первого удара поверните камеру вправо и немного вниз. В 08:49 над краем Земли, правее центра кадра, появится светлая плита. Следите за ней ещё две секунды, чтобы увидеть, как части разлетаются и вращаются. В 09:06 следующий раскол произойдёт почти прямо перед наблюдателем.
 
-[Выбор главы](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-Chapters.png) · [Для монтажа на YouTube](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-YouTube.zip) · [Исходники и рассчитанные таблицы](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-Source.zip) · [Контрольные суммы SHA-256](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-SHA256.txt) · [Описание сцены](SCENE2.md) · [Сборка](Build/PrilivSvet)
+[Выбор главы](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-Chapters.png) · [Для монтажа на YouTube](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-YouTube.zip) · [Контрольные суммы SHA-256](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-SHA256.txt) · [Описание сцены](SCENE2.md) · [Сборка](Build/PrilivSvet)
 
 ## Сцена 1
 
