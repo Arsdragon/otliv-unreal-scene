@@ -4,6 +4,10 @@
 
 **[Скачать игру для Windows x64 · 691 МБ](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-Win64.zip)** · [Обновление · 63,4 МБ](https://github.com/Arsdragon/otliv-unreal-scene/releases/download/v1.5-scene2-horizon/Priliv-Horizon-Update.zip) · [Все файлы 1.5](https://github.com/Arsdragon/otliv-unreal-scene/releases/tag/v1.5-scene2-horizon)
 
+**[Руководство на русском языке · PDF, 28 страниц](Docs/Priliv-Horizon-Guide-RU.pdf)** · [Скачать PDF](https://raw.githubusercontent.com/Arsdragon/otliv-unreal-scene/main/Docs/Priliv-Horizon-Guide-RU.pdf)
+
+В руководстве разобраны установка и обновление, 18 глав, запись дубля, синхронизация субтитров и сборка из исходников. Команды для повторного экспорта таблиц приведены на странице 27.
+
 **Горизонт 1.5** · 11 минут 30 секунд · Unreal Engine 5.8.4
 
 Вы снаружи станции «Маяк». Луна заслоняет Солнце, а вдоль трещин в коре взмывают пыль и камни. После обрыва страховочного фала можно поворачиваться вслед за обломками и смотреть, как они падают на Землю или уходят в космос.
